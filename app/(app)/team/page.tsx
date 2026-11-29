@@ -31,7 +31,8 @@ export default async function TeamPage() {
      you section should be inside the team you are a part of … payments should
      not be visible outside") — each team's Detail page has a Paid column */
   /* A plain user runs no team, so this page is only the teams they are ON — it
-     reads "Teams I'm on" (28 Oct 2026). An artist whose page is not provisioned
+     reads "Teams" (28 Oct 2026 "Teams I'm on"; 29 Nov 2026 the user: "should
+     only be teams"). An artist whose page is not provisioned
      yet keeps "Team"; a failed plan read is read as a plain user. */
   const [data, plan] = await Promise.all([loadOtherTeams(supabase, user.id), findMyArtistPlan(supabase).catch(() => null)]);
   const isArtist = Boolean(plan?.active);
@@ -39,7 +40,7 @@ export default async function TeamPage() {
     <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box" }}>
       <DeskTop style={{ paddingBottom: 4 }}>
         <div style={{ position: "relative", margin: "0 0 12px" }}>
-          {isArtist ? <DeskHero tool="team" as="h1" margin="0" toggle={false} /> : <HueHead title="Teams I'm on" color={DOS_TOOLS.team.c} as="h1" />}
+          {isArtist ? <DeskHero tool="team" as="h1" margin="0" toggle={false} /> : <HueHead title="Teams" color={DOS_TOOLS.team.c} as="h1" />}
           <InviteHeadButtons
             answered={data.answered}
             answeredTestId="other-team-answered"

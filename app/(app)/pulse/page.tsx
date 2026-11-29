@@ -6,6 +6,8 @@ import { loadBoard, type BoardQuery } from "@/features/stats/server/loadBoard";
 import { amIPlatformAdmin } from "@/repositories/admin";
 import { resolveActingAs } from "@/repositories/actingAs";
 import { findMyUpcomingDeck } from "@/repositories/home";
+import { findMyLayout } from "@/repositories/layout";
+import { pulseLayoutKey } from "@/features/pulse/pulseShortcuts";
 import { findPublicPerson } from "@/repositories/publicPerson";
 import { findMyHistory } from "@/repositories/stats";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -49,10 +51,13 @@ export default async function PulsePage({ searchParams }: { searchParams: Promis
   /* ⚠ the record's own rows (29 Oct 2026, the user: "replace the numbers section
      with the whole record on pulse") — the stats screen's read, and its rule that
      a class with no faculty is left off the record */
-  const [deck, history, board] = await Promise.all([
+  const shortcutKind = person.isArtist ? "artist" : "user";
+  const [deck, history, board, layout] = await Promise.all([
     findMyUpcomingDeck(supabase, user.id, nowIso),
     findMyHistory(supabase).then((rows) => rows.filter((r) => r.artistName)),
     loadBoard(supabase, query, person.isArtist ? "artist" : "dancer", null, [user.id]),
+    /* the Quick add shortcuts' order (29 Nov 2026) — a preference, so a failed read is the default */
+    findMyLayout(supabase, user.id).catch(() => ({}) as Record<string, string[]>),
   ]);
 
   return (
@@ -63,6 +68,7 @@ export default async function PulsePage({ searchParams }: { searchParams: Promis
       stats={person.stats}
       board={board}
       nowIso={nowIso}
+      shortcuts={{ kind: shortcutKind, stored: layout[pulseLayoutKey(shortcutKind)] ?? null }}
     />
   );
 }

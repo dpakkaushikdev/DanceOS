@@ -32,6 +32,27 @@ import { ViewModeContext } from "@/features/shell/components/ViewToggle";
 const SWIPE_SLOP = 8;
 /** how far a vertical drag on the switcher must travel to change profile */
 const SWIPE_SWITCH = 28;
+/* THE SWIPE HINT (29 Nov 2026, the user: "a switcher hint go ahead"). Once, for
+   somebody with more than one profile: a small bubble under the picture saying
+   a swipe up or down switches. Remembered per browser in localStorage — a
+   per-viewer convenience, so a blocked or cleared store just shows it again.
+   Read through useSyncExternalStore with a server snapshot of "seen", so the
+   server draws nothing and hydration never disagrees. */
+const HINT_KEY = "__DOSSWITCHHINT";
+const hintListeners = new Set<() => void>();
+function hintSeen(): boolean {
+  try { return window.localStorage.getItem(HINT_KEY) === "1"; } catch { return false; }
+}
+function markHintSeen() {
+  try { window.localStorage.setItem(HINT_KEY, "1"); } catch { /* a blocked store shows it again next time */ }
+  hintMemory = true;
+  hintListeners.forEach((l) => l());
+}
+let hintMemory = false;
+const hintSubscribe = (l: () => void) => { hintListeners.add(l); return () => { hintListeners.delete(l); }; };
+const hintSnapshot = () => hintMemory || hintSeen();
+const hintServer = () => true;
+
 const tap ={ x: 0, y: 0, moved: false };
 const tapHandlers = {
   onPointerDown: (e: PointerEvent_) => { tap.x = e.clientX; tap.y = e.clientY; tap.moved = false; },
@@ -608,10 +629,13 @@ export function AppChrome({
      one (down), wrapping at either end; a tap is untouched. It is only a swipe
      once it is clearly vertical and long enough — a sideways drag or a wobble
      does nothing at all, which is the 2 Oct "a swipe is not a tap" fix kept. */
+  const hintDone = useSyncExternalStore(hintSubscribe, hintSnapshot, hintServer);
+  const showHint = !hintDone && !menuOpen && switcher.length > 1 && Boolean(hereItem);
   const swipeSwitch = (dy: number) => {
     if (switcher.length < 2 || !hereItem) return;
     const at = Math.max(0, switcher.findIndex((s) => s.key === hereItem.key));
     const next = switcher[(at + (dy < 0 ? 1 : -1) + switcher.length) % switcher.length];
+    markHintSeen();
     setOpenFor(null);
     writeActiveProfile(next.key);
     router.push(next.href);
@@ -975,7 +999,7 @@ export function AppChrome({
                 if (Math.abs(dy) >= SWIPE_SWITCH && Math.abs(dy) > Math.abs(dx) * 1.5) swipeSwitch(dy);
               }}
               onContextMenu={(e) => e.preventDefault()}
-              onClick={(e) => { if (wasSwipe(e)) return; setPane("main"); setOpenFor(menuOpen ? null : pathname); }}
+              onClick={(e) => { if (wasSwipe(e)) return; if (!hintDone) markHintSeen(); setPane("main"); setOpenFor(menuOpen ? null : pathname); }}
               style={{ ...chipStyle, padding: 0, overflow: "hidden", fontFamily: "inherit", touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", border: `2px solid ${hereItem ? SWITCH_TINT[hereItem.kind] : "var(--chip-line)"}`, background: hereItem ? `linear-gradient(135deg,${SWITCH_TINT[hereItem.kind]},${SWITCH_TINT[hereItem.kind]}88)` : "var(--chip-bg)" }}
             >
               {hereItem?.photo ? (
@@ -984,6 +1008,19 @@ export function AppChrome({
                 <span aria-hidden="true" style={{ color: "#fff", fontSize: 12.5, fontWeight: 900 }}>{hereItem ? initialsOf(hereItem.label) : "?"}</span>
               )}
             </button>
+            {showHint ? (
+              <span
+                role="status"
+                data-testid="switcher-hint"
+                style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, zIndex: 450, width: 178, padding: "9px 10px 9px 12px", borderRadius: 12, background: "var(--text)", color: "var(--solid)", fontSize: 11.5, fontWeight: 800, lineHeight: 1.35, whiteSpace: "normal", boxShadow: "0 8px 24px rgba(0,0,0,.3)", display: "flex", gap: 8, alignItems: "flex-start" }}
+              >
+                <span aria-hidden="true" style={{ position: "absolute", top: -5, right: 17, width: 10, height: 10, background: "var(--text)", transform: "rotate(45deg)" }} />
+                <span style={{ flex: 1 }}>Swipe your picture up or down to switch profile.</span>
+                <button type="button" aria-label="Got it" data-testid="switcher-hint-close" onClick={markHintSeen} style={{ background: "transparent", border: "none", color: "inherit", fontSize: 14, fontWeight: 900, cursor: "pointer", padding: 0, lineHeight: 1, fontFamily: "inherit" }}>
+                  ✕
+                </button>
+              </span>
+            ) : null}
             {/* ⚠ NO COUNT ON THE PICTURE (18 Oct 2026, the user: "no notification
                 red dot on the profile switcher on the profile pic"). The counts
                 stay inside the drawer, on each profile row and each tool row. */}

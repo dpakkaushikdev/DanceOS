@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DEFAULT_PREFS, groupMap, type AppNotification, type NotificationKind, type NotificationPrefs } from "@/types/notification";
+import { DEFAULT_PREFS, groupMap, isRemindMinutes, type AppNotification, type NotificationKind, type NotificationPrefs, type RemindMinutes } from "@/types/notification";
 
 /** Step 24's reads and writes, grouped by app area since 11 Oct 2026
  *  (`20261019090000`). Notifications are raised by triggers, so nothing here
@@ -24,6 +24,8 @@ interface PrefsRow {
    *  apply is every group on rather than an error */
   push_kinds?: Record<string, unknown> | null;
   push: boolean | null;
+  /** ⚠ added by `20261129090000` — missing means the old two hours */
+  remind_minutes?: number | null;
 }
 
 const toNotification = (r: Row): AppNotification => ({
@@ -144,7 +146,17 @@ export async function findMyNotificationPrefs(supabase: SupabaseClient): Promise
     kinds: groupMap(row.kinds),
     pushKinds: groupMap(row.push_kinds),
     push: row.push !== false,
+    remindMinutes: isRemindMinutes(row.remind_minutes) ? row.remind_minutes : DEFAULT_PREFS.remindMinutes,
   };
+}
+
+/** How long before a class the caller is reminded — the one door, scoped to
+ *  `auth.uid()` inside (`set_my_reminder_minutes`, 29 Nov 2026). */
+export async function setMyReminderMinutes(supabase: SupabaseClient, minutes: RemindMinutes): Promise<void> {
+  const { error } = await supabase.rpc("set_my_reminder_minutes", { p_minutes: minutes });
+  if (error) {
+    throw new Error(error.message);
+  }
 }
 
 /** ⚠ WhatsApp and email are passed as null — "leave them as they are"; the app

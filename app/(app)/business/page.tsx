@@ -27,7 +27,8 @@ import { findMyMemberships } from "@/repositories/businesses";
  *  between the studio and Discover, with the button that sets the mandate up. */
 export default async function BusinessPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   /* which column the ADDRESS asks for — the URL is the state (19 Sep 2026) */
-  const asked = (await searchParams).show;
+  const sp = await searchParams;
+  const asked = sp.show;
   /* ⚠ THE TEAM COLUMN MOVED TO TEAMS › OTHER TEAMS (18 Oct 2026, the user: "crew
      team and studio team should all be managed within teams") — an old link or a
      notification that opened it lands there (Rule 14) */
@@ -83,6 +84,7 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
       userId={user.id}
       studioPrice={pickPlan(catalog, "studio")}
       cityCentres={cityCentres}
+      openNew={sp.new === "1"}
     />
   );
 }

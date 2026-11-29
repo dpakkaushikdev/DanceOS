@@ -117,7 +117,11 @@ export function BusinessHub({
   cityCentres = [],
   studioVerification = {},
   userId = null,
+  openNew = false,
 }: {
+  /** `?new=1` — the New-studio sheet open on arrival (29 Nov 2026: Pulse's
+   *  shortcut opens it from another screen) */
+  openNew?: boolean;
   memberships: MyMembership[];
   roomCounts: Record<string, number>;
   /* ⚠ `role` went on 29 Sep 2026 with organizations: it only ever separated an
@@ -148,7 +152,7 @@ export function BusinessHub({
 }) {
   const fire = (m: string) => toast(m);
   const router = useRouter();
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(openNew);
   const [name, setName] = useState("");
   const [area, setArea] = useState("");
   const [city, setCity] = useState("");

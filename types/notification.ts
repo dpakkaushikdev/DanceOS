@@ -64,7 +64,23 @@ export interface NotificationPrefs {
   kinds: Record<NotificationGroup, boolean>;
   pushKinds: Record<NotificationGroup, boolean>;
   push: boolean;
+  /** how long before a class you are reminded, in minutes; 0 = off
+   *  (`notification_prefs.remind_minutes`, 29 Nov 2026) */
+  remindMinutes: RemindMinutes;
 }
+
+/** THE REMINDER'S CHOICES — the database's CHECK says the same list. */
+export const REMIND_CHOICES = [
+  { v: 0, label: "Off" },
+  { v: 30, label: "30 min" },
+  { v: 60, label: "1 hr" },
+  { v: 120, label: "2 hr" },
+  { v: 180, label: "3 hr" },
+  { v: 360, label: "6 hr" },
+  { v: 1440, label: "1 day" },
+] as const;
+export type RemindMinutes = (typeof REMIND_CHOICES)[number]["v"];
+export const isRemindMinutes = (n: unknown): n is RemindMinutes => REMIND_CHOICES.some((c) => c.v === n);
 
 const ALL_ON: Record<NotificationGroup, boolean> = { class: true, team: true, crew: true, membership: true, enquiry: true, money: true, danceos: true };
 
@@ -72,6 +88,7 @@ export const DEFAULT_PREFS: NotificationPrefs = {
   kinds: { ...ALL_ON },
   pushKinds: { ...ALL_ON },
   push: true,
+  remindMinutes: 120,
 };
 
 /** a stored map read back: only the six groups' booleans, every missing one on */

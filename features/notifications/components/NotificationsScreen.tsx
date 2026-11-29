@@ -13,6 +13,7 @@ import { DOS_DISPLAY, DOS_UI, INK, LILAC, MUTED, SUB } from "@/lib/design/tokens
 import { useCloseOnBack } from "@/lib/hooks/useCloseOnBack";
 import {
   NOTIF_GROUPS,
+  REMIND_CHOICES,
   agoWords,
   groupOf,
   type AppNotification,
@@ -206,6 +207,37 @@ function SettingsSheet({ prefs, busy, error, onSave, onClose }: { prefs: Notific
               </div>
             );
           })}
+          {/* how long before a class you are reminded (29 Nov 2026) */}
+          <div data-testid="notif-remind" style={{ padding: "14px 0 4px" }}>
+            <div style={{ fontSize: 12.5, fontWeight: 800 }}>Remind me before a class</div>
+            <div role="radiogroup" aria-label="Remind me before a class" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 9 }}>
+              {REMIND_CHOICES.map((c) => {
+                const on = draft.remindMinutes === c.v;
+                return (
+                  <button
+                    key={c.v}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    data-testid={`notif-remind-${c.v}`}
+                    onClick={() => setDraft({ ...draft, remindMinutes: c.v })}
+                    style={{
+                      padding: "7px 12px",
+                      borderRadius: 999,
+                      border: `1.5px solid ${on ? "var(--text)" : "var(--el)"}`,
+                      background: on ? "var(--text)" : "transparent",
+                      color: on ? "var(--solid)" : INK,
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                      ...pressable,
+                    }}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           {/* a refused save is said HERE — the screen behind the sheet is covered by it */}
           {error ? (
             <div role="alert" style={{ fontSize: 11.5, color: "#F87171", marginTop: 12 }}>
@@ -749,7 +781,17 @@ export function NotificationsScreen({
             setError(null);
           }}
           onSave={(p) =>
-            void run(() => setNotificationPrefsAction({ kinds: p.kinds, pushKinds: p.pushKinds, push: p.push }), "Saved").then((ok) => {
+            void run(
+              () =>
+                setNotificationPrefsAction({
+                  kinds: p.kinds,
+                  pushKinds: p.pushKinds,
+                  push: p.push,
+                  /* only when it moved — the reminder has its own door */
+                  ...(p.remindMinutes !== prefs.remindMinutes ? { remindMinutes: p.remindMinutes } : {}),
+                }),
+              "Saved"
+            ).then((ok) => {
               if (ok) setPrefOpen(false);
             })
           }

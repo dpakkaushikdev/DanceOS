@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { clearNotifications, findMyNotificationPrefs, findMyNotifications, findMyUnreadCount, markNotificationsRead, setNotificationPrefs } from "@/repositories/notifications";
-import { DEFAULT_PREFS, type AppNotification, type NotificationKind, type NotificationPrefs } from "@/types/notification";
+import { clearNotifications, findMyNotificationPrefs, findMyNotifications, findMyUnreadCount, markNotificationsRead, setMyReminderMinutes, setNotificationPrefs } from "@/repositories/notifications";
+import { DEFAULT_PREFS, isRemindMinutes, type AppNotification, type NotificationKind, type NotificationPrefs } from "@/types/notification";
 
 /** THE BELL'S LIVE COUNT (Batch 3, 28 Oct 2026). The count was read once per
  *  page render, so a booking or an invite that arrived while somebody sat on a
@@ -103,6 +103,8 @@ const prefsSchema = z.object({
   kinds: groupSwitches,
   pushKinds: groupSwitches,
   push: z.boolean(),
+  /** sent only when it changed — the reminder has its own door */
+  remindMinutes: z.number().int().refine(isRemindMinutes).optional(),
 });
 
 export async function setNotificationPrefsAction(input: z.input<typeof prefsSchema>): Promise<NotificationActionResult> {
@@ -115,7 +117,11 @@ export async function setNotificationPrefsAction(input: z.input<typeof prefsSche
       kinds: { ...DEFAULT_PREFS.kinds, ...parsed.data.kinds },
       pushKinds: { ...DEFAULT_PREFS.pushKinds, ...parsed.data.pushKinds },
       push: parsed.data.push,
+      remindMinutes: DEFAULT_PREFS.remindMinutes,
     });
+    if (parsed.data.remindMinutes !== undefined && isRemindMinutes(parsed.data.remindMinutes)) {
+      await setMyReminderMinutes(supabase, parsed.data.remindMinutes);
+    }
     revalidate();
     return { error: null };
   } catch (error: unknown) {

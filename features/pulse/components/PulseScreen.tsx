@@ -4,6 +4,8 @@ import { InvertedPanel } from "@/components/ui/InvertedPanel";
 import { TopPanel } from "@/components/ui/TopPanel";
 import { ProfileShare } from "@/features/profiles/components/ProfileShare";
 import { TodayShelf } from "@/features/home/components/TodayShelf";
+import { PulseShortcuts } from "@/features/pulse/components/PulseShortcuts";
+import type { PulseKind } from "@/features/pulse/pulseShortcuts";
 import { BoardsBrowser } from "@/features/stats/components/BoardsBrowser";
 import { WholeRecord } from "@/features/stats/components/WholeRecord";
 import { RecordCards, personRecordCards } from "@/features/stats/components/RecordCards";
@@ -37,7 +39,9 @@ export function PulseScreen({
   stats,
   board,
   nowIso,
+  shortcuts,
 }: {
+  shortcuts: { kind: PulseKind; stored: string[] | null };
   stats: DanceStats;
   me: { id: string; name: string; photoPath: string | null; city: string | null; kind: string; isArtist: boolean };
   deck: DeckItem[];
@@ -62,6 +66,11 @@ export function PulseScreen({
         </div>
         {/* the DanceOS search moved to Discover, under the address (30 Oct 2026) */}
       </TopPanel>
+
+      {/* QUICK ADD (29 Nov 2026) — the add buttons as shortcuts, arranged by the person */}
+      <InvertedPanel ground="page" style={SECTION}>
+        <PulseShortcuts kind={shortcuts.kind} stored={shortcuts.stored} />
+      </InvertedPanel>
 
       <InvertedPanel ground="page" style={SECTION}>
         <div data-testid="pulse-section-today">

@@ -52,6 +52,9 @@ export function DrawerTools({
 
   const sig = orderOf(tiles).join("|");
   const shown = local && local.base === sig ? arrangeTiles(tiles, local.keys) : tiles;
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const filtered = needle ? shown.filter((t) => t.name.toLowerCase().includes(needle)) : shown;
 
   const save = (keys: string[], prev: { base: string; keys: string[] } | null) => {
     if (!layoutKey) return;
@@ -187,9 +190,45 @@ export function DrawerTools({
           </div>
         </div>
       ) : (
-        <nav aria-label="Tools" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          {shown.map((t) => renderLink(t))}
-        </nav>
+        <>
+          {/* SEARCH THE TOOLS (29 Nov 2026, the user: "search inside profile menu") —
+              a name filter over the tools already drawn; nothing is fetched. Offered
+              once there are enough tools for scrolling to cost something. */}
+          {tiles.length > 5 ? (
+            <input
+              type="search"
+              aria-label="Search tools"
+              data-testid="drawer-tools-search"
+              placeholder="Search tools"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              enterKeyHint="search"
+              autoComplete="off"
+              style={{
+                display: "block",
+                width: "100%",
+                boxSizing: "border-box",
+                margin: "0 0 8px",
+                padding: "9px 12px",
+                borderRadius: 12,
+                border: "1.5px solid var(--el)",
+                background: "var(--card)",
+                color: "var(--text)",
+                fontSize: 16,
+                fontFamily: "inherit",
+                outline: "none",
+              }}
+            />
+          ) : null}
+          <nav aria-label="Tools" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {filtered.map((t) => renderLink(t))}
+          </nav>
+          {filtered.length === 0 ? (
+            <p data-testid="drawer-tools-none" style={{ margin: "6px 6px 0", fontSize: 12, color: "var(--sub)" }}>
+              No tool called &ldquo;{q.trim()}&rdquo;.
+            </p>
+          ) : null}
+        </>
       )}
     </>
   );

@@ -30,15 +30,9 @@ const COPY: Record<
     retry: "/login/signup",
     retryLabel: "Use a different email",
     steps: [
-      ["Open the email from DanceOS", "Give it a minute. Not in the inbox? Look in spam or promotions."],
-      [
-        "Tap the link — on this device, in this browser",
-        "It confirms the address and signs you in right here.",
-      ],
-      [
-        "Set up your profile",
-        "Your name, whether you are a dancer, a trainer or a studio, and your city. Then you are in.",
-      ],
+      ["Open the email from DanceOS", "Not there in a minute? Check spam."],
+      ["Tap the link — on this device, in this browser", "It confirms your email and signs you in."],
+      ["Set up your profile", "Your photo, name, city and dance styles. Then you're in."],
     ],
   },
   reset: {

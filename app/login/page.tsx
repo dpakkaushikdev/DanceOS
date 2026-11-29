@@ -108,29 +108,23 @@ export default async function LoginWelcomePage({
         ))}
       </div>
 
-      <div style={{ animation: "dosRise .6s .15s ease both" }}>
-        <GoogleButton next={next} />
-      </div>
-
-      {/* THE EMAIL DOOR IS BACK (28 Oct 2026, the user: "our earlier login
-          through email is still there but hidden — can we activate that too").
-          The password screens never stopped answering (Rule 14); this is the
-          link to them, under Google the way Cult puts its other ways in under
-          the phone number. /login/email carries `next` like the Google button,
-          and links on to Start Dancing (/login/signup) and Forgot password. */}
-      {/* Cult's arrangement exactly (the user, with the screenshot: "instead of
-          mobile the current google signup, below that OR and an email icon"):
-          a plain OR, then a square icon tile — one, since email is the only
-          other way in — where Cult has its row of three */}
-      <div aria-hidden="true" style={{ textAlign: "center", margin: "16px 0 14px", color: INK, fontSize: 12, fontWeight: 900, letterSpacing: 1.5 }}>
-        OR
-      </div>
-      <div style={{ display: "flex", justifyContent: "center" }}>
+      {/* ONE ROW, TWO CIRCLES (29 Nov 2026, the user: "below 5678 should have
+          sign in from google as a circular button with or in between and
+          circular mail icon in same row"). Google on the left, OR between, the
+          email door on the right — the same two ways in as before, the same test
+          ids and accessible names. /login/email carries `next` like Google, and
+          links on to sign-up and Forgot password (Rule 14). */}
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 20, animation: "dosRise .6s .15s ease both" }}>
+        <GoogleButton next={next} round />
+        <span aria-hidden="true" style={{ color: SUB, fontSize: 12, fontWeight: 900, letterSpacing: 1.5 }}>
+          OR
+        </span>
         <Link
           href={next ? `/login/email?next=${encodeURIComponent(next)}` : "/login/email"}
           data-testid="email-sign-in"
           aria-label="Continue with email"
-          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 50, height: 50, borderRadius: 13, background: "var(--card)", border: `1.5px solid ${LINE}`, color: INK, textDecoration: "none" }}
+          title="Continue with email"
+          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 58, height: 58, borderRadius: "50%", background: "var(--card)", border: `1.5px solid ${LINE}`, color: INK, textDecoration: "none" }}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="3" y="5" width="18" height="14" rx="2.5" />
@@ -139,7 +133,7 @@ export default async function LoginWelcomePage({
         </Link>
       </div>
 
-      <p style={{ margin: "16px 0 0", textAlign: "center", fontSize: 11, lineHeight: 1.5, color: SUB }}>
+      <p style={{ margin: "20px 0 0", textAlign: "center", fontSize: 11, lineHeight: 1.5, color: SUB }}>
         By continuing you agree to the{" "}
         <Link href="/legal/terms" style={{ color: INK, fontWeight: 700, textDecoration: "none" }}>
           Terms

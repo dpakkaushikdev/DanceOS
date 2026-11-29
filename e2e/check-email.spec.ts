@@ -27,7 +27,7 @@ test.describe("check your email", () => {
     await expect(steps.nth(0)).toContainText("Open the email from DanceOS");
     await expect(steps.nth(1)).toContainText("Tap the link");
     await expect(steps.nth(2)).toContainText("Set up your profile");
-    await expect(steps.nth(2)).toContainText(/dancer, a trainer or a studio/);
+    await expect(steps.nth(2)).toContainText(/name, city and dance styles/);
 
     await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/login/signup");
     await expect(page.getByRole("link", { name: "Use a different email" })).toHaveAttribute(

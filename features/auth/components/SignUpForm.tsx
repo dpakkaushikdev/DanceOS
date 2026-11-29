@@ -72,7 +72,7 @@ export function SignUpForm() {
             <Link href="/legal/privacy" data-slot="link" className="font-extrabold text-foreground underline-offset-2 hover:underline focus-visible:ring-[2.5px] focus-visible:ring-ring focus-visible:outline-none">
               Privacy Policy
             </Link>
-            , and consent to DanceOS processing the details you give it to run the service, as the Digital Personal Data Protection Act, 2023 asks.
+            , and let DanceOS use your details to run the service (DPDP Act, 2023).
           </p>
         </>
       }
@@ -82,10 +82,29 @@ export function SignUpForm() {
       <h1 className="mt-3.5 mb-1 font-display text-[26px] font-extrabold tracking-[-0.5px]">
         Create your account
       </h1>
-      <p className="mb-5 text-[13.5px] leading-[1.6] text-muted-foreground">
-        Your email is your account. Pick a password and we&apos;ll email you a link to
-        confirm the address.
+      <p className="mb-4 text-[13.5px] leading-[1.6] text-muted-foreground">
+        Three quick steps and you&apos;re dancing.
       </p>
+
+      {/* THE STEPS, SAID ONCE (29 Nov 2026, the user: "text easier to understand
+          … shorter and precise to the steps for creating a new account") — the
+          step you are on is lit; the explainer box under the fields is gone */}
+      <ol aria-label="Steps to create an account" data-testid="signup-steps" className="mb-5 flex gap-2">
+        {[
+          ["1", "Email & password"],
+          ["2", "Confirm your email"],
+          ["3", "Set up your profile"],
+        ].map(([n, words], i) => (
+          <li
+            key={n}
+            aria-current={i === 0 ? "step" : undefined}
+            className={`flex flex-1 flex-col gap-1.5 rounded-[12px] border px-2.5 py-2 ${i === 0 ? "border-primary bg-primary/10" : "border-border"}`}
+          >
+            <span className={`text-[10px] font-black tracking-[0.8px] ${i === 0 ? "text-primary" : "opacity-60"}`}>STEP {n}</span>
+            <span className={`text-[12px] leading-[1.3] font-extrabold ${i === 0 ? "" : "text-muted-foreground"}`}>{words}</span>
+          </li>
+        ))}
+      </ol>
 
       <form action={formAction} noValidate>
         <div className="mb-3.5">
@@ -129,6 +148,7 @@ export function SignUpForm() {
         <PasswordField
           name="confirm"
           label="Confirm password"
+          hint="Type it once more."
           value={confirm}
           onChange={setConfirm}
           onBlur={() => setTouched((was) => ({ ...was, confirm: true }))}
@@ -136,17 +156,7 @@ export function SignUpForm() {
           autoComplete="new-password"
         />
 
-        <div className="my-3.5 rounded-[14px] border border-dashed border-border bg-white/[.06] px-[13px] py-2.5">
-          <p className="text-[9.5px] font-black tracking-[0.8px] opacity-65">
-            ONE MORE STEP AFTER THIS
-          </p>
-          <p className="mt-1 text-[12px] leading-[1.6] font-bold">
-            We email a link to confirm it&apos;s your address. Tap it on this device and
-            we&apos;ll set your profile up next.
-          </p>
-        </div>
-
-        <Button type="submit" disabled={!canSubmit || isPending} className="mt-1">
+        <Button type="submit" disabled={!canSubmit || isPending} className="mt-3">
           {isPending ? "Creating your account…" : "Create account"}
         </Button>
       </form>

@@ -52,11 +52,15 @@ export function GoogleButton({
   next = null,
   label = "Continue with Google",
   primary = true,
+  round = false,
 }: {
   /** an in-app path to return to once the person is through onboarding */
   next?: string | null;
   label?: string;
   primary?: boolean;
+  /** a 58px circle with Google's mark alone (the welcome screen, 29 Nov 2026);
+   *  the words stay in the button for a screen reader */
+  round?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +93,42 @@ export function GoogleButton({
       setError("Google could not be reached — check your connection and try again.");
       setBusy(false);
     }
+  }
+
+  if (round) {
+    return (
+      <span style={{ position: "relative", display: "inline-flex" }}>
+        <button
+          type="button"
+          onClick={go}
+          disabled={busy}
+          data-testid="google-sign-in"
+          title={busy ? "Taking you to Google…" : label}
+          style={{
+            width: 58,
+            height: 58,
+            borderRadius: "50%",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "#FFFFFF",
+            border: "1.5px solid #DADCE0",
+            boxShadow: "0 8px 22px rgba(66,133,244,.22)",
+            opacity: busy ? 0.72 : 1,
+            cursor: busy ? "default" : "pointer",
+            padding: 0,
+          }}
+        >
+          <GoogleG size={24} />
+          <span className="sr-only">{busy ? "Taking you to Google…" : label}</span>
+        </button>
+        {error ? (
+          <span role="alert" style={{ position: "absolute", top: 66, left: "50%", transform: "translateX(-50%)", width: 260, textAlign: "center", fontSize: 12.5, color: "#F87171" }}>
+            {error}
+          </span>
+        ) : null}
+      </span>
+    );
   }
 
   return (

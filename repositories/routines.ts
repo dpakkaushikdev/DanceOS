@@ -98,6 +98,24 @@ const toRoutine = (r: RoutineRow): Routine => ({
   ownerPhotoPath: r.profiles?.profile_photo_path ?? null,
 });
 
+/** THE ROUTINES ON A PERSON'S PROFILE (29 Nov 2026, the user: "routines created
+ *  by user/artist should be visible on their profile as a new section below
+ *  connections"). The owner reads every one of theirs, drafts included; anybody
+ *  else reads what the `routines` policies admit — LIVE routines on a published
+ *  class of a listed business (20260919160000). No usage: that is the owner's
+ *  desk's alone. A failed read is an empty section, never a broken profile. */
+export async function findPersonRoutines(supabase: SupabaseClient, ownerId: string, isOwner: boolean): Promise<Routine[]> {
+  let q = supabase
+    .from("routines")
+    .select("id, title, style, level, song_title, song_url, song_is_file, video_url, status, created_at")
+    .eq("owner_id", ownerId)
+    .is("deleted_at", null);
+  if (!isOwner) q = q.eq("status", "live");
+  const { data, error } = await q.order("created_at", { ascending: false }).limit(60);
+  if (error) return [];
+  return ((data ?? []) as RoutineRow[]).map(toRoutine);
+}
+
 /** The desk: every routine of the caller's own, newest first, with its usage. */
 export async function findMyRoutines(supabase: SupabaseClient): Promise<RoutineWithUsage[]> {
   const { data, error } = await supabase.rpc("my_routines");

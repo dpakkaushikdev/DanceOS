@@ -12,6 +12,8 @@ import { MEMBER_ROLE_WORD } from "@/types/staff";
    more, only associations and chips. */
 import { Connections, PeopleGroup, PersonChip } from "./profile-kit";
 import { NextSessions, type NextSessionsBooking } from "./NextSessions";
+import { ProfileRoutines } from "./ProfileRoutines";
+import type { Routine } from "@/repositories/routines";
 import { InvertedPanel } from "@/components/ui/InvertedPanel";
 import type { CalendarEntry } from "@/types/calendar";
 import type { ReactNode } from "react";
@@ -65,7 +67,11 @@ export function PersonBody({
   beforeGroups = null,
   artistTeam = [],
   booking,
+  routines = [],
 }: {
+  /** THE ROUTINES THEY MADE (29 Nov 2026) — drawn under Connections; the owner's
+   *  own include drafts, a visitor's are what the policies admit */
+  routines?: Routine[];
   person: PublicPerson;
   isMe: boolean;
   signedIn: boolean;
@@ -217,7 +223,7 @@ export function PersonBody({
      not drawn at all (a plain user with no crew and no seat). */
   const hasAnything =
     nextSessions.length > 0 || memberships.length > 0 || Boolean(beforeGroups) ||
-    studios.length > 0 || artists.length > 0 || teamFaculty.length + teamAssistants.length > 0 || crews.length > 0;
+    studios.length > 0 || artists.length > 0 || teamFaculty.length + teamAssistants.length > 0 || crews.length > 0 || routines.length > 0;
   if (!hasAnything) return null;
   const hasTop = nextSessions.length > 0 || memberships.length > 0 || Boolean(beforeGroups);
   const connections = studios.length + artists.length + teamFaculty.length + teamAssistants.length + crews.length;
@@ -350,6 +356,9 @@ export function PersonBody({
       ) : null}
     </Connections>
     ) : null}
+
+    {/* ⚠ ROUTINES, BELOW CONNECTIONS (29 Nov 2026, the user's own placement) */}
+    <ProfileRoutines routines={routines} isMe={isMe} />
     </>
   );
 }

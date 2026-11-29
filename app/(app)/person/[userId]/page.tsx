@@ -15,6 +15,7 @@ import { findMyEnrolledSessionIds } from "@/repositories/classBookings";
 import { findClassIdsIRun } from "@/repositories/classPeople";
 import { findPublicPerson, isFollowingPerson, personScheduleBusiness } from "@/repositories/publicPerson";
 import { findPublicStudioTeam } from "@/repositories/publicProfile";
+import { findPersonRoutines } from "@/repositories/routines";
 import { ensureArtistPage, findMyMemberships as findMyTeams } from "@/repositories/businesses";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -121,7 +122,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
      one business. A preview of somebody else's schedule under a bar that opens
      this one's would be a lie nothing on the page could correct. */
   const schedule = personScheduleBusiness(person);
-  const [following, header, memberships, artistTeam, nextSessions, followingN, mine] = await Promise.all([
+  const [following, header, memberships, artistTeam, nextSessions, followingN, mine, routines] = await Promise.all([
     !isMe && user ? isFollowingPerson(supabase, userId) : Promise.resolve(false),
     /* THE HEADER (15 Sep 2026): their own pictures, as many as their KIND shows —
        one for a user, five for an artist (19 Sep 2026) */
@@ -170,6 +171,8 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
        Now (5 Oct 2026, the user: "Book Now button for the next session on public
        profile pages") */
     user ? findMyEnrolledSessionIds(supabase).catch(() => new Map()) : Promise.resolve(new Map()),
+    /* THEIR ROUTINES, under Connections (29 Nov 2026) — live ones, as RLS admits */
+    findPersonRoutines(supabase, userId, false),
   ]);
   /* ⚠ a class the VIEWER runs offers them no seat (11 Oct 2026, `20261016090000`):
      the owner or a manager of its business, or anybody confirmed on it — the
@@ -182,5 +185,5 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
     started: startedSessionIds(nextSessions),
   };
 
-  return <PublicPersonPage person={{ ...person, following: followingN }} header={header} isMe={isMe} following={following} signedIn={Boolean(user)} memberships={memberships} artistTeam={artistTeam} nextSessions={nextSessions} booking={booking} />;
+  return <PublicPersonPage person={{ ...person, following: followingN }} header={header} isMe={isMe} following={following} signedIn={Boolean(user)} memberships={memberships} artistTeam={artistTeam} nextSessions={nextSessions} booking={booking} routines={routines} />;
 }

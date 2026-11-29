@@ -10,6 +10,7 @@ import { findPersonHeaderPhotos } from "@/repositories/headerPhotos";
 import { findInstagramUsernames } from "@/repositories/instagram";
 import { INSTAGRAM_PICTURE_COOKIE, instagramConfig, isInstagramPicture } from "@/lib/instagram/oauth";
 import { findPublicStudioTeam } from "@/repositories/publicProfile";
+import { findPersonRoutines } from "@/repositories/routines";
 import { PersonBody } from "@/features/profiles/components/PersonBody";
 import { ProfileLink, ProfileShare } from "@/features/profiles/components/ProfileShare";
 import { StatsChip } from "@/features/profiles/components/StatsChip";
@@ -74,7 +75,7 @@ export async function OwnHome({ userId, person, searchParams }: { userId: string
   const schedBiz = businessesOn.find((t) => t.type === "artist_page") ?? businessesOn[0] ?? null;
   const scheduleHref = schedBiz ? `/${schedBiz.type === "studio" ? "studio" : "artist"}/${schedBiz.id}/schedule` : null;
   const ownArtistPage = memberships.find((m) => m.business.type === "artist_page" && m.memberRole === "owner")?.business.id ?? null;
-  const [header, pageId, followers, followingPeople, followedBusinesses, followedCrews, teams, artistTeam, igUsernames] = await Promise.all([
+  const [header, pageId, followers, followingPeople, followedBusinesses, followedCrews, teams, artistTeam, igUsernames, routines] = await Promise.all([
     findPersonHeaderPhotos(supabase, userId, headerMax),
     !isArtist ? Promise.resolve(null) : ensureArtistPage(supabase, profile, memberships),
     followersP,
@@ -87,6 +88,8 @@ export async function OwnHome({ userId, person, searchParams }: { userId: string
     ownArtistPage ? findPublicStudioTeam(supabase, ownArtistPage).catch(() => []) : Promise.resolve([]),
     /* CONNECT INSTAGRAM (18 Oct 2026) */
     findInstagramUsernames(supabase, [userId]),
+    /* YOUR ROUTINES, under Connections (29 Nov 2026) — drafts included, yours */
+    findPersonRoutines(supabase, userId, true),
   ]);
   const word = searchParams;
   const igConnected = igUsernames.get(userId) ?? null;
@@ -175,7 +178,7 @@ export async function OwnHome({ userId, person, searchParams }: { userId: string
         <ContactEditButton target={{ kind: "person", profile, isArtist }} />
         {scheduleHref ? <ScheduleBar href={scheduleHref} /> : null}
         </TopPanel>
-        <PersonBody person={person} isMe signedIn memberships={[]} artistTeam={artistTeam} accent={ring[1]} />
+        <PersonBody person={person} isMe signedIn memberships={[]} artistTeam={artistTeam} routines={routines} accent={ring[1]} />
 
         {/* THE ARTIST TOOLS COULD NOT BE MADE (18 Sep 2026) — said once, never a failed page */}
         {isArtist && !pageId ? (

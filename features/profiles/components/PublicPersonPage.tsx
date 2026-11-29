@@ -12,6 +12,7 @@ import { verifiedInstagram } from "@/lib/constants/socials";
 import { ActionRow, CallButton, MailButton, MessageButton, whatsappHrefOf } from "./ContactButtons";
 import type { MembershipOnSale as MembershipOnSaleRow } from "@/repositories/memberships";
 import type { PublicTeamMember } from "@/types/publicProfile";
+import type { Routine } from "@/repositories/routines";
 import { FollowToggle } from "./FollowToggle";
 import { FollowerFigure } from "./FollowerFigure";
 import { FollowingFigure } from "./FollowingFigure";
@@ -70,7 +71,10 @@ export function PublicPersonPage({
   artistTeam = [],
   nextSessions = [],
   booking,
+  routines = [],
 }: {
+  /** the routines they made, under Connections (29 Nov 2026) */
+  routines?: Routine[];
   person: PublicPerson;
   /** THE HEADER PICTURES — this person's own, as many as their kind shows */
   header?: HeaderPhoto[];
@@ -299,6 +303,7 @@ export function PublicPersonPage({
              the route, because this component has no client of its own */
           nextSessions={nextSessions}
           booking={isMe ? undefined : booking}
+          routines={routines}
           accent={RC}
         />
       </div>

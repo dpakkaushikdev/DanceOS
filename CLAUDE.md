@@ -15,7 +15,11 @@ Keys for all of these are in `.env.local` (gitignored). Any older record below t
 
 ## LAST SESSION (17–30 Oct 2026) — replaced on every push (Rule 13)
 
-> ### AN ARTIST'S UPI ID IS ON THEIR ARTIST PAGE'S PAYMENTS TOO (6 Nov 2026, latest) — no migration · NOT PUSHED YET
+> ### PHONES: HAPTICS ON iOS AND ANDROID, SCREENS THAT FIT, A TOGGLE A THUMB CAN HIT (29 Nov 2026, latest) — no migration · ✅ PUSHED AND LIVE (`9158234`)
+> Committed by the previous chat and left unpushed; this one pushed it on *"continue from last chat and push to live"*. Firmer Android pulses (15/25 ms) and the iOS 18+ switch tick while a field has focus (`Haptics.tsx`); `PhoneFit` (iOS-only `maximum-scale=1`, theme-colour follows the theme); `globals.css` touch-action, no tap highlight, `.dos-hit` 44px slop, sheets clear the home indicator, no scroll chaining, `#dos-main` 100dvh; vh → dvh across 67 files; the Card/List toggle gets the slop.
+> * **Verified:** typecheck 0 · lint 0 · build green · `db-push -DryRun` nothing pending · Vercel READY, the alias confirmed on `9158234` through the API · **`stranger-smoke` 9/9 on the live site** (34 forwards). ⚠ Not felt on a real phone; the e2e suite was not re-run for this push.
+
+> ### AN ARTIST'S UPI ID IS ON THEIR ARTIST PAGE'S PAYMENTS TOO (6 Nov 2026) — no migration · NOT PUSHED YET
 > The user, on a studio-shaped Payments page with their artist profile chosen in the switcher: *"i cant see such option in payments"*. ⚠ **For an artist, "yourself" in the switcher IS the artist page** (`SettingsSheet`: `personal = !studio && (isDancer || !desk)` — an artist has a desk), so their Settings → Payments opens `/business/{artistPage}/payments`, `side="business"`, HOW STUDENTS PAID — and the card I had just put on `/payments` was unreachable from there. An artist is exactly who a studio pays.
 > * **Fixed:** `BusinessPaymentsPage` reads `findUpiForPaying(user.id, null)` when `business.type === "artist_page"` and the seat is the owner (null otherwise, fail-soft) and passes `upi`; `PaymentsScreen` draws `UpiPayoutCard` when `!isBiz || (business?.type === "artist_page" && canEdit)` — first, above HOW STUDENTS PAID. A studio's or a crew's Payments still draws none; a non-owner of an artist page draws none. The id is the PERSON's row either way (`profiles.upi_id`), so the two pages read and write the same thing.
 > * **Verified:** typecheck 0 · lint 0 · build green.

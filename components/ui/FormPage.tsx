@@ -181,7 +181,7 @@ export function FormPage({
 
   if (!sheet) {
     return (
-      <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100vh", padding: "14px var(--dos-gutter) 150px", boxSizing: "border-box" }}>
+      <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", padding: "14px var(--dos-gutter) 150px", boxSizing: "border-box" }}>
         {head}
         {children}
       </div>
@@ -197,7 +197,7 @@ export function FormPage({
             aria-modal="true"
             aria-label={title}
             onClick={(e) => e.stopPropagation()}
-            style={{ background: LILAC, color: INK, width: "100%", maxWidth: 430, maxHeight: "94vh", borderRadius: "24px 24px 0 0", boxSizing: "border-box", fontFamily: DOS_UI, display: "flex", flexDirection: "column", overflow: "hidden", animation: "dosSheetUp .28s cubic-bezier(.22,.9,.34,1)" }}
+            style={{ background: LILAC, color: INK, width: "100%", maxWidth: 430, maxHeight: "94dvh", borderRadius: "24px 24px 0 0", boxSizing: "border-box", fontFamily: DOS_UI, display: "flex", flexDirection: "column", overflow: "hidden", animation: "dosSheetUp .28s cubic-bezier(.22,.9,.34,1)" }}
           >
             <div style={{ width: 40, height: 4, borderRadius: 2, background: EL, margin: "10px auto 0", flexShrink: 0 }} />
             {/* the scroller is the panel's own, so the app underneath does not
@@ -221,7 +221,7 @@ export function FormBar({ children }: { children: React.ReactNode }) {
   const sheet = useContext(InSheet);
   if (sheet) {
     return (
-      <div style={{ position: "sticky", bottom: 0, margin: "14px calc(-1 * var(--dos-gutter)) 0", zIndex: 2, boxSizing: "border-box", background: "var(--solid)", borderTop: `1.5px solid ${EL}`, padding: "12px 16px calc(14px + env(safe-area-inset-bottom))", display: "flex", gap: 10 }}>
+      <div style={{ position: "sticky", bottom: 0, margin: "14px calc(-1 * var(--dos-gutter)) 0", zIndex: 2, boxSizing: "border-box", background: "var(--solid)", borderTop: `1.5px solid ${EL}`, padding: "12px 16px 14px" /* the panel clears the home indicator (globals.css) */, display: "flex", gap: 10 }}>
         {children}
       </div>
     );

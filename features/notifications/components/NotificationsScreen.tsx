@@ -177,7 +177,7 @@ function SettingsSheet({ prefs, busy, error, onSave, onClose }: { prefs: Notific
           aria-modal="true"
           aria-label="Notification settings"
           onClick={(e) => e.stopPropagation()}
-          style={{ background: "var(--solid)", color: INK, borderRadius: "24px 24px 0 0", padding: "14px var(--dos-gutter) 26px", width: "100%", maxWidth: 430, boxSizing: "border-box", maxHeight: "88vh", overflowY: "auto", animation: "dosSheetUp .22s ease-out", fontFamily: DOS_UI }}
+          style={{ background: "var(--solid)", color: INK, borderRadius: "24px 24px 0 0", padding: "14px var(--dos-gutter) 26px", width: "100%", maxWidth: 430, boxSizing: "border-box", maxHeight: "88dvh", overflowY: "auto", animation: "dosSheetUp .22s ease-out", fontFamily: DOS_UI }}
         >
           <div style={{ width: 40, height: 4, borderRadius: 2, background: "var(--el)", margin: "0 auto 12px" }} />
           <div style={{ fontSize: 17, fontWeight: 900, fontFamily: DOS_DISPLAY }}>Notifications</div>
@@ -713,7 +713,7 @@ export function NotificationsScreen({
   return (
     <div
       data-testid={inDrawer ? "notif-drawer-body" : undefined}
-      style={inDrawer ? { color: INK, fontFamily: DOS_UI } : { background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100vh", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box", overflowX: "hidden" }}
+      style={inDrawer ? { color: INK, fontFamily: DOS_UI } : { background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box", overflowX: "hidden" }}
     >
       {inDrawer ? (
         <>

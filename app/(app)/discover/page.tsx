@@ -604,7 +604,7 @@ export default async function DiscoverPage({
         maxWidth: 430,
         margin: "0 auto",
         fontFamily: DOS_UI,
-        minHeight: "100vh",
+        minHeight: "100dvh",
         padding: "12px var(--dos-gutter) 40px",
         boxSizing: "border-box",
         transition: "background .25s",

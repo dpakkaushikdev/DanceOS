@@ -46,7 +46,7 @@ export function PulseScreen({
   nowIso: string;
 }) {
   return (
-    <div style={{ background: "var(--bg)", color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100vh", padding: "12px var(--dos-gutter) 40px", boxSizing: "border-box" }}>
+    <div style={{ background: "var(--bg)", color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", padding: "12px var(--dos-gutter) 40px", boxSizing: "border-box" }}>
       <TopPanel tint={PULSE_TINT}>
         {/* no picture on the heading (30 Oct 2026, the user: "remove the profile pic on right from the heading on pulse page") */}
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>

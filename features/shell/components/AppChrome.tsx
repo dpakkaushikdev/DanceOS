@@ -763,7 +763,7 @@ export function AppChrome({
         {
           position: "relative",
           background: "var(--bg)",
-          minHeight: "100vh",
+          minHeight: "100dvh",
           /* how much room a page leaves at the bottom (19173-19180): the tab bar floats
              over the end of a tab page, so the shell publishes the clearance and a
              screen reads it as padding-bottom: var(--dos-foot) */

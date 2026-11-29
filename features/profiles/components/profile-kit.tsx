@@ -160,7 +160,7 @@ export function PlatformIcon({ label, size = 19 }: { label: string; size?: numbe
 }
 
 /* ── the sheet chrome every profile sheet shares (11141, 11162, 11218, 11336, 11365) ── */
-export function Sheet({ label, onClose, children, maxHeight = "80vh" }: { label: string; onClose: () => void; children: ReactNode; maxHeight?: string }) {
+export function Sheet({ label, onClose, children, maxHeight = "80dvh" }: { label: string; onClose: () => void; children: ReactNode; maxHeight?: string }) {
   useCloseOnBack(onClose);
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 600 }}>
@@ -250,7 +250,7 @@ export const PersonIcon = () => (
  *  quieter than the value it labels, which is the hierarchy the prototype
  *  wanted. A deliberate deviation from the verbatim lift at prototype 11375,
  *  and the reason is DENSITY rather than taste: the prototype's sheet has four
- *  of these and a studio's has nine, on an 88vh scroller that also carries a
+ *  of these and a studio's has nine, on an 88dvh scroller that also carries a
  *  gallery and a map. */
 export const fieldLabel: CSSProperties = { fontSize: 11.5, fontWeight: 900, letterSpacing: 0.6, textTransform: "uppercase", color: "var(--sub)", margin: "14px 0 6px" };
 /** ⚠ THE LAST THREE ARE A GUARD, NOT A STYLE (16 Sep 2026). Five controls in

@@ -237,7 +237,7 @@ export function InboxScreen({
   const emptyWord = tab === "todo" ? "Nothing waiting on you." : tab === "ongoing" ? (side === "out" ? "You haven't sent any enquiries." : "Nothing on right now.") : "Nothing yet.";
 
   return (
-    <div style={{ position: "relative", background: LILAC, color: "var(--text)", maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <div style={{ position: "relative", background: LILAC, color: "var(--text)", maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
       {/* ⚠ DISCOVER'S GUTTER (28 Oct 2026): the side margins are `--dos-gutter`
           and the top 16, exactly Discover's page padding, so switching tabs
           does not make the panels jump sideways */}

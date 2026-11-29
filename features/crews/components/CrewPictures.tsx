@@ -50,7 +50,7 @@ import type { HeaderPhoto } from "@/repositories/headerPhotos";
 export function CrewPictureSheet({ crewId, hasPhoto, onClose }: { crewId: string; crewName: string; hasPhoto: boolean; onClose: () => void }) {
   return (
     <Portal>
-      <Sheet label="Profile picture" onClose={onClose} maxHeight="70vh">
+      <Sheet label="Profile picture" onClose={onClose} maxHeight="70dvh">
         <b style={FORM_TITLE}>Profile picture</b>
         <div style={{ marginTop: 14 }}>
           {/* the LEADER's alone, which is what the storage policy on `crews/{id}`
@@ -99,7 +99,7 @@ export function CrewPostersSheet({ crewId, crewName, photos = [], onClose }: { c
       {/* ⚠ "Posters" and "Edit posters", the same words a person's and a studio's
           carry — consistency is the ask, and a control that does the same job
           under a different name is the thing being fixed */}
-      <Sheet label="Posters" onClose={onClose} maxHeight="86vh">
+      <Sheet label="Posters" onClose={onClose} maxHeight="86dvh">
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
           <b style={FORM_TITLE}>Posters</b>
           <span style={{ fontSize: 11, color: SUB, marginLeft: "auto" }}>

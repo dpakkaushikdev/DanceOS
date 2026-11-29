@@ -36,7 +36,7 @@ export default async function TeamPage() {
   const [data, plan] = await Promise.all([loadOtherTeams(supabase, user.id), findMyArtistPlan(supabase).catch(() => null)]);
   const isArtist = Boolean(plan?.active);
   return (
-    <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100vh", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box" }}>
+    <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box" }}>
       <DeskTop style={{ paddingBottom: 4 }}>
         <div style={{ position: "relative", margin: "0 0 12px" }}>
           {isArtist ? <DeskHero tool="team" as="h1" margin="0" toggle={false} /> : <HueHead title="Teams I'm on" color={DOS_TOOLS.team.c} as="h1" />}

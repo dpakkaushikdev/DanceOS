@@ -161,7 +161,7 @@ function Shell({ title, onClose, children }: { title: string; onClose: () => voi
   return (
     <Portal>
       <div onClick={onClose} style={sheetWrap}>
-        <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} style={{ ...sheetBody, maxHeight: "90vh", overflowY: "auto" }}>
+        <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} style={{ ...sheetBody, maxHeight: "90dvh", overflowY: "auto" }}>
           <SheetHandle />
           <b style={FORM_TITLE}>{title}</b>
           {children}

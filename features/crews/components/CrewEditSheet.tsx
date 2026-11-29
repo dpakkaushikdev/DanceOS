@@ -63,7 +63,7 @@ export function CrewEditSheet({ crew, onClose }: { crew: Crew; onClose: () => vo
 
   return (
     <Portal>
-      <Sheet label="Edit crew" onClose={onClose} maxHeight="88vh">
+      <Sheet label="Edit crew" onClose={onClose} maxHeight="88dvh">
         <b style={FORM_TITLE}>Edit crew</b>
         <div style={fieldLabel}>Name</div>
         <input aria-label="Name" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} style={fieldInput} />

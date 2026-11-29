@@ -182,7 +182,7 @@ export const sheetBody: CSSProperties = {
   width: "100%",
   maxWidth: 430,
   boxSizing: "border-box",
-  maxHeight: "88vh",
+  maxHeight: "88dvh",
   overflowY: "auto",
   animation: SHEET_ANIMATION,
 };

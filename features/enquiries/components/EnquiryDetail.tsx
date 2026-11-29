@@ -575,7 +575,7 @@ export function EnquiryDetail({
   );
 
   return (
-    <div style={{ maxWidth: 430, margin: "0 auto", color: "var(--text)", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box", fontFamily: DOS_UI, minHeight: "100vh" }}>
+    <div style={{ maxWidth: 430, margin: "0 auto", color: "var(--text)", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box", fontFamily: DOS_UI, minHeight: "100dvh" }}>
       {/* ⚠ THE STANDARD HEAD (28 Oct 2026, the design pass): DeskTop + HueHead
           in the enquiry kind's hue, the other party's name as the title — the
           old purple DosHero slab is gone */}

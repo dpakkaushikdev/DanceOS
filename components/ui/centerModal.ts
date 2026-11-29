@@ -24,7 +24,7 @@ export const CENTER_CARD: CSSProperties = {
   padding: "18px 16px 18px",
   width: "100%",
   maxWidth: 380,
-  maxHeight: "calc(100vh - 32px)",
+  maxHeight: "calc(100dvh - 32px)",
   overflowY: "auto",
   boxSizing: "border-box",
   boxShadow: "0 24px 64px rgba(0,0,0,.5)",

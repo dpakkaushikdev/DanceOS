@@ -143,7 +143,7 @@ export function ReportButton({
       </button>
       {open ? (
         <Portal>
-          <Sheet label={`Report ${subjectName}`} onClose={close} maxHeight="86vh">
+          <Sheet label={`Report ${subjectName}`} onClose={close} maxHeight="86dvh">
             <b style={{ fontSize: 16 }}>Report {subjectName}</b>
             {said ? (
               <>

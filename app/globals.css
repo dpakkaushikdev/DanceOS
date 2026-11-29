@@ -249,10 +249,101 @@ body {
   color: var(--text);
 }
 
+/* ── A PHONE, NOT A WEB PAGE (29 Nov 2026, the user: "solve haptics and views …
+   for both ios and android ecosystems"). Each line removes one thing that makes
+   a tap feel like a browser rather than an app:
+   - the html ground is the page's, so iOS rubber-banding past the top or the
+     bottom shows the theme and not a white strip;
+   - color-scheme makes the platform's own controls (date and time pickers, the
+     select sheet, scrollbars, autofill) draw in the theme the app is in;
+   - no grey/blue tap rectangle (Android Chrome, iOS Safari);
+   - iOS does not inflate text when the phone turns sideways;
+   - touch-action: manipulation drops double-tap-to-zoom on controls, so tapping
+     a stepper or a chip twice fast is two presses, not a zoom;
+   - a control is not selectable and has no long-press callout, the way a native
+     button does not;
+   - a sheet's own scroll never drags the page behind it (scroll chaining). */
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+html.dark {
+  color-scheme: dark;
+}
+html.light {
+  color-scheme: light;
+}
+a,
+button,
+summary,
+label,
+select,
+input,
+textarea,
+[role="button"],
+[role="tab"],
+[role="switch"],
+[role="option"],
+[role="menuitem"] {
+  touch-action: manipulation;
+}
+button,
+summary,
+[role="button"],
+[role="tab"],
+[role="switch"],
+[role="option"],
+[role="menuitem"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* A control drawn shorter than a finger keeps its look and gets a 44px-tall
+   touch area (Apple's and Material's minimum) from an invisible layer. ⚠ It
+   grows VERTICALLY only: these controls sit side by side, and two widened areas
+   would overlap, so the right edge of one would press its neighbour. The
+   element must be position: relative. */
+.dos-hit::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
+}
+/* EVERY BOTTOM SHEET CLEARS THE HOME INDICATOR. About twenty-five sheets rise
+   from the bottom edge, each with its own inline padding, and only one added the
+   iPhone's safe area — so on an iPhone (and an Android with gesture navigation)
+   a sheet's last row and its Save button sat under the home bar. What they all
+   share is the rise itself, so the rule finds them by it. A transparent bottom
+   BORDER rather than padding, because the inline padding would win over any
+   padding here; and a sheet's own background paints under its border, so the
+   strip is the sheet's colour, not the scrim's. On a phone with no inset it is
+   0px and changes nothing. */
+[style*="dosSheetUp"] {
+  border-bottom: var(--dos-safe-bottom) solid transparent;
+}
+[role="dialog"],
+[role="dialog"] *,
+[role="alertdialog"],
+[role="alertdialog"] *,
+[role="listbox"] {
+  overscroll-behavior: contain;
+}
+
 /* ── Where a page ends (prototype 19206): the shell guarantees the screenful, once,
-   and counts its own padding as part of it — a page is exactly as tall as what is on it. */
+   and counts its own padding as part of it — a page is exactly as tall as what is on it.
+   ⚠ dvh, not vh (29 Nov 2026): on iPhone Safari and Android Chrome, 100vh is the
+   screen WITH the browser's toolbars hidden, so a page or a bottom sheet sized in
+   vh runs under the toolbar while it is showing — a sheet's heading or its Save
+   bar is cut off. dvh is the height you can actually see right now. vh stays as
+   the fallback here for a browser older than dvh (iOS 15.4, Chrome 108). */
 #dos-main {
   min-height: 100vh;
+  min-height: 100dvh;
   box-sizing: border-box;
 }
 

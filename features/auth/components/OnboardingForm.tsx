@@ -518,7 +518,7 @@ export function OnboardingForm({
       await finishOnboardingAction();
     });
   return (
-    <div style={{ background: "radial-gradient(ellipse at 50% 16%, #2E1D45 0%, #0E0A14 60%)", minHeight: "100vh", color: "#F5F2FA", maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, padding: "52px 22px 44px", boxSizing: "border-box", position: "relative", overflow: "hidden", textAlign: "center" }}>
+    <div style={{ background: "radial-gradient(ellipse at 50% 16%, #2E1D45 0%, #0E0A14 60%)", minHeight: "100dvh", color: "#F5F2FA", maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, padding: "52px 22px 44px", boxSizing: "border-box", position: "relative", overflow: "hidden", textAlign: "center" }}>
       <style>{`
         @keyframes dosConf{0%{transform:translateY(-8vh) rotate(0)}100%{transform:translateY(108vh) rotate(720deg)}}
         @keyframes dosOrb{to{transform:rotate(360deg)}}

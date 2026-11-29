@@ -214,7 +214,7 @@ export function PhotoCropper({
             background: "var(--solid)",
             color: "var(--text)",
             borderRadius: "24px 24px 0 0",
-            padding: "14px 16px calc(24px + var(--dos-safe-bottom, 0px))",
+            padding: "14px 16px 24px" /* the home-indicator inset is every sheet's (globals.css) */,
             width: "100%",
             maxWidth: 430,
             boxSizing: "border-box",

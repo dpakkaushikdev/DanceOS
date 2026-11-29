@@ -358,7 +358,7 @@ export default async function StylePage({
   );
 
   return (
-    <div style={{ background: "var(--bg)", color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100vh", paddingBottom: 40 }}>
+    <div style={{ background: "var(--bg)", color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", paddingBottom: 40 }}>
       {/* THE STYLE, AS A ROOM (9481-9496). Its colour bled off the top of the
           screen; since 5 Oct 2026 it is a soft wash INSIDE the top squircle —
           the shape every tab and tool page stands on — with the two columns in

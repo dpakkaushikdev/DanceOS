@@ -139,7 +139,7 @@ export function CrewsHub({ led }: { led: CrewSummary[] }) {
     </div>
   );
   return (
-    <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100vh", paddingBottom: 40 }}>
+    <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", paddingBottom: 40 }}>
       <div style={{ padding: "12px var(--dos-gutter) 0" }}>
         <DeskTop style={{ margin: "0 0 12px" }}>
           {hero}

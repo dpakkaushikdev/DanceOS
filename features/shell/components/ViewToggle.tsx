@@ -29,7 +29,9 @@ export function ViewToggle() {
             aria-pressed={on}
             data-testid={`view-${m}`}
             onClick={() => pick(m)}
-            style={{ width: 30, height: 30, borderRadius: 15, border: "none", padding: 0, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", background: on ? INK : "transparent", color: on ? "var(--solid)" : INK, transition: "background .18s, color .18s" }}
+            /* drawn 30px to sit inside the 38px chip row, touched at 44px (dos-hit) */
+            className="dos-hit"
+            style={{ position: "relative", width: 30, height: 30, borderRadius: 15, border: "none", padding: 0, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", background: on ? INK : "transparent", color: on ? "var(--solid)" : INK, transition: "background .18s, color .18s" }}
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               {m === "card" ? (

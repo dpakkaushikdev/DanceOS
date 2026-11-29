@@ -510,7 +510,7 @@ export function BusinessHub({
               width: "100%",
               maxWidth: 430,
               boxSizing: "border-box",
-              maxHeight: "88vh",
+              maxHeight: "88dvh",
               overflowY: "auto",
               color: INK,
               animation: SHEET_ANIMATION,

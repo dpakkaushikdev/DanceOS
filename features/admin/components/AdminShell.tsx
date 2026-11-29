@@ -32,7 +32,7 @@ export function AdminShell({ badges = {}, children }: { badges?: AdminBadges; ch
   const count = desk?.badge ? badges[desk.badge] ?? 0 : 0;
 
   return (
-    <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100vh" }}>
+    <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh" }}>
       {desk ? (
         <nav aria-label="Admin sections" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 16px 6px" }}>
           <Link

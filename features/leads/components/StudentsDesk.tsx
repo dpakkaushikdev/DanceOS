@@ -116,7 +116,7 @@ export function StudentsDesk({
   };
 
   return (
-    <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100vh", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box" }}>
+    <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box" }}>
       <DeskTop>
       {/* ⚠ THE TOP SECTION (3 Oct 2026, C116) — the hero, Invite, the search and what the list is */}
       <DeskHero tool="students" as="h1" margin="0 0 12px" />

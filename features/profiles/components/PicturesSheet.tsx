@@ -49,7 +49,7 @@ export function ProfilePictureSheet({ profile, onClose }: { profile: Profile; on
      person's now, so there is one word for it */
   return (
     <Portal>
-      <Sheet label="Profile picture" onClose={onClose} maxHeight="70vh">
+      <Sheet label="Profile picture" onClose={onClose} maxHeight="70dvh">
         <b style={FORM_TITLE}>Profile picture</b>
         <div style={{ marginTop: 14 }}>
           <PhotoPicker owner={{ kind: "avatar", id: profile.id }} hasPhoto={Boolean(profile.avatarPath)} label="Change your photo" />
@@ -108,7 +108,7 @@ export function HeaderPicturesSheet({
 
   return (
     <Portal>
-      <Sheet label="Posters" onClose={onClose} maxHeight="88vh">
+      <Sheet label="Posters" onClose={onClose} maxHeight="88dvh">
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
           <b style={FORM_TITLE}>Posters</b>
           {/* ⚠ THE CEILING, SAID OUT LOUD (20 Sep 2026). It used to live on the

@@ -359,7 +359,7 @@ export function EnquirySheet({
           padding: "16px var(--dos-gutter) 26px",
           width: "100%",
           maxWidth: 430,
-          maxHeight: "92vh",
+          maxHeight: "92dvh",
           overflowY: "auto",
           boxSizing: "border-box",
           fontFamily: DOS_UI,

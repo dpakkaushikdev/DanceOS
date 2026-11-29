@@ -48,7 +48,7 @@ import { PROOF_MAX, type ProofPhoto } from "@/lib/media/proof";
 export function StudioPictureSheet({ businessId, hasPhoto, onClose }: { businessId: string; businessName: string; hasPhoto: boolean; onClose: () => void }) {
   return (
     <Portal>
-      <Sheet label="Profile picture" onClose={onClose} maxHeight="70vh">
+      <Sheet label="Profile picture" onClose={onClose} maxHeight="70dvh">
         <b style={FORM_TITLE}>Profile picture</b>
         <div style={{ marginTop: 14 }}>
           {/* the owner OR a trainer, which is the pair the storage policy on
@@ -111,7 +111,7 @@ export function StudioPostersSheet({
 
   return (
     <Portal>
-      <Sheet label="Posters" onClose={onClose} maxHeight="88vh">
+      <Sheet label="Posters" onClose={onClose} maxHeight="88dvh">
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
           <b style={FORM_TITLE}>Posters</b>
           {/* the ceiling, said where it can be read rather than met as a refusal */}

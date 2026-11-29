@@ -361,7 +361,7 @@ export function StatsScreen({
       : [];
 
   return (
-    <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100vh", paddingBottom: 40 }}>
+    <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", paddingBottom: 40 }}>
       {/* ⚠⚠ ONE TOP HALF, ON ALL THREE (27 Sep 2026, the user: *"make top half
           of stats page similar in all columns"*).
 
@@ -539,7 +539,7 @@ export function StatsScreen({
                 figure everywhere in the app. `Sheet` carries `useCloseOnBack`,
                 so system back closes it rather than leaving the page. */}
             {openRows ? (
-              <Sheet label={openRows[0]} onClose={() => setOpen(null)} maxHeight="78vh">
+              <Sheet label={openRows[0]} onClose={() => setOpen(null)} maxHeight="78dvh">
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
                   <b style={{ fontSize: 16, fontFamily: DOS_DISPLAY }}>{openRows[0]}</b>
                   <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 800, color: MUTED }}>{openRows[3].length}</span>

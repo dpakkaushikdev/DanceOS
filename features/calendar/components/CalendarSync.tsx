@@ -74,7 +74,7 @@ export function CalendarSync({ feedPath }: { feedPath: string }) {
               onClick={(e) => e.stopPropagation()}
               style={{
                 width: "100%", maxWidth: 520, margin: "0 auto", background: "var(--solid)", color: INK,
-                borderRadius: "24px 24px 0 0", padding: "10px 16px calc(18px + env(safe-area-inset-bottom))",
+                borderRadius: "24px 24px 0 0", padding: "10px 16px 18px" /* the home-indicator inset is every sheet's, in globals.css */,
                 animation: "dosSheetUp .22s ease-out", boxSizing: "border-box", display: "grid", gap: 9,
               }}
             >

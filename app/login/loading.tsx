@@ -10,7 +10,7 @@ import { LINE, SUB } from "@/lib/design/tokens";
 export default function AuthLoading() {
   return (
     <AuthShell>
-      <div style={{ minHeight: "60vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18 }}>
+      <div style={{ minHeight: "60dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18 }}>
         <div style={{ display: "flex", gap: 14, fontSize: 15, fontWeight: 800, letterSpacing: 1 }}>
           {["5", "6", "7", "8"].map((n, i) => (
             <span key={n} style={{ animation: `dosBeat 1.2s ease ${i * 0.15}s infinite` }}>

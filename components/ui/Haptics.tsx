@@ -34,9 +34,12 @@ import { useEffect } from "react";
 
 type Kind = "light" | "firm" | "heavy" | "success" | "warning";
 
+/* 29 Nov 2026: light 12 → 15 and firm 20 → 25 — on the budget Android motors
+   the pilots carry, 12 ms was still often below spin-up, so a plain tap read as
+   nothing at all. */
 const PATTERN: Record<Kind, number | number[]> = {
-  light: 12,
-  firm: 20,
+  light: 15,
+  firm: 25,
   heavy: [22, 55, 30],
   success: [14, 70, 22],
   warning: [32, 60, 32],
@@ -46,11 +49,19 @@ const CONTROL = 'button, a[href], [role="button"], [role="switch"], [role="tab"]
 const STATEFUL = '[role="switch"], [role="tab"], [role="option"], [role="radio"], [role="checkbox"], input[type="checkbox"], input[type="radio"], summary, [aria-pressed]';
 const DANGER_WORDS = /\b(delete|remove|void|call off|cancel booking|withdraw|log out|sign out|decline|reject)\b/i;
 
-/** ⚠ the iOS engine toggles a real checkbox, and doing that while somebody is
- *  typing could take the focus — and the keyboard — away from their field */
-const isTyping = () => {
+/** ⚠ the iOS engine toggles a real checkbox, and doing that could move the focus
+ *  — and the keyboard — off the field somebody is typing in. Until 29 Nov 2026
+ *  that was answered by NOT ticking while a field had focus, and since iOS does
+ *  not move focus to a pressed button, the press after typing (Save, Send, Next)
+ *  was never felt — on exactly the presses that matter most. Now the field is
+ *  remembered and handed its focus back in the same synchronous turn, which is
+ *  still inside the user's gesture, so the keyboard never drops. */
+const typingField = (): HTMLElement | null => {
   const a = document.activeElement;
-  return a instanceof HTMLTextAreaElement || (a instanceof HTMLInputElement && !["checkbox", "radio", "button", "submit"].includes(a.type)) || (a instanceof HTMLElement && a.isContentEditable);
+  if (a instanceof HTMLTextAreaElement) return a;
+  if (a instanceof HTMLInputElement && !["checkbox", "radio", "button", "submit"].includes(a.type)) return a;
+  if (a instanceof HTMLElement && a.isContentEditable) return a;
+  return null;
 };
 
 const kindOf = (el: Element): Kind => {
@@ -86,10 +97,12 @@ export function Haptics() {
         if (canVibrate) {
           /* reduced motion keeps a single short tick and drops the patterns */
           navigator.vibrate(reduced ? 12 : PATTERN[kind]);
-        } else if (label && inGesture && !isTyping()) {
+        } else if (label && inGesture) {
+          const field = typingField();
           self = true;
           label.click();
           self = false;
+          if (field && document.activeElement !== field) field.focus({ preventScroll: true });
         }
       } catch {
         self = false;

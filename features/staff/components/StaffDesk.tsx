@@ -279,7 +279,7 @@ export function StaffDesk({
         maxWidth: 430,
         margin: "0 auto",
         fontFamily: DOS_UI,
-        minHeight: "100vh",
+        minHeight: "100dvh",
         padding: "0 var(--dos-gutter) 40px",
         boxSizing: "border-box",
       }}

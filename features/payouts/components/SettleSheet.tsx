@@ -247,7 +247,7 @@ export function SettleSheet({
 
   return (
     <div onClick={onClose} style={sheetWrap}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} style={{ ...sheetBody, maxHeight: "92vh", overflowY: "auto" }}>
+      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} style={{ ...sheetBody, maxHeight: "92dvh", overflowY: "auto" }}>
         <SheetHandle />
         <div style={{ display: "flex", alignItems: "center", gap: 11, marginBottom: 10 }}>
           <ToolFace name={face.name} photoPath={face.photoPath} tint={tint} size={44} />

@@ -54,7 +54,7 @@ export function StylesSheet({
   const locked = (arr: string[]) => !allowEmpty && arr.length === 1;
 
   return (
-    <Sheet label={label} onClose={onClose} maxHeight="78vh">
+    <Sheet label={label} onClose={onClose} maxHeight="78dvh">
       <b style={FORM_TITLE}>{title}</b>
       {/* ⚠ DRAG, NOT ARROWS (11 Oct 2026, the user: "pressing on the tiles and
           dragging them up and down … should be smooth") */}

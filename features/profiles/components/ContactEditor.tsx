@@ -270,7 +270,7 @@ function ContactSheet({ target, onClose }: { target: ContactTarget; onClose: () 
 
   return (
     <Portal>
-      <Sheet label="Contact buttons" onClose={onClose} maxHeight="88vh">
+      <Sheet label="Contact buttons" onClose={onClose} maxHeight="88dvh">
         <b style={{ ...FORM_TITLE, marginBottom: 8 }}>Contact buttons</b>
 
         {/* ⚠⚠ A CARD PER BUTTON (3 Oct 2026, the user: "better add contact button

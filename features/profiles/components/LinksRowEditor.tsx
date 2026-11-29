@@ -242,7 +242,7 @@ export function LinksRowEditor({
       </div>
 
       {listOpen ? (
-        <Sheet label="Add a social link" onClose={closeSheet} maxHeight="86vh">
+        <Sheet label="Add a social link" onClose={closeSheet} maxHeight="86dvh">
           <b style={FORM_TITLE}>Social links</b>
 
           {/* CONNECT INSTAGRAM — inside the section, first (30 Oct 2026). A plain

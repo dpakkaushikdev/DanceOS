@@ -224,7 +224,7 @@ export function PayFlow({
   if (step === "how") {
     return (
       <div onClick={busy ? undefined : onClose} style={sheetBackdrop}>
-        <div role="dialog" aria-modal="true" aria-label="How are you paying?" onClick={(e) => e.stopPropagation()} style={{ ...sheetBody, maxHeight: "92vh", overflowY: "auto" }}>
+        <div role="dialog" aria-modal="true" aria-label="How are you paying?" onClick={(e) => e.stopPropagation()} style={{ ...sheetBody, maxHeight: "92dvh", overflowY: "auto" }}>
           {grabber}
           {header("How are you paying?")}
           {/* ⚠ EVERY WAY TO PAY IS ONE `PayOption`, ONE SIZE (18 Oct 2026) — and

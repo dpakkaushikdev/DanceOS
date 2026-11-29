@@ -11,7 +11,7 @@ import { DOS_DISPLAY, DOS_UI, INK, LILAC, SUB } from "@/lib/design/tokens";
 
 export function LegalDoc({ title, updated, intro, children }: { title: string; updated: string; intro: string; children: ReactNode }) {
   return (
-    <main style={{ background: LILAC, color: INK, minHeight: "100vh", fontFamily: DOS_UI }}>
+    <main style={{ background: LILAC, color: INK, minHeight: "100dvh", fontFamily: DOS_UI }}>
       <div style={{ maxWidth: 430, margin: "0 auto", padding: "22px 18px 48px", boxSizing: "border-box" }}>
         <nav style={{ display: "flex", gap: 14, fontSize: 12, fontWeight: 800 }}>
           <Link href="/login" style={{ color: SUB, textDecoration: "none" }}>

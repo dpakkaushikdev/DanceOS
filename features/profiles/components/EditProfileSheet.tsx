@@ -140,7 +140,7 @@ export function EditProfileSheet({
 
   return (
     <Portal>
-    <Sheet label="Edit profile" onClose={onClose} maxHeight="88vh">
+    <Sheet label="Edit profile" onClose={onClose} maxHeight="88dvh">
       <b style={FORM_TITLE}>Edit profile</b>
       <div style={fieldLabel}>Name</div>
       <input aria-label="Name" maxLength={NAME_MAX} value={d.fullName} onChange={(e) => setD((x) => ({ ...x, fullName: e.target.value }))} style={fieldInput} />

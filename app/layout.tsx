@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter_Tight, Sora } from "next/font/google";
 import "./globals.css";
 import { Haptics } from "@/components/ui/Haptics";
+import { PhoneFit } from "@/components/ui/PhoneFit";
 import { AskWhereOnFirstOpen } from "@/features/geo/components/AskWhereOnFirstOpen";
 import { Toaster } from "@/components/ui/Toast";
 import { NavProgress } from "@/components/ui/NavProgress";
@@ -38,6 +39,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  /* the dark default for the first paint; PhoneFit follows the theme after it */
+  themeColor: "#0a0a0a",
 };
 
 /** Applies the saved theme before first paint so a light-theme user never sees a
@@ -80,6 +83,7 @@ export default function RootLayout({
         </div>
         <script dangerouslySetInnerHTML={{ __html: BOOT_JS }} />
         <Haptics />
+        <PhoneFit />
         {/* the installed app's first question, before any sign-up (28 Oct 2026) */}
         <AskWhereOnFirstOpen />
         <Toaster />

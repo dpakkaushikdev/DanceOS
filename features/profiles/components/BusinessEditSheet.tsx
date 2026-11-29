@@ -168,7 +168,7 @@ export function BusinessEditSheet({
 
   return (
     <Portal>
-    <Sheet label="Edit business" onClose={onClose} maxHeight="88vh">
+    <Sheet label="Edit business" onClose={onClose} maxHeight="88dvh">
       <b style={FORM_TITLE}>Edit {isStudio ? "studio" : "details"}</b>
 
       {/* ── THE PICTURES (16 Sep 2026) ────────────────────────────────────────

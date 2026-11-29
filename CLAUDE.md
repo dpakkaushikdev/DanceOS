@@ -15,6 +15,13 @@ Keys for all of these are in `.env.local` (gitignored). Any older record below t
 
 ## LAST SESSION (17–30 Oct 2026) — replaced on every push (Rule 13)
 
+> ### PULSE QUICK-ADD, TOOL SEARCH, A SWITCHER HINT, AND A REMINDER AT THE TIME YOU CHOOSE (29 Nov 2026, latest) — ⚠ Rule 9 (a new definer door, a rewritten cron function) · ✅ `20261129090000_a_reminder_when_you_want_it` APPLIED · ✅ PUSHED AND LIVE (`d4ebf6a6`, carrying `eb5b9353`'s "Teams" rename)
+> The user: *"add buttons as shortcuts on pulse … add or remove or rearrange … search inside profile menu … a switcher hint … the 2 hr reminder should be there but should give a setting for this to set the reminder how long before the class"*, then — after the migration's list was shown — *"push to live"*.
+> * **Pulse**: arrangeable add shortcuts above Upcoming classes (`PulseShortcuts`, saved on the account); **the drawer** draws "Search tools" past five tools; **a one-time hint** under the profile picture says swipe to switch (more than one profile only).
+> * **Notifications settings**: "Remind me before a class" — Off · 30 min · 1 · 2 (default) · 3 · 6 hr · 1 day. The migration: `notification_prefs.remind_minutes` (CHECK, default 120), `class_session_reminders` (one row per session+person sent; RLS on, no policy, no client grant; the old rule's sent sessions backfilled — 0 rows needed), `set_my_reminder_minutes` (own row, authenticated only), `remind_upcoming_sessions` rewritten (same signature/grants; per-person lead, claims the ledger before notifying, a class you run opens `?open=scan`), cron `class-reminders` every 5 minutes. `class_sessions.reminded_at` is history.
+> * **Verified:** the previous chat's dry run 19/19 · typecheck 0 · lint 0 · `db-push -DryRun` exactly the one file · applied · live read-back 11/11 (one red was my stale "107 policies" — live is 121 and the migration has no `create policy`) · PostgREST reloaded · `rls-proof-notifications` green · build green · Vercel READY, alias `danceos-sigma.vercel.app` on `d4ebf6a6` through the API · `stranger-smoke` **9/9** live. ⚠ No reminder has been observed firing yet; the e2e suite was not re-run.
+> * ⚠ **Still waiting on the user:** the `shots-mx1ubfor@example.com` leftover and its listed "EEE App Studio" (the leftover guard reds every proof run until `node scripts/cleanup-proof-leftovers.js --apply`, then `node scripts/ensure-test-phone-profiles.js`).
+
 > ### THE WELCOME, STREAMLINED: GOOGLE AND EMAIL AS TWO CIRCLES, A SHORTER SIGN-UP, AND A "TAKE A BOW" THAT FITS (29 Nov 2026, latest) — no migration · pushed with `8bb7ffa`
 > The user: *"make sure welcome message is also streamlined and displays everything properly then push to live."* Onboarding's finish screen (`OnboardingForm`): the plum room is full-bleed and the column centred and scrollable (it was a 430px strip); the title is an `<h1>` and wraps; `@handle · The stage is yours.`; the styles line only when there are styles; the old paragraph (which pointed at Home tiles that moved into the drawer on 12 Oct) is **WHAT'S NEXT** — three short lines and "Subscription and Studios are in the menu behind your profile picture." "Take a bow, {name}!" and "Open DanceOS →" unchanged, so every spec still finds them.
 > * **Verified:** typecheck 0 · lint 0 · build green · the screen shot through `shoot-app` on `:3100` and checked by eye. ⚠ That shoot was cut off before its cleanup and left one `shots-mx1ubfor@example.com` profile + its listed "EEE App Studio" — the sweep's dry run names exactly those two; `--apply` was refused by the permission classifier and waits for the user (`node scripts/cleanup-proof-leftovers.js --apply`, then `node scripts/ensure-test-phone-profiles.js`).
@@ -14274,6 +14281,8 @@ pan-India. The prototype's `__DOS*` localStorage shapes are the source material
 for the database schema. **The UI is not redesigned** — see Rule 2.
 
 ### Progress tracker — update after EVERY push (Rule 11)
+
+- **PULSE QUICK-ADD, TOOL SEARCH, A SWITCHER HINT, A REMINDER AT THE TIME YOU CHOOSE — 29 Nov 2026, no step number ⚠ (Rule 9) — `20261129090000` APPLIED, PUSHED AND LIVE (`d4ebf6a6`).** Detail at the top.
 
 - **AN ACCEPTED ARTIST'S CLASS ON THE STUDIO'S PAGES, A CLASS YOU RUN SHOWN WITH BOOKING DISABLED — 30 Oct 2026, no step number — no migration, committed, not pushed.** Row C201. Detail at the top.
 

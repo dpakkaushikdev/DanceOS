@@ -517,8 +517,20 @@ export function OnboardingForm({
          screen); that branch went with organizations on 29 Sep 2026 */
       await finishOnboardingAction();
     });
+  /* 29 Nov 2026, the user: "make sure welcome message is also streamlined and
+     displays everything properly". The room is full-bleed (it was a 430px strip
+     on a wide screen), the column is centred top-to-bottom and scrolls on a
+     short phone, a long name or handle wraps instead of running off, the styles
+     line is drawn only when there are styles, and the card is three short
+     next steps that name where things ARE now (the menu behind the picture). */
+  const nextSteps: [string, string][] = [
+    ["🔎", "Find a class near you on Discover."],
+    ["⭐", "Teach? Turn on Artist tools under Subscription."],
+    ["🏠", "Run a studio? Open one under Studios."],
+  ];
   return (
-    <div style={{ background: "radial-gradient(ellipse at 50% 16%, #2E1D45 0%, #0E0A14 60%)", minHeight: "100dvh", color: "#F5F2FA", maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, padding: "52px 22px 44px", boxSizing: "border-box", position: "relative", overflow: "hidden", textAlign: "center" }}>
+    <div style={{ background: "radial-gradient(ellipse at 50% 16%, #2E1D45 0%, #0E0A14 60%)", minHeight: "100dvh", color: "#F5F2FA", fontFamily: DOS_UI, position: "relative", overflowX: "hidden", textAlign: "center", display: "flex", flexDirection: "column" }}>
+    <div style={{ maxWidth: 430, width: "100%", margin: "auto", padding: "40px 22px 40px", boxSizing: "border-box" }}>
       <style>{`
         @keyframes dosConf{0%{transform:translateY(-8vh) rotate(0)}100%{transform:translateY(108vh) rotate(720deg)}}
         @keyframes dosOrb{to{transform:rotate(360deg)}}
@@ -527,7 +539,7 @@ export function OnboardingForm({
         @media (prefers-reduced-motion:reduce){*{animation:none !important}}
       `}</style>
       {Array.from({ length: 16 }, (_, i) => (
-        <div key={i} aria-hidden="true" style={{ position: "absolute", top: 0, left: `${(i * 61) % 100}%`, width: 7, height: 11, borderRadius: 2, background: ["#EC4899", "#F59E0B", "#22C55E", "#3498DB", "#7C3AED"][i % 5], animation: `dosConf ${2.6 + (i % 5) * 0.5}s linear ${i * 0.22}s infinite`, opacity: 0.85 }} />
+        <div key={i} aria-hidden="true" style={{ position: "fixed", top: 0, pointerEvents: "none", left: `${(i * 61) % 100}%`, width: 7, height: 11, borderRadius: 2, background: ["#EC4899", "#F59E0B", "#22C55E", "#3498DB", "#7C3AED"][i % 5], animation: `dosConf ${2.6 + (i % 5) * 0.5}s linear ${i * 0.22}s infinite`, opacity: 0.85 }} />
       ))}
       <div style={{ fontSize: 12, letterSpacing: 3, color: "#B7AECB", animation: "dosRise .5s ease both" }}>5 · 6 · 7 · 8</div>
       <div style={{ display: "flex", justifyContent: "center", margin: "22px 0 0", animation: "dosRise .5s .1s ease both" }}>
@@ -538,9 +550,13 @@ export function OnboardingForm({
           </div>
         </div>
       </div>
-      <div style={{ fontSize: 30, fontWeight: 800, margin: "18px 0 4px", animation: "dosRise .5s .2s ease both", fontFamily: DOS_DISPLAY }}>{`Take a bow, ${firstWord || "dancer"}!`}</div>
-      <div style={{ fontSize: 13.5, color: "#B7AECB", animation: "dosRise .5s .25s ease both" }}>{`@${handle} · the stage is officially yours.`}</div>
-      <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8, margin: "28px 0 8px", animation: "dosRise .5s .35s ease both" }}>
+      <h1 style={{ fontSize: 30, fontWeight: 800, margin: "18px 0 4px", lineHeight: 1.15, animation: "dosRise .5s .2s ease both", fontFamily: DOS_DISPLAY, overflowWrap: "anywhere" }}>{`Take a bow, ${firstWord || "dancer"}!`}</h1>
+      <div style={{ fontSize: 13.5, color: "#B7AECB", animation: "dosRise .5s .25s ease both", overflowWrap: "anywhere" }}>
+        <b style={{ color: "#F5F2FA" }}>{`@${handle}`}</b> · The stage is yours.
+      </div>
+      {myStyles.length > 0 ? (
+      <>
+      <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8, margin: "24px 0 8px", animation: "dosRise .5s .35s ease both" }}>
         {myStyles.map((l) => {
           const c = dosStyleColor(l) || "#EC4899";
           return (
@@ -550,16 +566,24 @@ export function OnboardingForm({
           );
         })}
       </div>
-      <div style={{ fontSize: 11.5, color: "#7E7492", animation: "dosRise .5s .4s ease both" }}>your styles — already dancing</div>
-      <div style={{ fontSize: 12.5, color: "#B7AECB", marginTop: 22, background: "rgba(255,255,255,.05)", border: "1.5px solid #241B33", borderRadius: 14, padding: "11px 14px", lineHeight: 1.55, animation: "dosRise .5s .5s ease both", textAlign: "left" }}>
-        {/* ⚠ the ORGANIZATION half of this card went on 29 Sep 2026, and the
-            person's half lost its "or an organization" clause with it */}
-        ⭐ Teach or get booked? Unlock <b style={{ color: "#F5F2FA" }}>Artist tools</b> any time from the Subscription tile on Home. Run a studio? Open one from Home — <b style={{ color: "#F5F2FA" }}>Studios</b> is a tile there.
+      <div style={{ fontSize: 11.5, color: "#7E7492", animation: "dosRise .5s .4s ease both" }}>Your styles</div>
+      </>
+      ) : null}
+      <div data-testid="bow-next" style={{ marginTop: 22, background: "rgba(255,255,255,.05)", border: "1.5px solid #241B33", borderRadius: 14, padding: "12px 14px", animation: "dosRise .5s .5s ease both", textAlign: "left" }}>
+        <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: 1.2, color: "#7E7492", marginBottom: 6 }}>WHAT&apos;S NEXT</div>
+        {nextSteps.map(([icon, text]) => (
+          <div key={text} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, color: "#D9D2E6", lineHeight: 1.45, padding: "4px 0" }}>
+            <span aria-hidden="true" style={{ width: 18, flex: "none", textAlign: "center" }}>{icon}</span>
+            <span>{text}</span>
+          </div>
+        ))}
+        <div style={{ fontSize: 11.5, color: "#7E7492", marginTop: 6 }}>Subscription and Studios are in the menu behind your profile picture.</div>
       </div>
       {/* the flow ends here and nowhere else: the cookie goes with it, and Home is next */}
       <button type="button" disabled={pending} onClick={leave} style={{ marginTop: 26, padding: 16, borderRadius: 999, background: "#EC4899", color: "#fff", fontWeight: 800, fontSize: 15.5, cursor: "pointer", animation: "dosGlow 2.4s ease infinite", border: "none", width: "100%", fontFamily: "inherit" }}>
         {pending ? "One moment…" : "Open DanceOS →"}
       </button>
+    </div>
     </div>
   );
 }

@@ -513,13 +513,16 @@ export function StatsScreen({
                           that cannot answer is not offered (the rule the tile
                           audit settled on 21 Sep: "a door that would be refused
                           is not offered"). */}
-                      {g.rows ? <span style={{ color: MUTED, fontSize: 12, display: "inline-block" }}>›</span> : null}
+                      {g.rows && isMe ? <span style={{ color: MUTED, fontSize: 12, display: "inline-block" }}>›</span> : null}
                     </>
                   );
                   const box: React.CSSProperties = { display: "flex", alignItems: "center", gap: 8, padding: "11px 0" };
                   return (
                     <div key={g.label} style={{ borderBottom: `1.5px solid ${LINE}` }}>
-                      {g.rows ? (
+                      {/* ⚠ A VISITOR READS THE FIGURE, NEVER THE LIST BEHIND IT (4 Dec
+                          2026, the user: "stats the numbers should not show list when
+                          clicked by someone visiting the profile") */}
+                      {g.rows && isMe ? (
                         <button type="button" aria-label={`${g.label} — ${g.n}, open the list`} onClick={() => setOpen(g.label)} style={{ ...BTN_RESET_BLOCK, ...({ ...box, cursor: "pointer" }) }}>
                           {inner}
                         </button>

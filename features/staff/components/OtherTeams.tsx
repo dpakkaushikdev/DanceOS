@@ -60,7 +60,7 @@ function PayRentLink({ venueId, name, tint }: { venueId: string; name: string; t
  *  then the studio teams, the artist teams and the crews you are already on. It
  *  replaced the Studios hub's Team column, the Crews hub's Member column and the
  *  Artist Teams column; the old addresses forward here (Rule 14). */
-export function OtherTeams({ data, stayOn, rentVenues = [] }: { data: OtherTeamsData; stayOn: string; rentVenues?: RentVenue[] }) {
+export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: OtherTeamsData; stayOn: string; rentVenues?: RentVenue[]; part?: "studios" | "crews" }) {
   const tint = DOS_TOOLS.team.c;
   const studioTint = DOS_TOOLS.studios.c;
   const { studioInvites, artistInvites, crewAsks, studioTeams, artistTeams, crews } = data;
@@ -73,16 +73,26 @@ export function OtherTeams({ data, stayOn, rentVenues = [] }: { data: OtherTeams
   const owesRent = new Set(rentVenues.filter((v) => v.unpaid.length > 0).map((v) => v.venueBusinessId));
   const studioCount = studioInvites.length + artistInvites.length + studioTeams.length + artistTeams.length + rentOnly.length;
   const crewCount = crewAsks.length + crews.length;
-  const empty = studioCount + crewCount === 0;
+  /* ⚠ ONE COLUMN EACH SINCE 4 Dec 2026 (the user: "other team split for studios
+     and crews as two colums with the My team") — `part` draws one group alone,
+     with no group head (the column's pill already names it) */
+  const showStudios = part !== "crews";
+  const showCrews = part !== "studios";
+  const empty = (showStudios ? studioCount : 0) + (showCrews ? crewCount : 0) === 0;
+  const emptyWords = part === "studios"
+    ? "No studio or artist has asked you onto their team yet."
+    : part === "crews"
+      ? "No crew has asked you to join yet."
+      : "No studio, artist or crew has asked you onto their team yet.";
   return (
     <div data-testid="other-teams">
       {/* ⚠ TWO GROUPS, STUDIOS AND CREWS (4 Dec 2026, the user: "other teams section
           can also be divided into studios and crews"). Every studio and artist team
           — the asks, the seats, the rooms you rent — under one head, every crew
           under the other; the test ids inside are unchanged. */}
-      {studioCount > 0 ? (
+      {showStudios && studioCount > 0 ? (
         <section data-testid="other-teams-studios" style={{ marginBottom: 14 }}>
-          <GroupHead word="Studios" n={studioCount} tint={studioTint} />
+          {part ? null : <GroupHead word="Studios" n={studioCount} tint={studioTint} />}
       <TeamInvites invites={studioInvites} stayOn={stayOn} heading="Invited to a studio's team" testId="team-invites" />
       <TeamInvites invites={artistInvites} stayOn={stayOn} heading="Invited to an artist's team" testId="artist-team-invites" />
 
@@ -164,9 +174,9 @@ export function OtherTeams({ data, stayOn, rentVenues = [] }: { data: OtherTeams
         </section>
       ) : null}
 
-      {crewCount > 0 ? (
+      {showCrews && crewCount > 0 ? (
         <section data-testid="other-teams-crews" style={{ marginBottom: 14 }}>
-          <GroupHead word="Crews" n={crewCount} tint={DOS_TOOLS.crews.c} />
+          {part ? null : <GroupHead word="Crews" n={crewCount} tint={DOS_TOOLS.crews.c} />}
           <CrewInvites asks={crewAsks} stayOn={stayOn} />
       {crews.length > 0 ? (
         <div data-testid="member-crews">
@@ -181,7 +191,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [] }: { data: OtherTeams
 
       {empty ? (
         <div data-testid="other-teams-empty" style={{ border: "1.5px dashed var(--el)", borderRadius: 18, padding: "22px 16px", textAlign: "center", fontSize: 13, color: SUB }}>
-          No studio, artist or crew has asked you onto their team yet.
+          {emptyWords}
         </div>
       ) : null}
     </div>

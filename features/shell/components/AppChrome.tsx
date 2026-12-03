@@ -1211,8 +1211,8 @@ export function AppChrome({
               {(
                 [
                   { kind: "me" as const, head: "YOU", add: null },
-                  { kind: "studio" as const, head: "STUDIOS", add: { href: "/business?new=1", label: "New studio", testid: "switcher-new-studio" } },
-                  { kind: "crew" as const, head: "CREWS", add: { href: "/crews?new=1", label: "New crew", testid: "switcher-new-crew" } },
+                  { kind: "studio" as const, head: "STUDIOS", add: { href: "/business?new=1", manage: "/business", label: "New studio", noun: "studios", testid: "switcher-new-studio", manageTestid: "switcher-manage-studio" } },
+                  { kind: "crew" as const, head: "CREWS", add: { href: "/crews?new=1", manage: "/crews", label: "New crew", noun: "crews", testid: "switcher-new-crew", manageTestid: "switcher-manage-crew" } },
                 ]
               ).map((group) => {
                 const rows = switcher.filter((s) => s.kind === group.kind);
@@ -1221,10 +1221,45 @@ export function AppChrome({
                 const meKey = switcher.find((s) => s.kind === "me")?.key;
                 return (
                   <div key={group.kind} data-testid={`switcher-group-${group.kind}`} style={{ marginBottom: 8 }}>
-                    <div style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: 1.2, color: "var(--muted)", padding: "4px 6px 6px" }}>
-                      {group.head}
-                      {group.kind !== "me" ? ` · ${rows.length}` : ""}
+                    {/* ⚠ THE HEAD CARRIES THE GROUP'S TWO DOORS (4 Dec 2026, the user: "new
+                        crew and studio button should also have a manage button to go to
+                        their manage pages and add button can be handled better there") —
+                        Manage opens the hub, ＋ New its create sheet; no dashed row */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 6px 6px" }}>
+                      <span style={{ flex: 1, minWidth: 0, fontSize: 9.5, fontWeight: 900, letterSpacing: 1.2, color: "var(--muted)" }}>
+                        {group.head}
+                        {group.kind !== "me" ? ` · ${rows.length}` : ""}
+                      </span>
+                      {group.add ? (
+                        <>
+                          <Link
+                            role="menuitem"
+                            href={group.add.manage}
+                            aria-label={`Manage your ${group.add.noun}`}
+                            data-testid={group.add.manageTestid}
+                            {...tapHandlers}
+                            onClick={(e) => { if (wasSwipe(e)) return; if (meKey) writeActiveProfile(meKey); setOpenFor(null); }}
+                            style={{ display: "inline-flex", alignItems: "center", height: 26, padding: "0 10px", borderRadius: 999, textDecoration: "none", color: "var(--text)", border: "1.5px solid var(--el)", fontSize: 11, fontWeight: 900 }}
+                          >
+                            Manage
+                          </Link>
+                          <Link
+                            role="menuitem"
+                            href={group.add.href}
+                            aria-label={group.add.label}
+                            data-testid={group.add.testid}
+                            {...tapHandlers}
+                            onClick={(e) => { if (wasSwipe(e)) return; if (meKey) writeActiveProfile(meKey); setOpenFor(null); }}
+                            style={{ display: "inline-flex", alignItems: "center", gap: 3, height: 26, padding: "0 10px", borderRadius: 999, textDecoration: "none", color: "#fff", background: tint, fontSize: 11, fontWeight: 900 }}
+                          >
+                            <span aria-hidden="true" style={{ fontSize: 13, lineHeight: 1 }}>＋</span> New
+                          </Link>
+                        </>
+                      ) : null}
                     </div>
+                    {group.add && rows.length === 0 ? (
+                      <div style={{ fontSize: 11.5, fontWeight: 700, color: "var(--muted)", padding: "0 8px 6px" }}>None yet</div>
+                    ) : null}
                     {rows.map((item) => {
                 /* ⚠ ONE ROW IS ALWAYS THE ONE YOU ARE IN (18 Oct 2026, the user: "should
                    not have here written and one profile should be highlighted always.
@@ -1270,19 +1305,6 @@ export function AppChrome({
                   </Link>
                 );
                     })}
-                    {group.add ? (
-                      <Link
-                        role="menuitem"
-                        href={group.add.href}
-                        data-testid={group.add.testid}
-                        {...tapHandlers}
-                        onClick={(e) => { if (wasSwipe(e)) return; if (meKey) writeActiveProfile(meKey); setOpenFor(null); }}
-                        style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 8px", borderRadius: 16, textDecoration: "none", color: "var(--text)", border: "1.5px dashed var(--el)", marginBottom: 3 }}
-                      >
-                        <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: "50%", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: `${tint}1f`, color: tint, fontSize: 20, fontWeight: 700 }}>＋</span>
-                        <span style={{ fontSize: 13, fontWeight: 900 }}>{group.add.label}</span>
-                      </Link>
-                    ) : null}
                   </div>
                 );
               })}

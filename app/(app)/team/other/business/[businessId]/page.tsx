@@ -58,7 +58,7 @@ export default async function OtherBusinessRoute({
   const venue = venues.find((v) => v.venueBusinessId === businessId) ?? null;
 
   if (!seated && !venue) {
-    redirect("/team?show=other");
+    redirect("/team?show=studios");
   }
 
   const now = stampNow();

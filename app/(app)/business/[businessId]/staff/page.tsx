@@ -10,7 +10,7 @@ import { findTeamClassCounts } from "@/repositories/teamMemberWork";
 import { findRenters, findRentVenues } from "@/repositories/rent";
 import type { RenterSummary } from "@/features/staff/components/RentReceivedSummary";
 import { loadOtherTeams } from "@/features/staff/server/loadOtherTeams";
-import { otherTeamsWaiting } from "@/features/staff/otherTeams";
+import { crewTeamsWaiting, otherTeamsPartOf, studioTeamsWaiting, type OtherTeamsPart } from "@/features/staff/otherTeams";
 import { findBusinessGuests } from "@/repositories/payeeRates";
 
 /* the clock, stamped once outside render (react-hooks/purity) */
@@ -116,7 +116,18 @@ export default async function BusinessStaffPage({
     });
   }
   /* `?show=artists` is the column's name before 18 Oct 2026 — Rule 14 */
-  const wantsOther = asked === "other" || asked === "artists";
+  /* and `?show=other` the one column's name until 4 Dec 2026 — both land on
+     Studios (or Crews when only a crew ask waits); with no word, the column
+     where somebody is waiting on an answer */
+  let initialColumn: "mine" | OtherTeamsPart = "mine";
+  if (artistData) {
+    const part = otherTeamsPartOf(asked, artistData);
+    if (part) initialColumn = part;
+    else if (asked === undefined) {
+      if (studioTeamsWaiting(artistData) > 0) initialColumn = "studios";
+      else if (crewTeamsWaiting(artistData) > 0) initialColumn = "crews";
+    }
+  }
 
   return (
     <StaffDesk
@@ -137,8 +148,8 @@ export default async function BusinessStaffPage({
       // asking and removing are the owner's alone (§10.9); everyone else reads
       isOwner={myRole === "owner"}
       meUserId={user.id}
-      otherTeams={artistData ? { data: artistData, stayOn: `/business/${businessId}/staff?show=other` } : null}
-      initialColumn={wantsOther || (asked === undefined && artistData && otherTeamsWaiting(artistData) > 0) ? "other" : "mine"}
+      otherTeams={artistData ? { data: artistData, stayOn: `/business/${businessId}/staff?show=studios` } : null}
+      initialColumn={initialColumn}
     />
   );
 }

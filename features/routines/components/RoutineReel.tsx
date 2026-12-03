@@ -88,9 +88,13 @@ export function ReelCard({ item, isMe, signedIn, width }: { item: ReelItem; isMe
       ) : null}
     </>
   );
-  const label = item.videoUrl ? `Play ${item.title}` : `Open the song for ${item.title}`;
+  /* ⚠ AN INSTAGRAM VIDEO OPENS INSTAGRAM (4 Dec 2026, the user: "instagram
+     thumbnail clicking on it should take to insta directly") — the phone hands
+     the link to the Instagram app; YouTube and Vimeo still play in the sheet */
+  const toInstagram = video?.provider === "instagram";
+  const label = item.videoUrl ? (toInstagram ? `Open ${item.title} on Instagram` : `Play ${item.title}`) : `Open the song for ${item.title}`;
   let media;
-  if (item.videoUrl && video?.playable) {
+  if (item.videoUrl && video?.playable && !toInstagram) {
     media = (
       <button type="button" aria-label={label} onClick={() => setPlaying(true)} style={face}>
         {inside}

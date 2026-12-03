@@ -800,6 +800,12 @@ html.light .dos-wordmark {
     animation: none !important;
   }
 }
+/* a heading counts in ONCE a visit (4 Dec 2026) — the layout's boot script sets
+   this attribute ~3.5s into the first page, and every heading after stands still */
+html[data-beat="done"] .dos-beat,
+html[data-beat="done"] .dos-beat * {
+  animation: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .dos-tab,
   .dos-tab *,

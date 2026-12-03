@@ -47,3 +47,24 @@ export const otherTeamsCount = (d: OtherTeamsData) =>
   d.studioInvites.length + d.artistInvites.length + d.crewAsks.length + d.studioTeams.length + d.artistTeams.length + d.crews.length;
 /** how many wait on an answer — the pill's attention dot, and which column opens */
 export const otherTeamsWaiting = (d: OtherTeamsData) => d.studioInvites.length + d.artistInvites.length + d.crewAsks.length;
+
+/* ⚠ TWO COLUMNS, STUDIOS AND CREWS (4 Dec 2026, the user: "other team split for
+   studios and crews as two colums with the My team") — each pill counts its own */
+export type OtherTeamsPart = "studios" | "crews";
+export const studioTeamsCount = (d: OtherTeamsData) => d.studioInvites.length + d.artistInvites.length + d.studioTeams.length + d.artistTeams.length;
+export const studioTeamsWaiting = (d: OtherTeamsData) => d.studioInvites.length + d.artistInvites.length;
+export const crewTeamsCount = (d: OtherTeamsData) => d.crewAsks.length + d.crews.length;
+export const crewTeamsWaiting = (d: OtherTeamsData) => d.crewAsks.length;
+
+/** which column an address asks for — `other` and `artists` are the old words for
+ *  the one column there was, and land on Studios (Rule 14); with no word, the
+ *  column where somebody is waiting on an answer */
+export function otherTeamsPartOf(asked: string | undefined, d: OtherTeamsData): OtherTeamsPart | null {
+  if (asked === "crews") return "crews";
+  if (asked === "studios" || asked === "other" || asked === "artists") {
+    /* the old single column: open crews when only a crew ask waits */
+    if (asked !== "studios" && studioTeamsWaiting(d) === 0 && crewTeamsWaiting(d) > 0) return "crews";
+    return "studios";
+  }
+  return null;
+}

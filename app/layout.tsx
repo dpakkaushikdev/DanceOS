@@ -45,7 +45,15 @@ export const viewport: Viewport = {
 
 /** Applies the saved theme before first paint so a light-theme user never sees a
  *  dark flash. The key mirrors the prototype's persisted theme (`dosSet("theme")`). */
-const THEME_BOOT = `try{var t=localStorage.getItem("__DOSTHEME");if(t==="light")document.documentElement.className="light"}catch(e){}`;
+/** THE HEADING'S COUNT-IN PLAYS ONCE A VISIT (4 Dec 2026, the user: "heading
+ *  animation should not repeat on all pages"). The first page of a tab's visit
+ *  runs `BeatText`'s one wave; ~3s later `data-beat="done"` goes on `<html>` and
+ *  every heading after that — client hops and reloads alike — stands still
+ *  (globals.css). ⚠ A data ATTRIBUTE, not a class: five readers test
+ *  `documentElement.className === "light"` and the theme toggle REPLACES the
+ *  class, so a class would both break them and be wiped by them. */
+const BEAT_BOOT = `try{var h=document.documentElement;if(sessionStorage.getItem("__DOSBEAT")){h.setAttribute("data-beat","done")}else{setTimeout(function(){try{sessionStorage.setItem("__DOSBEAT","1")}catch(e){}h.setAttribute("data-beat","done")},3500)}}catch(e){}`;
+const THEME_BOOT = `try{var t=localStorage.getItem("__DOSTHEME");if(t==="light")document.documentElement.className="light"}catch(e){}` + BEAT_BOOT;
 
 /** The boot splash the Android app opens onto. Only `display-mode: standalone`
  *  (the installed TWA / an installed PWA) ever shows it — a browser tab never

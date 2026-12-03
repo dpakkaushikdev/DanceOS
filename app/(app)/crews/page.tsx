@@ -13,7 +13,7 @@ import { findProfileById } from "@/repositories/profiles";
  *  ⚠ Practices left this hub on 29 Sep 2026 for its own tile at `/practice`. */
 export default async function CrewsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  if (sp.show === "in") redirect("/team");
+  if (sp.show === "in") redirect("/team?show=crews");
   const opening = sp.new === "1";
   const supabase = await createSupabaseServerClient();
   const {

@@ -36,7 +36,11 @@ export function BeatText({ text, step = 0.07, style }: { text: string; step?: nu
                   key={ci}
                   style={{
                     display: "inline-block",
-                    animation: `dosLetter ${dur}s ease-in-out ${(n * step).toFixed(2)}s infinite`,
+                    /* ⚠ ONCE, NOT FOR EVER (4 Dec 2026, the user: "heading
+                       animation should not repeat on all pages") — one wave on
+                       the first page of a visit; after that the layout's boot
+                       script sets `<html data-beat="done">` and it does not run */
+                    animation: `dosLetter ${dur}s ease-in-out ${(n * step).toFixed(2)}s 1`,
                   }}
                 >
                   {ch}

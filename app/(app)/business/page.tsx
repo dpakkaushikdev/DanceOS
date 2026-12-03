@@ -32,7 +32,7 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
   /* ⚠ THE TEAM COLUMN MOVED TO TEAMS › OTHER TEAMS (18 Oct 2026, the user: "crew
      team and studio team should all be managed within teams") — an old link or a
      notification that opened it lands there (Rule 14) */
-  if (asked === "team") redirect("/team");
+  if (asked === "team") redirect("/team?show=studios");
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },

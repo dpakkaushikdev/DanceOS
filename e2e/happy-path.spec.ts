@@ -1004,7 +1004,7 @@ test.describe.serial("DanceOS, end to end", () => {
     /* ⚠ ON TEAM › OTHER TEAMS SINCE 18 Oct 2026 — an artist lands on their own
        page's desk with that column open, because an invitation waits */
     await trainer.goto("/team");
-    await trainer.waitForURL(/show=other|\/team$/, { timeout: 20_000 });
+    await trainer.waitForURL(/(\/team|\/staff)(\?|$)/, { timeout: 20_000 });
     const teamInvite = trainer.getByTestId("team-invites").getByTestId("team-invite").filter({ hasText: studioName });
     await expect(teamInvite).toBeVisible({ timeout: 15_000 });
     await teamInvite.getByTestId("team-invite-join").click();
@@ -1789,8 +1789,10 @@ test.describe.serial("DanceOS, end to end", () => {
     const crewPointer = trainer.getByTestId("crew-invites-pointer");
     await expect(crewPointer).toContainText(/1 crew invite/, { timeout: 15_000 });
     await crewPointer.click();
-    await trainer.waitForURL(/show=other|\/team$/, { timeout: 20_000 });
-    const crewInvite = trainer.getByTestId("crew-invites").getByTestId("crew-invite").filter({ hasText: crewName });
+    await trainer.waitForURL(/(\/team|\/staff)(\?|$)/, { timeout: 20_000 });
+    /* ⚠ Other Teams is two columns since 4 Dec 2026 — the crew ask is on Crews */
+    await trainer.getByTestId("team-col-crews").click();
+    const crewInvite =trainer.getByTestId("crew-invites").getByTestId("crew-invite").filter({ hasText: crewName });
     await expect(crewInvite).toBeVisible({ timeout: 15_000 });
     await expect(crewInvite.getByText(`invited by ${learnerName}`)).toBeVisible();
     await crewInvite.getByTestId("crew-invite-join").click();
@@ -1840,7 +1842,8 @@ test.describe.serial("DanceOS, end to end", () => {
     /* ⚠ AND SINCE 18 Oct 2026 THAT COLUMN IS TEAMS' OTHER TEAMS — the Crews hub is
        the crews you lead, and `?show=in` forwards to Team */
     await trainer.goto("/crews?show=in");
-    await trainer.waitForURL(/show=other|\/team$/, { timeout: 20_000 });
+    await trainer.waitForURL(/(\/team|\/staff)(\?|$)/, { timeout: 20_000 });
+    await trainer.getByTestId("team-col-crews").click();
     await expect(trainer.getByTestId("member-crews")).toBeVisible({ timeout: 15_000 });
     await expect(trainer.getByRole("link", { name: `${crewName} — open the profile` })).toBeVisible();
     /* ⚠ Discover has no Crews tab since 18 Oct 2026 — `?tab=crews` lands on Classes */
@@ -2613,7 +2616,7 @@ test.describe.serial("DanceOS, end to end", () => {
        column name- Manage, Team and Student") — `?show=team`. */
     /* ⚠ ON TEAM › OTHER TEAMS SINCE 18 Oct 2026; `?show=team` forwards there */
     await trainer.goto("/business?show=team");
-    await trainer.waitForURL(/show=other|\/team$/, { timeout: 20_000 });
+    await trainer.waitForURL(/(\/team|\/staff)(\?|$)/, { timeout: 20_000 });
     await expect(trainer.getByTestId("studio-teams")).toBeVisible({ timeout: 15_000 });
 
     /* …and the two things this block used to prove ride the OWNER now, which is

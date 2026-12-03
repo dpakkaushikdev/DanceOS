@@ -28,7 +28,7 @@ import { useCloseOnBack } from "@/lib/hooks/useCloseOnBack";
 import { InviteHeadButtons } from "@/features/inbox/components/JoinInvites";
 import type { AnsweredInviteRow } from "@/features/inbox/inviteRows";
 import { OtherTeams } from "@/features/staff/components/OtherTeams";
-import { otherTeamsCount, otherTeamsWaiting, type OtherTeamsData } from "@/features/staff/otherTeams";
+import { studioTeamsCount, studioTeamsWaiting, crewTeamsCount, crewTeamsWaiting, type OtherTeamsData, type OtherTeamsPart } from "@/features/staff/otherTeams";
 import { ColumnCount, columnTab, columnTrack } from "@/components/ui/ColumnTabs";
 import type { TeamMember } from "@/repositories/businesses";
 import type { BusinessPayLedger, PayoutRecord, RentVenue } from "@/types/payout";
@@ -174,7 +174,7 @@ export function StaffDesk({
   /** the Other Teams column (18 Oct 2026; Artist Teams since 11 Oct) — drawn
    *  only on the viewer's OWN artist page; a studio's desk has one column */
   otherTeams?: { data: OtherTeamsData; stayOn: string } | null;
-  initialColumn?: "mine" | "other";
+  initialColumn?: "mine" | OtherTeamsPart;
   /** the invites this desk sent that are over — the head's Answered sheet */
   answered?: AnsweredInviteRow[];
   /** each member's classes here, by user id — null when the read failed */
@@ -200,12 +200,19 @@ export function StaffDesk({
      from the roster rather than from `/artist/{id}`, which only redirects there */
   /* ⚠ MY TEAM · ARTIST TEAMS (11 Oct 2026) — client state, with the address kept
      in step by a replace so a reload and a Join's `stayOn` land on the column */
-  const [col, setColState] = useState<"mine" | "other">(otherTeams ? initialColumn : "mine");
-  const setCol = (c: "mine" | "other") => {
+  /* ⚠ MY TEAM · STUDIOS · CREWS (4 Dec 2026, the user: "other team split for
+     studios and crews as two colums with the My team") */
+  const [col, setColState] = useState<"mine" | OtherTeamsPart>(otherTeams ? initialColumn : "mine");
+  /** where Join and Decline land back — this column, not the first one */
+  const stayOnFor = (part: OtherTeamsPart) => {
+    const base = otherTeams?.stayOn ?? "";
+    return /[?&]show=/.test(base) ? base.replace(/([?&]show=)[^&]*/, `$1${part}`) : `${base}${base.includes("?") ? "&" : "?"}show=${part}`;
+  };
+  const setCol = (c: "mine" | OtherTeamsPart) => {
     setColState(c);
     try {
       const u = new URL(window.location.href);
-      if (c === "other") u.searchParams.set("show", "other");
+      if (c !== "mine") u.searchParams.set("show", c);
       else u.searchParams.delete("show");
       window.history.replaceState(window.history.state, "", u.pathname + u.search);
     } catch {
@@ -309,7 +316,7 @@ export function StaffDesk({
           switches are the PEOPLE asked, not this business's */}
       <div style={{ position: "relative", margin: "0 0 12px" }}>
         <DeskHero tool="team" as="h1" margin="0" toggle={false} />
-        {col === "other" && otherTeams ? (
+        {col !== "mine" && otherTeams ? (
           <InviteHeadButtons
             key="other"
             answered={otherTeams.data.answered}
@@ -349,15 +356,18 @@ export function StaffDesk({
           <button type="button" role="tab" aria-selected={col === "mine"} data-testid="team-col-mine" onClick={() => setCol("mine")} style={columnTab(col === "mine")}>
             My Team <ColumnCount n={team.length} on={col === "mine"} />
           </button>
-          <button type="button" role="tab" aria-selected={col === "other"} data-testid="team-col-other" onClick={() => setCol("other")} style={columnTab(col === "other")}>
-            Other Teams <ColumnCount n={otherTeamsCount(otherTeams.data)} on={col === "other"} attention={otherTeamsWaiting(otherTeams.data) > 0} />
+          <button type="button" role="tab" aria-selected={col === "studios"} data-testid="team-col-studios" onClick={() => setCol("studios")} style={columnTab(col === "studios")}>
+            Studios <ColumnCount n={studioTeamsCount(otherTeams.data)} on={col === "studios"} attention={studioTeamsWaiting(otherTeams.data) > 0} />
+          </button>
+          <button type="button" role="tab" aria-selected={col === "crews"} data-testid="team-col-crews" onClick={() => setCol("crews")} style={columnTab(col === "crews")}>
+            Crews <ColumnCount n={crewTeamsCount(otherTeams.data)} on={col === "crews"} attention={crewTeamsWaiting(otherTeams.data) > 0} />
           </button>
         </div>
       ) : null}
       {/* ⚠ THE FIGURES ARE PART OF THE TOP SECTION (12 Oct 2026, the user: "the
           middle section … should be merged with the top section") — counted off
           the roster below, never stored; My Team's alone */}
-      {col === "other" && otherTeams ? null : (
+      {col !== "mine" && otherTeams ? null : (
         <div style={{ marginTop: 12 }}>
           <ToolFacts
             tint={DOS_TOOLS.team.c}
@@ -372,13 +382,13 @@ export function StaffDesk({
       )}
       </DeskTop>
 
-      {col === "other" && otherTeams ? (
+      {col !== "mine" && otherTeams ? (
         <DeskBody style={{ paddingBottom: 4 }}>
           {/* ⚠ NO "PAID TO YOU" HERE (19 Oct 2026, the user: "for users paid to you
               section should be inside the team you are a part of") — each team's
               payments are its Detail page's Paid column. RENT IS A CARD PER STUDIO
               with no money on it; Pay rent and the payments are that studio's page. */}
-          <OtherTeams data={otherTeams.data} stayOn={otherTeams.stayOn} rentVenues={rentVenues} />
+          <OtherTeams data={otherTeams.data} stayOn={stayOnFor(col)} rentVenues={rentVenues} part={col} />
         </DeskBody>
       ) : (
       <>

@@ -39,8 +39,9 @@ function catalogue(pageId: string | null): Record<string, PulseShortcut> {
   return {
     class: { k: "class", name: "Class", href: "/my-classes?new=1", glyph: "classesmod", c: DOS_TOOLS.classes.c },
     routine: { k: "routine", name: "Routine", href: "/routines?new=1", glyph: "routines", c: DOS_TOOLS.routines.c },
-    crew: { k: "crew", name: "Crew", href: "/crews?new=1", glyph: "crews", c: DOS_TOOLS.crews.c },
-    studio: { k: "studio", name: "Studio", href: "/business?new=1", glyph: "studios", c: DOS_TOOLS.studios.c },
+    /* ⚠ NO Crew or Studio (4 Dec 2026, the user: "no add crew or studio on quick
+       add in pulse") — both are the profile switcher's ＋ New; a stored key for
+       either is dropped by `pulseShown` */
     ...(pageId
       ? {
           team: { k: "team", name: "Team member", href: desk("staff"), glyph: "team", c: DOS_TOOLS.team.c },
@@ -52,10 +53,10 @@ function catalogue(pageId: string | null): Record<string, PulseShortcut> {
 }
 
 const SETS: Record<PulseKind, string[]> = {
-  user: ["crew", "studio", "routine"],
+  user: ["routine"],
   /* ⚠ no Membership: only a STUDIO sells one (4 Oct 2026), and a studio's own
      memberships desk is on its own home, which Pulse never is */
-  artist: ["class", "routine", "student", "team", "crew", "studio", "asset"],
+  artist: ["class", "routine", "student", "team", "asset"],
 };
 
 export const pulseLayoutKey = (kind: PulseKind) => `pulse:${kind}`;

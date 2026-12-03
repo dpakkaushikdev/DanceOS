@@ -35,7 +35,7 @@ export default async function OtherCrewRoute({
 
   const crew = (await findMyMemberCrews(supabase).catch(() => [])).find((c) => c.id === crewId);
   if (!crew) {
-    redirect("/team?show=other");
+    redirect("/team?show=crews");
   }
 
   const [members, all] = await Promise.all([findCrewMembers(supabase, crewId).catch(() => []), findMyCrewPractices(supabase, {})]);

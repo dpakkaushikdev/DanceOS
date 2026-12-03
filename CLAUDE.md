@@ -15,6 +15,14 @@ Keys for all of these are in `.env.local` (gitignored). Any older record below t
 
 ## LAST SESSION (17–30 Oct 2026) — replaced on every push (Rule 13)
 
+> ### ROUTINES AS A REEL, A LIKE HEART, A TOP BAR THAT NEVER OVERLAPS, SHOWCASE CLASSES (3 Dec 2026, latest) — ✅ PUSHED AND LIVE (`72ee7100`) · ⚠⚠ ONE MIGRATION WRITTEN, DRY-RUN 20/20 AND HELD (`20261203090000_a_routine_can_be_liked`, NEXT TO DO #0d0)
+> The user: *"go ahead with what you recommended and push to live. also fix top bar when notifications are there or when back button is there the layout gets messed up … also create dummy classes to show case. and can we also option to like the routines."*
+> * **Routines on a profile are a REEL** (`RoutineReel`, `VideoSheet`, `lib/video/*`): a card per routine with its video's thumbnail, the video plays embedded (YouTube / Instagram / Vimeo) in a sheet. **A heart** (`RoutineLikeButton`) on every card — optimistic, the owner sees the count with no control, a stranger is sent to sign in. ⚠ Until the migration is applied the action answers *"Likes are not switched on yet"* and the count reads 0.
+> * **The top bar is a three-column grid** (`AppChrome`, `data-testid="top-bar"`): back chip + bell on the left, the mark centred (wraps rather than squeezing), the chips on the right. Probed as demo.rhythm at 360 and 390 on Discover, Pulse, Calendar, Notifications — no two controls overlap, nothing off-screen, no sideways scroll; screenshots by eye with an 18-count bell and the back chip.
+> * **`node scripts/demo-data.js showcase`**: 11 published, future classes across the demo studios with confirmed teachers (run on production).
+> * Also in the push: the crew practice split (Other Teams detail 500), haptics, `audit:client-refs` and `scripts/crawl.js` in CI.
+> * **Verified:** typecheck 0 · lint 0 · `audit:reads` 0 · `audit:client-refs` 0 · build green · probe **47/47** on `:3100` and **47/47 on the live site** · Vercel READY, alias on `72ee7100` through the API · `stranger-smoke` **9/9** live. ⚠ The e2e suite was not re-run.
+
 > ### MONEY · MEMBERSHIPS · GUIDE — THE #0c8 RELEASE IS LIVE (3 Dec 2026, latest) — ⚠ Rule 9 (money, memberships) · ✅ `20261130090000_money_memberships_guide` APPLIED (80b2af9b) · ✅ PUSHED AND LIVE (`df7e0251`)
 > The release the user approved on 29 Nov (NEXT TO DO #0c8, kept below as the record of the scope), built across two chats and pushed on *"push to live and continue with other changes"*.
 > * **Money:** Person detail at `/business/{id}/people/{user}` for anyone with work at a business — team, guest artists, outside assistants (`/staff/{user}` forwards, Rule 14); a **Guests** section on the Team desk; a **rate per person** (`PayeeRateEditor`) prefilling every pay sheet; **rent is a fixed ₹ per session** set when a studio accepts a room (`VenueRentEditor`), rent due shown both sides; **Your pay** on the class page; a **split card** on a class's Earnings; payment records and rent receipts both ways on Invoices.
@@ -11611,6 +11619,8 @@ summary; the report has the evidence.
   List / Unlist; no 18+ gate; the dead management token.
 
 ## NEXT TO DO — replaced on every push (Rule 13)
+
+0d0. **ONE MIGRATION HELD — `20261203090000_a_routine_can_be_liked` (dry run 20/20).** ⚠ Rule 9 (RLS). The whole of it: a new table `routine_likes` (one live row per person per routine, unlike soft-deletes; RLS on, a person reads only their own rows, no write policy, no anon grant, audit columns with no FK into `auth.users`); three definer functions — `routine_is_visible_to_me` (no client grant), `set_routine_like(id, on)` (authenticated; refuses your own routine and one you cannot see), `routine_like_counts(ids)` (anon + authenticated; counts and "do I", never WHO). No existing table, column, policy or function touched; nothing backfilled. On the user's word: `db-push.ps1 -DryRun` (exactly this file) → apply → `notify pgrst, 'reload schema'` → like a routine on the live site.
 
 0c9. **WHAT IS LEFT (3 Dec 2026):** nothing is pending in the database and #0c8 is live. With the user: the `shots-mx1ubfor@example.com` leftover and its listed "EEE App Studio" (`node scripts/cleanup-proof-leftovers.js --apply`, then `node scripts/ensure-test-phone-profiles.js`); re-register the Cashfree webhook on `https://danceos-sigma.vercel.app/api/webhooks/cashfree`; the 1.3.5 APK on a phone; and the standing ops (Cashfree KYC + Easy Split, a billed Maps key, a verified Resend domain, Supabase email templates, counsel on the legal pages). No reminder has yet been observed firing (29 Nov).
 

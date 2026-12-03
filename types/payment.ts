@@ -80,6 +80,13 @@ export interface ClassMoney {
    *  `door_paid_at` is set. The register records cash it was handed — DanceOS
    *  moved none of it — so it is its own line, never folded into "Came in". */
   doorPaidSeats: number;
+  /** ⚠ THE SPLIT (30 Nov 2026): what the pass seats were worth — each seat at its
+   *  pass's own price ÷ units × the units it took. Money that came in earlier. */
+  passValueInr: number;
+  /** team pay recorded against this class's sessions (payout lines) */
+  teamPayInr: number;
+  /** rent recorded for this class's sessions in a venue's room (rent lines) */
+  rentPaidInr: number;
 }
 
 /** cancel_class_booking_with_reason's money outcome, when the seat was paid for. */

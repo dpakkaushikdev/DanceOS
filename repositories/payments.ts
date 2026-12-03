@@ -309,7 +309,9 @@ export async function findClassMoney(
        the owner's by presentation. */
     supabase
       .from("membership_uses")
-      .select("id")
+      /* ⚠ THE PASS'S OWN PRICE SNAPSHOT (30 Nov 2026): a seat a pass paid for is
+         worth price ÷ units × the units this seat took — the split card's line */
+      .select("id, units, membership_passes!inner (price_inr, units_total)")
       .eq("class_id", classId)
       .is("deleted_at", null)
       .limit(MAX_MONEY_ROWS),
@@ -341,12 +343,35 @@ export async function findClassMoney(
   const refunds = (refundsRes.data ?? []) as unknown as ClassMoneyRow[];
   const sum = (rows: ClassMoneyRow[]) => rows.reduce((a, r) => a + r.amount_inr, 0);
 
+  type UseRow = { units: number | string; membership_passes: { price_inr: number; units_total: number | string } | null };
+  const uses = (passesRes.data ?? []) as unknown as UseRow[];
+  const passValueInr = Math.round(
+    uses.reduce((a, u) => {
+      const p = u.membership_passes;
+      const total = Number(p?.units_total ?? 0);
+      return total > 0 ? a + (Number(p?.price_inr ?? 0) / total) * Number(u.units) : a;
+    }, 0)
+  );
+
+  /* ⚠ THE SPLIT (30 Nov 2026): what went OUT against this class — team pay is the
+     payout lines recorded for its sessions; studio rent is what was paid for its
+     sessions in somebody else's room. Both are RECORDS (Step 13's limit). Each read
+     degrades to 0 — a split line is never the reason the tab fails. */
+  const [teamRes, rentRes] = await Promise.all([
+    supabase.from("payout_lines").select("rate_inr").eq("class_id", classId).is("deleted_at", null).limit(MAX_MONEY_ROWS),
+    supabase.from("rent_lines").select("rate_inr").eq("class_id", classId).is("deleted_at", null).limit(MAX_MONEY_ROWS),
+  ]);
+  const rateSum = (rows: Array<{ rate_inr: number }> | null) => (rows ?? []).reduce((a, r) => a + (r.rate_inr ?? 0), 0);
+
   return {
     collectedInr: sum(payments),
     refundedInr: sum(refunds.filter((r) => r.status === "processed")),
     owedInr: sum(refunds.filter((r) => r.status === "requested" || r.status === "pending")),
-    passSeats: (passesRes.data ?? []).length,
+    passSeats: uses.length,
+    passValueInr,
     doorPaidSeats: (doorRes.data ?? []).length,
+    teamPayInr: teamRes.error ? 0 : rateSum(teamRes.data as Array<{ rate_inr: number }>),
+    rentPaidInr: rentRes.error ? 0 : rateSum(rentRes.data as Array<{ rate_inr: number }>),
   };
 }
 

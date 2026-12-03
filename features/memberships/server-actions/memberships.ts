@@ -6,7 +6,7 @@ import { z } from "zod";
 import { nameField } from "@/lib/constants/names";
 import { isCashfreeConfigured, refundCashfreePayment } from "@/lib/cashfree/api";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { bookWithMembership, buyMembership, deleteMembership, returnMembershipPass, saveMembership } from "@/repositories/memberships";
+import { bookWithMembership, buyMembership, deleteMembership, returnMembershipPass, saveMembership, setMembershipScope } from "@/repositories/memberships";
 import { attachProviderRefund } from "@/repositories/payments";
 import { reportRefundSendFailures } from "@/services/refundRail";
 
@@ -49,6 +49,18 @@ const saveSchema = z.object({
   validityDays: z.union([z.literal(30), z.literal(60), z.literal(90), z.literal(120), z.literal(150), z.null()], {
     message: "Pick how long it lasts — 30, 60, 90, 120 or 150 days, or unlimited",
   }),
+  /* WHAT IT COVERS (30 Nov 2026) — optional; empty means any style, any
+     teacher. The database re-checks every name and that each teacher is on the
+     studio's live team (`set_membership_scope`). */
+  styles: z.array(z.string().trim().min(1).max(40)).max(100).optional(),
+  facultyIds: z.array(z.string().uuid()).max(100).optional(),
+});
+
+const scopeSchema = z.object({
+  membershipId: z.string().uuid(),
+  businessId: z.string().uuid(),
+  styles: z.array(z.string().trim().min(1).max(40)).max(100),
+  facultyIds: z.array(z.string().uuid()).max(100),
 });
 
 function revalidateMembershipSurfaces(businessId?: string) {
@@ -67,11 +79,39 @@ export async function saveMembershipAction(input: z.input<typeof saveSchema>): P
   }
   const supabase = await me();
   try {
-    const id = await saveMembership(supabase, { ...parsed.data, membershipId: parsed.data.membershipId ?? null });
-    revalidateMembershipSurfaces(parsed.data.businessId);
+    const { styles = [], facultyIds = [], ...rest } = parsed.data;
+    const id = await saveMembership(supabase, { ...rest, membershipId: rest.membershipId ?? null });
+    if (styles.length > 0 || facultyIds.length > 0) {
+      try {
+        await setMembershipScope(supabase, id, styles, facultyIds);
+      } catch (scopeError: unknown) {
+        /* the membership IS on sale — say what did not land rather than claim it failed */
+        revalidateMembershipSurfaces(rest.businessId);
+        const why = scopeError instanceof Error ? scopeError.message : "the styles and teachers were not saved";
+        return { error: `On sale for any style and teacher — ${why}`, membershipId: id };
+      }
+    }
+    revalidateMembershipSurfaces(rest.businessId);
     return { error: null, membershipId: id };
   } catch (error: unknown) {
     return { error: error instanceof Error ? error.message : "Could not save the membership" };
+  }
+}
+
+/** Change what a membership covers, from its details page (30 Nov 2026). The
+ *  owner's alone — the RPC refuses anybody else in words. Passes already sold
+ *  keep the scope they were bought with. */
+export async function setMembershipScopeAction(input: z.input<typeof scopeSchema>): Promise<MembershipResult> {
+  const parsed = scopeSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Something went wrong — please try again." };
+  const supabase = await me();
+  try {
+    await setMembershipScope(supabase, parsed.data.membershipId, parsed.data.styles, parsed.data.facultyIds);
+    revalidateMembershipSurfaces(parsed.data.businessId);
+    revalidatePath(`/business/${parsed.data.businessId}/memberships/${parsed.data.membershipId}`);
+    return { error: null };
+  } catch (error: unknown) {
+    return { error: error instanceof Error ? error.message : "Could not save what it covers" };
   }
 }
 

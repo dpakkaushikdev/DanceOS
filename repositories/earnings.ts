@@ -401,7 +401,7 @@ export async function findBusinessEarnings(
       group: name,
       method: p.method ?? null,
       /* their Member Detail page, where every payment to them is listed */
-      href: p.business_id && p.user_id ? `/business/${p.business_id}/staff/${p.user_id}?show=earnings` : undefined,
+      href: p.business_id && p.user_id ? `/business/${p.business_id}/people/${p.user_id}?show=earnings` : undefined,
     });
   }
 

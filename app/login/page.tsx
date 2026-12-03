@@ -3,6 +3,7 @@ import { DosMark } from "@/components/ui/DosMark";
 import { AuthShell } from "@/features/auth/components/AuthShell";
 import { GoogleButton } from "@/features/auth/components/GoogleButton";
 import { SkipToDiscover } from "@/features/auth/components/SkipToDiscover";
+import { TryTheApp } from "@/features/guide/components/TryTheApp";
 import { WelcomeReel } from "@/features/auth/components/WelcomeReel";
 import { WELCOME_CLIPS } from "@/features/auth/welcomeClips";
 import { leaveIfSignedIn } from "@/lib/auth/leaveIfSignedIn";
@@ -132,6 +133,9 @@ export default async function LoginWelcomePage({
           </svg>
         </Link>
       </div>
+
+      {/* TRY THE APP (30 Nov 2026) — a read-only tour before signing in */}
+      <TryTheApp />
 
       <p style={{ margin: "20px 0 0", textAlign: "center", fontSize: 11, lineHeight: 1.5, color: SUB }}>
         By continuing you agree to the{" "}

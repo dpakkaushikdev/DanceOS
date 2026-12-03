@@ -776,6 +776,16 @@ export async function respondToVenueRequest(supabase: SupabaseClient, classId: s
   }
 }
 
+/** RENT PER SESSION (30 Nov 2026, the user: "fixed ₹ rent per session"). The
+ *  venue studio's runner sets what one session of this ACCEPTED class costs in
+ *  rent; null clears it. The RPC re-checks the seat and the acceptance. */
+export async function setVenueRent(supabase: SupabaseClient, classId: string, rentInr: number | null): Promise<void> {
+  const { error } = await supabase.rpc("set_venue_rent", { p_class_id: classId, p_rent_inr: rentInr });
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
 /** An artist's ask for a studio's room, as the Inbox's Requests desk draws it
  *  from either end (18 Sep 2026). */
 export interface VenueRequest {

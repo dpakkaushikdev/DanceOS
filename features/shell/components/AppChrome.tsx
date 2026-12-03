@@ -21,6 +21,8 @@ import { NotificationsScreen } from "@/features/notifications/components/Notific
 import type { AppNotification, NotificationPrefs } from "@/types/notification";
 import { viewKey, viewToolOf, type ViewMode, type ViewTool } from "@/features/shell/viewMode";
 import { ViewModeContext } from "@/features/shell/components/ViewToggle";
+import { GuideLayer } from "@/features/guide/components/GuideLayer";
+import type { GuideCtx } from "@/features/guide/registry";
 
 /* ⚠ A SWIPE IS NOT A TAP (2 Oct 2026, the user: "swiping on top right profile
    switches also switches profile"). The switcher sits at the screen's right edge,
@@ -352,7 +354,10 @@ export function AppChrome({
   settings = null,
   views = {},
   initialProfile = null,
+  guide = {},
 }: {
+  /** the Guide's per-account flags (`profiles.guide`): `seen:<key>`, `off` (30 Nov 2026) */
+  guide?: Record<string, string>;
   /** no account at all (28 Oct 2026, the welcome screen's Skip): no bell, and
    *  the picture is a blank person that opens sign-in */
   signedOut?: boolean;
@@ -759,6 +764,26 @@ export function AppChrome({
     const rest = q.toString();
     router.replace(rest ? `${pathname}?${rest}` : pathname);
   };
+  /* ══ THE GUIDE (30 Nov 2026): the `?` chip's sheet and the Guide's own
+     settings, both keyed on the page they were opened on, so a navigation takes
+     them down with no effect writing state ══ */
+  const [guideFor, setGuideFor] = useState<string | null>(null);
+  const [guideSettingsFor, setGuideSettingsFor] = useState<string | null>(null);
+  const guideCtx: GuideCtx = {
+    role: signedOut
+      ? "signedOut"
+      : hereItem?.kind === "studio"
+        ? "studio"
+        : hereItem?.kind === "crew"
+          ? "crew"
+          : settings?.plan?.active
+            ? "artist"
+            : "person",
+    meId: settings?.profile?.id ?? null,
+    studioIds: settings?.businesses.map((b) => b.id) ?? [],
+    crewIds: switcher.filter((s) => s.kind === "crew").map((s) => s.key),
+  };
+  const openGuideSettings = () => setGuideSettingsFor(pathname);
   /* ⚠ THE "MANAGING {STUDIO}" STRIP IS GONE (18 Sep 2026, the user: "remove the
      blue bar which shows exit studio from all pages"). It was asked about once
      before, on 16 Sep, and kept on the DESKS with the argument that a tool hero
@@ -862,6 +887,7 @@ export function AppChrome({
           <button
             type="button"
             data-testid="bell"
+            data-tour="bell"
             data-unread={unread > 0 ? "1" : "0"}
             aria-haspopup="dialog"
             aria-expanded={notifOpen}
@@ -957,6 +983,22 @@ export function AppChrome({
               Sign out
             </button>
           ) : null}
+          {/* THE GUIDE'S `?` (30 Nov 2026): "On this page" — what it is, what you
+              can do here, and Show me */}
+          {adminOnly ? null : (
+            <button
+              type="button"
+              data-testid="guide-chip"
+              data-tour="guide"
+              aria-label="Help — on this page"
+              aria-haspopup="dialog"
+              aria-expanded={guideFor === pathname}
+              onClick={() => setGuideFor(pathname)}
+              style={{ ...chipStyle, cursor: "pointer", fontFamily: "inherit", color: INK, fontSize: 17, fontWeight: 900 }}
+            >
+              <span aria-hidden="true">?</span>
+            </button>
+          )}
           {/* THE PROFILE SWITCHER — the picture of the profile you are in, at the
               extreme right beside Settings (2 Oct 2026). Its ring is that kind's
               colour, so it still answers "which profile am I?" without opening. */}
@@ -982,6 +1024,7 @@ export function AppChrome({
             <button
               type="button"
               data-testid="profile-switcher"
+              data-tour="switcher"
               aria-label={`${hereItem ? `Switch profile — you are in ${hereItem.label}` : "Switch profile"}${toolTotal ? ` — ${toolTotal} new in your tools` : ""}`}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
@@ -1033,7 +1076,7 @@ export function AppChrome({
           chrome rather than by a page, which is the whole reason it can be
           per-profile; `?settings=1` on the current address is its open state, so
           it is a PLACE the system back gesture closes. ── */}
-      {activeSettings ? <SettingsSheet open={settingsOpen} onClose={closeSettings} active={activeSettings} isAdmin={settings?.isAdmin ?? false} photo={hereItem?.photo ?? null} /> : null}
+      {activeSettings ? <SettingsSheet open={settingsOpen} onClose={closeSettings} active={activeSettings} isAdmin={settings?.isAdmin ?? false} photo={hereItem?.photo ?? null} onOpenGuide={() => { closeSettings(); openGuideSettings(); }} /> : null}
 
       {/* ── THE DRAWER THE PICTURE OPENS (12 Oct 2026, the user: "take the tools
           from the home section under the profile switcher from top right in one
@@ -1096,7 +1139,7 @@ export function AppChrome({
               style={{ pointerEvents: "auto", width: "86%", maxWidth: 340, height: "100%", overflowY: "auto", boxSizing: "border-box", background: "var(--solid)", color: "var(--text)", borderLeft: "1.5px solid var(--el)", borderRadius: "26px 0 0 26px", boxShadow: "-18px 0 48px rgba(0,0,0,.4)", padding: "calc(var(--dos-safe-top) + 14px) 12px calc(var(--dos-safe-bottom) + 18px)", fontFamily: DOS_UI, animation: "dosDrawerRight .22s ease" }}
             >
               {pane === "settings" && activeSettings ? (
-                <SettingsSheet inline open onClose={() => setOpenFor(null)} onBack={() => setPane("main")} active={activeSettings} isAdmin={settings?.isAdmin ?? false} photo={hereItem?.photo ?? null} />
+                <SettingsSheet inline open onClose={() => setOpenFor(null)} onBack={() => setPane("main")} active={activeSettings} isAdmin={settings?.isAdmin ?? false} photo={hereItem?.photo ?? null} onOpenGuide={() => { setOpenFor(null); openGuideSettings(); }} />
               ) : (
               <>
               {/* the theme toggle, with Settings on its right */}
@@ -1279,6 +1322,9 @@ export function AppChrome({
           boxSizing: "border-box",
         }}
       >
+        {/* the guide's first-visit card lands here, IN the page's flow, so it pushes
+            the page down instead of covering a control (3 Dec 2026) */}
+        <div id="dos-guide-slot" />
         <ViewModeContext.Provider value={{ mode: adminOnly ? null : viewMode, pick: pickView }}>{children}</ViewModeContext.Provider>
       </div>
 
@@ -1293,6 +1339,7 @@ export function AppChrome({
              this word — an organization's bar being called Studio is the price of
              not adding a read to every page for a label */
           aria-label={entity ? (entity.kind === "studio" ? "Studio" : "Crew") : "Main"}
+          data-tour="nav"
           style={{
             position: "fixed",
             bottom: "calc(12px + var(--dos-safe-bottom))",
@@ -1382,6 +1429,24 @@ export function AppChrome({
             );
           })}
         </nav>
+      )}
+
+      {adminOnly ? null : (
+        <GuideLayer
+          pathname={pathname}
+          tourParam={search.get("tour") === "1"}
+          ctx={guideCtx}
+          guide={guide}
+          signedOut={signedOut}
+          sheetOpen={guideFor === pathname}
+          onSheetClose={() => setGuideFor(null)}
+          settingsOpen={guideSettingsFor === pathname}
+          onSettingsClose={() => setGuideSettingsFor(null)}
+          onLeaveSettings={() => {
+            setOpenFor(null);
+            if (settingsOpen) closeSettings();
+          }}
+        />
       )}
     </div>
   );

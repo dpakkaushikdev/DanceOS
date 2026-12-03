@@ -10,6 +10,9 @@ import { SegmentedPanels } from "@/features/shell/components/SegmentedNav";
 import { UNLIMITED_WORD, type MembershipClassUse, type MembershipHolder, type MembershipWithUsage, type PassUse } from "@/repositories/memberships";
 import { PassValidity, ProgressBar, SpentOn, unitWord } from "./usage-kit";
 import { MembershipOffSale } from "./MembershipOffSale";
+import { MembershipScopeEditor } from "./MembershipScopeEditor";
+import type { ScopeTeamMember } from "./MembershipScopeFields";
+import { passSeatValueInr, scopeLine } from "@/features/memberships/scope";
 
 /** ONE MEMBERSHIP — ITS PEOPLE, THEIR USAGE AND WHAT IT EARNED (19 Sep 2026;
  *  re-cut 3 Oct 2026, the user: *"better designed membership detail page
@@ -94,7 +97,12 @@ export function MembershipUsagePage({
   show = "holders",
   basePath,
   backTo = "/memberships",
+  team = null,
+  businessId = null,
 }: {
+  /** the studio's team — present only for the owner, who may edit the scope */
+  team?: ScopeTeamMember[] | null;
+  businessId?: string | null;
   /** the column the server decided, from `?show=` */
   show?: "holders" | "earnings";
   /** the address this page lives at — a studio's is under the studio (4 Oct 2026) */
@@ -167,6 +175,10 @@ export function MembershipUsagePage({
             }
           />
           <ToolBody>
+            {/* WHAT IT COVERS (30 Nov 2026) — a style list, a teacher list, or any */}
+            <div data-testid="membership-detail-scope" style={{ fontSize: 12.5, fontWeight: 800, color: TINT, marginBottom: 8, minWidth: 0, overflowWrap: "anywhere" }}>
+              {scopeLine(m.scope)}
+            </div>
             {/* ⚠ PRICE · HOURS · VALIDITY IN BOXES, AND NO "TAKEN" (4 Oct 2026) —
                 the card on the desk reads the same; what came in is the Earnings column */}
             <ToolFacts
@@ -193,6 +205,15 @@ export function MembershipUsagePage({
                   {unspent === 0 ? "Everything sold has been danced." : `${unitWord(m.unit, unspent)} still owed to the people holding one.`}
                 </div>
               </>
+            ) : null}
+            {canManage && team && businessId ? (
+              <MembershipScopeEditor
+                membershipId={m.id}
+                businessId={businessId}
+                styles={m.scope?.styles ?? []}
+                facultyIds={m.scope?.facultyIds ?? []}
+                team={team}
+              />
             ) : null}
           </ToolBody>
           {/* ⚠ NO "Your page" / "All memberships" (4 Oct 2026, the user) — the
@@ -297,6 +318,16 @@ export function MembershipUsagePage({
                       {c.style} · {DOS_LEVEL_LABEL[c.level] ?? c.level}
                     </b>
                     <span style={{ display: "block", color: SUB, fontSize: 10.5, marginTop: 1 }}>{c.businessName}</span>
+                    {(() => {
+                      /* WHAT A SEAT HERE IS WORTH (30 Nov 2026) — the pass's price per
+                         hour × the hours one seat spent; a class pack's per class */
+                      const v = c.uses > 0 ? passSeatValueInr({ unit: m.unit, priceInr: m.priceInr, unitsTotal: m.units }, (c.units / c.uses) * 60) : 0;
+                      return v > 0 ? (
+                        <span data-testid="membership-seat-value" style={{ display: "block", color: TINT, fontSize: 10.5, fontWeight: 800, marginTop: 1 }}>
+                          worth ≈ {rupees(v)} a seat
+                        </span>
+                      ) : null;
+                    })()}
                   </span>
                   <span style={{ flexShrink: 0, textAlign: "right", fontSize: 11, color: SUB, fontVariantNumeric: "tabular-nums" }}>
                     <b style={{ color: INK }}>{c.uses}</b> {c.uses === 1 ? "seat" : "seats"}

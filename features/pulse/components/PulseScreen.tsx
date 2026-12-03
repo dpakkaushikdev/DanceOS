@@ -73,14 +73,14 @@ export function PulseScreen({
       </InvertedPanel>
 
       <InvertedPanel ground="page" style={SECTION}>
-        <div data-testid="pulse-section-today">
+        <div data-testid="pulse-section-today" data-tour="pulse-today">
           {/* Upcoming classes (29 Oct 2026): the next 10, the deck's cards and borders */}
           <TodayShelf deck={deck} title="Upcoming classes" unit="upcoming" emptyText="No Upcoming Classes" />
         </div>
       </InvertedPanel>
 
       <InvertedPanel ground="page" style={SECTION}>
-        <div data-testid="pulse-section-record">
+        <div data-testid="pulse-section-record" data-tour="pulse-record">
           {/* the three big tiles of THE NUMBERS, above the whole record (30 Oct 2026) */}
           <RecordCards cards={personRecordCards(stats, history)} testIdPrefix="pulse-stat" />
           {history.length > 0 ? (
@@ -102,7 +102,7 @@ export function PulseScreen({
       </InvertedPanel>
 
       <InvertedPanel ground="page" style={SECTION}>
-        <div data-testid="pulse-section-board">
+        <div data-testid="pulse-section-board" data-tour="pulse-board">
           <BoardsBrowser
             chart={board.chart}
             segment={board.segment}

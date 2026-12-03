@@ -11,6 +11,7 @@ import { findRenters, findRentVenues } from "@/repositories/rent";
 import type { RenterSummary } from "@/features/staff/components/RentReceivedSummary";
 import { loadOtherTeams } from "@/features/staff/server/loadOtherTeams";
 import { otherTeamsWaiting } from "@/features/staff/otherTeams";
+import { findBusinessGuests } from "@/repositories/payeeRates";
 
 /* the clock, stamped once outside render (react-hooks/purity) */
 const stampNowIso = (): string => new Date().toISOString();
@@ -87,6 +88,10 @@ export default async function BusinessStaffPage({
     ownArtistPage ? findRentVenues(supabase, businessId).catch(() => []) : Promise.resolve([]),
     business.type === "studio" && myRole === "owner" ? findRenters(supabase, businessId).catch(() => []) : Promise.resolve([]),
   ]);
+  /* GUESTS (30 Nov 2026): people with work here who are not on the team — a guest
+     artist, an outside assistant, the enquiry team. No money on the card; the
+     card opens their Person detail, which is the owner's. Fails soft. */
+  const guests = myRole === "owner" ? await findBusinessGuests(supabase, businessId, team.map((m) => m.userId)).catch(() => []) : [];
   /* ⚠ WHO RENTS OUR ROOMS, WITH NO MONEY (19 Oct 2026, the user: "rent received
      for studio team section should be inside team detail for that specific
      person"). A renter on the team is their own card (their Member Detail page
@@ -124,6 +129,7 @@ export default async function BusinessStaffPage({
       rentVenues={rentVenues}
       renters={renters}
       renterOwners={renterOwners}
+      guests={guests.map((g) => ({ userId: g.userId, name: g.name, avatarPath: g.avatarPath, city: g.city, word: g.guestWord }))}
       classCounts={classCounts ? Object.fromEntries(classCounts) : null}
       // asking and removing are the owner's alone (§10.9); everyone else reads
       isOwner={myRole === "owner"}

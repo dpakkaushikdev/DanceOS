@@ -133,6 +133,14 @@ export function RentToPay({
               ]}
             />
             {pending > 0 ? <div style={{ fontSize: 11.5, fontWeight: 800, color: "#F59E0B", marginTop: 6 }}>{rupees(pending)} on its way</div> : null}
+            {(() => {
+              const dueInr = v.unpaid.reduce((n, s) => n + (s.ended && s.rentInr && s.rentInr > 0 ? s.rentInr : 0), 0);
+              return dueInr > 0 ? (
+                <div data-testid="rent-due" style={{ fontSize: 11.5, fontWeight: 800, color: "#DC2626", marginTop: 6 }}>
+                  {rupees(dueInr)} due for classes already held
+                </div>
+              ) : null;
+            })()}
 
             <div style={{ ...head, margin: "12px 0 2px" }}>Not paid for yet · {v.unpaid.length}</div>
             {nothingDue ? (
@@ -141,7 +149,10 @@ export function RentToPay({
               v.unpaid.map((s) => (
                 <div key={s.sessionId} data-testid="rent-unpaid" style={{ display: "flex", gap: 8, borderTop: "1.5px solid var(--el)", padding: "6px 0", alignItems: "baseline" }}>
                   <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 800, color: INK, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.classTitle}</span>
-                  <span style={{ flexShrink: 0, fontSize: 11, color: SUB }}>{sessionDayLabel(s.startsAt)}</span>
+                  <span style={{ flexShrink: 0, fontSize: 11, color: SUB }}>
+                    {sessionDayLabel(s.startsAt)}
+                    {s.rentInr && s.rentInr > 0 ? ` · ${rupees(s.rentInr)}` : ""}
+                  </span>
                 </div>
               ))
             )}
@@ -196,7 +207,7 @@ export function RentToPay({
           tint={TINT}
           itemsHead="CLASSES IN THEIR ROOMS"
           emptyWords="Every class here is paid for."
-          items={open.unpaid.map((s) => ({ id: s.sessionId, kind: "session" as const, title: s.classTitle, sub: sessionDayLabel(s.startsAt) }))}
+          items={open.unpaid.map((s) => ({ id: s.sessionId, kind: "session" as const, title: s.classTitle, sub: sessionDayLabel(s.startsAt), prefillInr: s.rentInr && s.rentInr > 0 ? s.rentInr : undefined }))}
           onClose={close}
           onSettle={async (lines, meta) => {
             const out = await recordRentPaymentAction({

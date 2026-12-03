@@ -89,6 +89,7 @@ export function DiscoverTabs({
   return (
     <div
       data-testid="discover-dock"
+      data-tour="discover-dock"
       style={{
         position: "relative",
         display: "flex",

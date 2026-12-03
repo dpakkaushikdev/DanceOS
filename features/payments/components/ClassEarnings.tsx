@@ -33,8 +33,8 @@ function Line({ label, value, tint }: { label: string; value: string; tint: stri
       }}
     >
       <span style={{ width: 8, height: 8, borderRadius: 4, background: tint, flexShrink: 0 }} />
-      <span style={{ flex: 1, fontSize: 12.5, fontWeight: 800 }}>{label}</span>
-      <b style={{ fontSize: 13, fontFamily: DOS_MONO, color: tint }}>{value}</b>
+      <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere", fontSize: 12.5, fontWeight: 800 }}>{label}</span>
+      <b style={{ fontSize: 13, fontFamily: DOS_MONO, color: tint, flexShrink: 0, whiteSpace: "nowrap" }}>{value}</b>
     </div>
   );
 }
@@ -60,7 +60,13 @@ export function ClassEarnings({
   figures,
   earningsHref,
 }: ClassEarningsProps) {
-  const { collectedInr, refundedInr, owedInr, passSeats, doorPaidSeats } = figures;
+  const { collectedInr, refundedInr, owedInr, passSeats, doorPaidSeats, passValueInr, teamPayInr, rentPaidInr } = figures;
+  /* ⚠ THE SPLIT (30 Nov 2026): the pass seats AT VALUE come in on this class's
+     side of the ledger, and what was paid out against it — the team and a
+     venue's rent — goes out. "Left" is what this class kept. Each is a RECORD;
+     DanceOS moved none of the outgoing money. */
+  const left = collectedInr + doorPaidSeats * priceInr + passValueInr - refundedInr - teamPayInr - rentPaidInr;
+  const hasSplit = passValueInr > 0 || teamPayInr > 0 || rentPaidInr > 0;
   /* ⚠ CASH THE DOOR TOOK (11 Oct 2026, B9): seats marked Paid on the register.
      DanceOS moved none of it, so it is a line of its own and is NOT in "Came
      in" — but it is money the class made, so it is in what the session made. */
@@ -114,7 +120,11 @@ export function ClassEarnings({
               ⚠ Drawn only when there ARE any: a class nobody used a pass on
               should not carry a row about passes. */}
           {passSeats ? (
-            <Line label="Paid with a membership" value={`${passSeats} ${passSeats === 1 ? "spot" : "spots"}`} tint="var(--sub)" />
+            <Line
+              label={`Paid with a membership · ${passSeats} ${passSeats === 1 ? "spot" : "spots"}`}
+              value={passValueInr ? money(passValueInr) : `${passSeats}`}
+              tint="var(--sub)"
+            />
           ) : null}
           <Line label="Came in" value={money(collectedInr)} tint={GREEN} />
           {doorInr ? (
@@ -131,6 +141,13 @@ export function ClassEarnings({
               value={`−${money(owedInr)}`}
               tint="var(--sub)"
             />
+          ) : null}
+          {teamPayInr ? <Line label="Team pay" value={`−${money(teamPayInr)}`} tint={SOFT_RED} /> : null}
+          {rentPaidInr ? <Line label="Studio rent" value={`−${money(rentPaidInr)}`} tint={SOFT_RED} /> : null}
+          {hasSplit ? (
+            <div data-testid="class-split-left">
+              <Line label="Left" value={`${left < 0 ? "−" : ""}${money(Math.abs(left))}`} tint={left >= 0 ? GREEN : SOFT_RED} />
+            </div>
           ) : null}
         </div>
         {/* the prototype fires __DOSNAV("earn"); here the ledger is a real route */}

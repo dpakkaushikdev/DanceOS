@@ -130,10 +130,10 @@ const iso = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
     await op.goto(`${BASE}/business/${studio.id}/staff`, { waitUntil: "networkidle" });
     const payLink = op.getByTestId("team-card-pay").and(op.getByRole("link", { name: `Pay ${artist.name}` }));
     check((await payLink.count()) === 1, "the team card carries a Pay button");
-    check((await payLink.getAttribute("href")) === `/business/${studio.id}/staff/${artist.id}?show=settle&pay=1`, "…which is a door to Member Detail, To settle, with the pay sheet asked for");
+    check((await payLink.getAttribute("href")) === `/business/${studio.id}/people/${artist.id}?show=settle&pay=1`, "…which is a door to Member Detail, To settle, with the pay sheet asked for");
     check(!/₹\s?1,000/.test(await op.locator("body").innerText()), "…and the desk prints no rupees — the ₹1,000 paid is not on it");
     await payLink.click();
-    await op.waitForURL((u) => u.pathname === `/business/${studio.id}/staff/${artist.id}`, { timeout: 20000 });
+    await op.waitForURL((u) => u.pathname === `/business/${studio.id}/people/${artist.id}`, { timeout: 20000 });
     await op.getByRole("dialog").first().waitFor({ timeout: 15000 }).catch(() => {});
     check((await op.getByRole("dialog").count()) >= 1, "pressing it lands on Member Detail with the pay sheet already open");
 
@@ -172,7 +172,7 @@ const iso = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
     check(d1 && d1.status === "open" && d1.amount_inr === 1000 && d1.claimed_inr === 1500, `the dispute is open in the database at ₹1,000 → ₹1,500 (${d1 ? d1.status : "none"})`);
 
     /* ══ 4b · THE OWNER ACCEPTS ON MEMBER DETAIL AND RECORDS THE DIFFERENCE ══ */
-    await op.goto(`${BASE}/business/${studio.id}/staff/${artist.id}?show=earnings`, { waitUntil: "networkidle" });
+    await op.goto(`${BASE}/business/${studio.id}/people/${artist.id}?show=earnings`, { waitUntil: "networkidle" });
     await op.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
     const answer = op.getByRole("button", { name: "Answer the dispute on Lump sum" });
     check((await answer.count()) >= 1, "the owner is offered Answer on the same entry, inside Member Detail");

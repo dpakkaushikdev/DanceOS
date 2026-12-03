@@ -39,6 +39,11 @@ export interface PayableSession {
   classTitle: string;
   classStyle: string;
   startsAt: string;
+  /** the venue's rent per session for this class (30 Nov 2026) — set only on
+   *  rent items; null/undefined is "no rent agreed", decided when paying */
+  rentInr?: number | null;
+  /** the session has ended — rent is due only for these */
+  ended?: boolean;
 }
 
 /** One enquiry somebody worked on as a TEAM member (never a participant) and has

@@ -171,7 +171,10 @@ export function SettingsSheet({
   inline = false,
   onBack,
   photo = null,
+  onOpenGuide,
 }: {
+  /** opens the Guide's own settings (replay, cards on/off) — drawn by the chrome */
+  onOpenGuide?: () => void;
   /** the picture of the profile these settings are for (12 Oct 2026) — the
    *  switcher row's own, so the head and the chip show one face */
   photo?: string | null;
@@ -467,6 +470,13 @@ export function SettingsSheet({
           <Tile icon={ICONS.help("#0EA5E9")} href="/support" onNavigate={go}>
             Help & support
           </Tile>
+          {/* GUIDE (30 Nov 2026) — replay the page walkthroughs, or switch the
+              first-visit cards off */}
+          {onOpenGuide ? (
+            <Tile icon={ICONS.help("#F59E0B")} onClick={onOpenGuide} ariaLabel="Guide settings">
+              Guide
+            </Tile>
+          ) : null}
           {isAdmin ? (
             <Tile icon={ICONS.admin("#A855F7")} href="/admin" onNavigate={go}>
               Admin panel

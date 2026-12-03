@@ -71,7 +71,7 @@ export default async function RenterRoute({ params }: { params: Promise<{ busine
       </ToolCard>
       </DeskTop>
       <DeskBody>
-        <RentReceivedList payments={payments} payerName={payerName} disputes={disputes} classes={classes} />
+        <RentReceivedList payments={payments} payerName={payerName} disputes={disputes} classes={classes} venueBusinessId={businessId} />
       </DeskBody>
     </div>
   );

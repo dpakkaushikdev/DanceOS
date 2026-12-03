@@ -184,7 +184,7 @@ export function AddressSearch({
   const [focused, setFocused] = useState(false);
 
   return (
-    <div data-testid="address-search" style={{ position: "relative", margin: "14px 0 6px" }}>
+    <div data-testid="address-search" data-tour="discover-place" style={{ position: "relative", margin: "14px 0 6px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <span
           aria-hidden="true"

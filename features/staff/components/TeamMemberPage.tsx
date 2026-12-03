@@ -10,6 +10,7 @@ import { PayHistoryExport } from "./PayHistoryExport";
 import { MemberManage } from "./MemberManage";
 import { TeamClassesPanel } from "./TeamClassesPanel";
 import { MarkFailed, MemberToSettle, VoidPayment } from "./MemberMoney";
+import { PayeeRateEditor } from "./PayeeRateEditor";
 import { RentReceivedList, type HeldClass } from "./RentReceivedList";
 import { PaidCovers } from "@/features/payouts/components/PaidCovers";
 import type { PaymentDispute } from "@/repositories/disputes";
@@ -512,7 +513,12 @@ export function TeamMemberPage({
   meUserId,
   principalOwnerId,
   disputes = {},
+  guestWord = null,
 }: {
+  /** PERSON DETAIL (30 Nov 2026): somebody with work here who holds no seat — a
+   *  guest artist, an outside assistant, the enquiry team. Their word replaces
+   *  the role on the eyebrow and there is no seat to manage. */
+  guestWord?: string | null;
   /** the latest dispute per entry on this person's payments and rent (19 Oct 2026) */
   disputes?: Record<string, PaymentDispute>;
   /** their UPI id for paying — the Pay sheet's "Pay by UPI" (2 Nov 2026), with
@@ -539,7 +545,7 @@ export function TeamMemberPage({
      member cards and member detail pages should have Team member color theme
      cards and buttons") — the role keeps its own colour on the eyebrow alone */
   const tint = DOS_TOOLS.team.c;
-  const base = `/business/${businessId}/staff/${member.userId}`;
+  const base = `/business/${businessId}/people/${member.userId}`;
   /* THE TEAM MEMBER'S OWN CARD, OPENED — the same three bands as their card on
      the Team desk, so the press and the page read as one object */
   const top = (
@@ -557,7 +563,7 @@ export function TeamMemberPage({
           photoPath={member.avatarPath}
           href={`/person/${member.userId}`}
           hrefLabel={`${member.name} — their profile`}
-          eyebrow={`${MEMBER_ROLE_WORD[member.role]} · ${KIND_WORD[kindOf(member.isArtist)]}`}
+          eyebrow={`${guestWord ?? MEMBER_ROLE_WORD[member.role]} · ${KIND_WORD[kindOf(member.isArtist)]}`}
           /* the city alone, like the Team desk's own card (4 Oct 2026, the user:
              "remove dance style from under artist name in team detail page") */
           sub={member.city || null}
@@ -565,7 +571,7 @@ export function TeamMemberPage({
           /* ⚠ MANAGE IS A PILL ON THE TOP RIGHT HERE (4 Oct 2026, the user:
              "Remove manage button from card and shift inside history page on
              top right as a pill") — their role, their permissions, Remove */
-          right={<MemberManage businessId={businessId} businessType={businessType} member={member} meUserId={meUserId} principalOwnerId={principalOwnerId} tint={tint} />}
+          right={guestWord ? undefined : <MemberManage businessId={businessId} businessType={businessType} member={member} meUserId={meUserId} principalOwnerId={principalOwnerId} tint={tint} />}
         />
         <ToolBody>
           {/* ⚠ CLASSES, NOT SESSIONS (4 Oct 2026): Took and Assisted under Stats
@@ -610,7 +616,8 @@ export function TeamMemberPage({
               <div data-testid="member-money">
                 <MoneyHead id="member-money-to-pay" title="TO PAY" />
                 {/* ⚠ mounted first, so `?pay=1` still opens its sheet (C178) */}
-                <MemberToSettle businessId={businessId} person={{ userId: member.userId, name: member.name, avatarPath: member.avatarPath }} ledger={ledger} upi={upi} tint={tint} />
+                <PayeeRateEditor businessId={businessId} userId={member.userId} name={member.name} rateInr={member.payPerSessionInr ?? 0} tint={tint} />
+                <MemberToSettle businessId={businessId} person={{ userId: member.userId, name: member.name, avatarPath: member.avatarPath }} ledger={ledger} upi={upi} tint={tint} rateInr={member.payPerSessionInr ?? 0} />
                 <MoneyHead id="member-money-paid" title="PAID" />
                 <EarningsPanel history={history} work={work} personName={member.name} businessName={businessName} tint={tint} period={period} base={base} disputes={disputes} />
                 {rent.length > 0 ? (
@@ -618,7 +625,7 @@ export function TeamMemberPage({
                     <MoneyHead id="member-money-rent" title="RENT" />
                     <div data-testid="member-rent">
                       {rent.map((r) => (
-                        <RentReceivedList key={r.payerName} payments={r.payments} payerName={r.payerName} disputes={disputes} classes={r.classes} />
+                        <RentReceivedList key={r.payerName} payments={r.payments} payerName={r.payerName} disputes={disputes} classes={r.classes} venueBusinessId={businessId} />
                       ))}
                     </div>
                   </>

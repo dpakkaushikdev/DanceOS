@@ -18,7 +18,24 @@ export interface Membership {
   status: "live" | "draft";
   /** days a pass lasts from purchase; null = never expires (3 Oct 2026) */
   validityDays: number | null;
+  /** which styles and which teachers it covers — empty = any (30 Nov 2026).
+   *  Optional so a membership built anywhere without the read still types. */
+  scope?: MembershipScope;
 }
+
+/** WHAT A MEMBERSHIP COVERS (30 Nov 2026, the user's release: "a pass can be
+ *  limited to some dance styles and some of the studio's faculty"). Empty lists
+ *  mean ANY: a pass with no styles covers every style, one with no faculty any
+ *  teacher. `faculty` is the named half of `facultyIds`, in the same order, with
+ *  a name only where one could be read. A PASS carries its own copy, taken at
+ *  purchase by the database, so a later edit never rewrites what was bought. */
+export interface MembershipScope {
+  styles: string[];
+  facultyIds: string[];
+  faculty: Array<{ id: string; name: string | null }>;
+}
+
+export const ANY_SCOPE: MembershipScope = { styles: [], facultyIds: [], faculty: [] };
 
 /** a membership as its seller sees it: what it has done */
 export interface MembershipWithUsage extends Membership {
@@ -69,6 +86,8 @@ export interface MyPass extends PassExpiry {
    *  `return_membership_pass` makes, read here so the card offers Return only
    *  where the database will take it */
   returnable: boolean;
+  /** the pass's OWN copy of what it covers, taken at purchase (30 Nov 2026) */
+  scope?: MembershipScope;
 }
 
 /** how long after buying a membership it can be handed back unused */
@@ -126,9 +145,14 @@ export interface PassForSession {
   unitsUsed: number;
   unitsNeeded: number;
   enough: boolean;
+  /** ⚠ SCOPE (30 Nov 2026): a pass may cover chosen styles and chosen faculty.
+   *  `passes_for_session` does not know about it and the database refuses the
+   *  spend (`membership_uses_fit_the_pass`), so the sheet says why first. */
+  fits: boolean;
+  whyNot: string | null;
 }
 
-const n = (v: unknown): number => Number(v ?? 0);
+const n =(v: unknown): number => Number(v ?? 0);
 
 /** HOW LONG A MEMBERSHIP LASTS (3 Oct 2026, the user: "membership should have a
  *  validity date in no. of days to use it from 30days, 60 days, 90 days"). Days
@@ -185,11 +209,80 @@ export async function findPassExpiry(supabase: SupabaseClient, passIds: string[]
 
 const NO_EXPIRY: PassExpiry = { validityDays: null, expiresAt: null, expired: false };
 
+const textList = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x)).filter((x) => x.trim() !== "") : []);
+
+/** NAMES FOR THE FACULTY A SCOPE NAMES (30 Nov 2026). `profiles` is readable by
+ *  a signed-in reader (Step 1); a stranger on a public page reads nothing there,
+ *  so whoever is still unnamed is looked up through `public_studio_team` — the
+ *  definer read every public studio page already uses, which names a LISTED
+ *  studio's team to anybody. Fails soft: an unnamed teacher prints as a count. */
+async function facultyNames(supabase: SupabaseClient, ids: string[], businessIds: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const want = [...new Set(ids)].slice(0, 200);
+  if (want.length === 0) return out;
+  const { data } = await supabase.from("profiles").select("id, full_name").in("id", want);
+  for (const r of (data ?? []) as Array<{ id: string; full_name: string | null }>) {
+    if (r.full_name) out.set(r.id, r.full_name);
+  }
+  if (out.size < want.length) {
+    const teams = await Promise.all(
+      [...new Set(businessIds)].slice(0, 20).map(async (b) => {
+        const { data: team, error } = await supabase.rpc("public_studio_team", { p_business_id: b });
+        return error ? [] : ((team ?? []) as Array<{ user_id: string; full_name: string | null }>);
+      }),
+    );
+    for (const t of teams) for (const m of t) if (m.full_name && !out.has(m.user_id)) out.set(m.user_id, m.full_name);
+  }
+  return out;
+}
+
+const scopeOf = (styles: unknown, facultyIds: unknown, names: Map<string, string>): MembershipScope => {
+  const ids = textList(facultyIds);
+  return { styles: textList(styles), facultyIds: ids, faculty: ids.map((id) => ({ id, name: names.get(id) ?? null })) };
+};
+
+/** WHAT EACH MEMBERSHIP COVERS (30 Nov 2026) — a separate, soft read, for the
+ *  same reason as the validity read above: the definer RETURNS TABLE shapes stay
+ *  as they are. A refusal, or a column not there, reads as "any". */
+export async function findMembershipScopes(supabase: SupabaseClient, ids: string[], businessId?: string): Promise<Map<string, MembershipScope>> {
+  const out = new Map<string, MembershipScope>();
+  if (ids.length === 0) return out;
+  const { data, error } = await supabase.from("memberships").select("id, business_id, styles, faculty_ids").in("id", ids.slice(0, 200));
+  if (error) return out;
+  const rows = (data ?? []) as Array<{ id: string; business_id: string; styles: unknown; faculty_ids: unknown }>;
+  const names = await facultyNames(
+    supabase,
+    rows.flatMap((r) => textList(r.faculty_ids)),
+    [...(businessId ? [businessId] : []), ...rows.filter((r) => textList(r.faculty_ids).length > 0).map((r) => r.business_id)],
+  );
+  for (const r of rows) out.set(r.id, scopeOf(r.styles, r.faculty_ids, names));
+  return out;
+}
+
+/** a PASS's own copy of its scope, taken at purchase — keyed by pass id */
+export async function findPassScopes(supabase: SupabaseClient, passIds: string[]): Promise<Map<string, MembershipScope>> {
+  const out = new Map<string, MembershipScope>();
+  if (passIds.length === 0) return out;
+  const { data, error } = await supabase.from("membership_passes").select("id, business_id, styles, faculty_ids").in("id", passIds.slice(0, 400));
+  if (error) return out;
+  const rows = (data ?? []) as Array<{ id: string; business_id: string; styles: unknown; faculty_ids: unknown }>;
+  const names = await facultyNames(
+    supabase,
+    rows.flatMap((r) => textList(r.faculty_ids)),
+    rows.filter((r) => textList(r.faculty_ids).length > 0).map((r) => r.business_id),
+  );
+  for (const r of rows) out.set(r.id, scopeOf(r.styles, r.faculty_ids, names));
+  return out;
+}
+
 export async function findBusinessMemberships(supabase: SupabaseClient, businessId: string): Promise<MembershipWithUsage[]> {
   const { data, error } = await supabase.rpc("business_memberships", { p_business_id: businessId });
   if (error) throw new Error(`memberships.business failed: ${error.message}`);
   const rows = (data ?? []) as Array<Record<string, unknown>>;
-  const validity = await findMembershipValidity(supabase, rows.map((r) => String(r.id)));
+  const [validity, scopes] = await Promise.all([
+    findMembershipValidity(supabase, rows.map((r) => String(r.id))),
+    findMembershipScopes(supabase, rows.map((r) => String(r.id)), businessId),
+  ]);
   return rows.map((r) => ({
     id: String(r.id),
     name: String(r.name),
@@ -199,6 +292,7 @@ export async function findBusinessMemberships(supabase: SupabaseClient, business
     totalCount: n(r.total_count),
     status: r.status as Membership["status"],
     validityDays: validity.get(String(r.id)) ?? null,
+    scope: scopes.get(String(r.id)) ?? ANY_SCOPE,
     sold: n(r.sold),
     active: n(r.active),
     unitsSold: n(r.units_sold),
@@ -220,7 +314,7 @@ export async function findMembershipsOnSale(supabase: SupabaseClient, businessId
      signed-out visitor holds nothing, so the read is not made for one. */
   const ids = rows.map((r) => String(r.id));
   const held = new Set<string>();
-  const validity = await findMembershipValidity(supabase, ids);
+  const [validity, scopes] = await Promise.all([findMembershipValidity(supabase, ids), findMembershipScopes(supabase, ids, businessId)]);
   if (ids.length > 0) {
     const {
       data: { user },
@@ -249,6 +343,7 @@ export async function findMembershipsOnSale(supabase: SupabaseClient, businessId
     priceInr: n(r.price_inr),
     totalCount: n(r.total_count),
     validityDays: validity.get(String(r.id)) ?? null,
+    scope: scopes.get(String(r.id)) ?? ANY_SCOPE,
     leftCount: n(r.left_count),
     held: held.has(String(r.id)),
   }));
@@ -306,7 +401,10 @@ export async function findMyMemberships(supabase: SupabaseClient): Promise<MyPas
   const { data, error } = await supabase.rpc("my_memberships");
   if (error) throw new Error(`memberships.mine failed: ${error.message}`);
   const rows = (data ?? []) as Array<Record<string, unknown>>;
-  const expiry = await findPassExpiry(supabase, rows.map((r) => String(r.pass_id)));
+  const [expiry, scopes] = await Promise.all([
+    findPassExpiry(supabase, rows.map((r) => String(r.pass_id))),
+    findPassScopes(supabase, rows.map((r) => String(r.pass_id))),
+  ]);
   const now = Date.now();
   return rows.map((r) => {
     const exp = expiry.get(String(r.pass_id)) ?? NO_EXPIRY;
@@ -327,6 +425,7 @@ export async function findMyMemberships(supabase: SupabaseClient): Promise<MyPas
       status,
       priceInr: n(r.price_inr),
       boughtAt,
+      scope: scopes.get(String(r.pass_id)) ?? ANY_SCOPE,
       returnable:
         status === "active" &&
         unitsUsed === 0 &&
@@ -404,7 +503,44 @@ export async function findPassesForSession(supabase: SupabaseClient, sessionId: 
     unitsUsed: n(r.units_used),
     unitsNeeded: n(r.units_needed),
     enough: Boolean(r.enough),
+    fits: true,
+    whyNot: null,
   }));
+}
+
+/** Marks the passes that do not fit THIS class — its style, its confirmed
+ *  teacher — in the database trigger's own words (30 Nov 2026). The scope is the
+ *  one copied onto the holder's pass at purchase; `user_id` is said out loud
+ *  (RLS is a ceiling). A failed read leaves every pass as it was: the database
+ *  still refuses a spend that does not fit. */
+export async function fitPassesToClass(
+  supabase: SupabaseClient,
+  passes: PassForSession[],
+  scope: { style: string; artistId: string | null; userId: string },
+): Promise<PassForSession[]> {
+  if (passes.length === 0) return passes;
+  const { data, error } = await supabase
+    .from("membership_passes")
+    .select("id, styles, faculty_ids")
+    .in("id", passes.map((p) => p.passId))
+    .eq("user_id", scope.userId);
+  if (error) return passes;
+  const scopes = new Map<string, { styles: string[]; faculty: string[] }>();
+  for (const p of (data ?? []) as Array<{ id: string; styles: string[] | null; faculty_ids: string[] | null }>) {
+    scopes.set(p.id, { styles: p.styles ?? [], faculty: p.faculty_ids ?? [] });
+  }
+  return passes.map((p) => {
+    const sc = scopes.get(p.passId);
+    let whyNot: string | null = null;
+    if (sc) {
+      if (sc.styles.length > 0 && !sc.styles.includes(scope.style)) {
+        whyNot = `Your ${sc.styles.join(" / ")} pass doesn't cover ${scope.style}`;
+      } else if (sc.faculty.length > 0 && (!scope.artistId || !sc.faculty.includes(scope.artistId))) {
+        whyNot = "This pass covers classes with its own faculty only";
+      }
+    }
+    return { ...p, fits: whyNot === null, whyNot };
+  });
 }
 
 /* ── writes: every rule is the RPC's ── */
@@ -447,6 +583,13 @@ const rpcVoid = async (supabase: SupabaseClient, fn: string, args: Record<string
 };
 
 export const deleteMembership = (supabase: SupabaseClient, membershipId: string) => rpcVoid(supabase, "delete_membership", { p_membership_id: membershipId });
+
+/** WHAT A MEMBERSHIP COVERS (30 Nov 2026, `set_membership_scope`): the dance
+ *  styles and the faculty it may be spent with — empty means any. The owner's
+ *  alone; the database refuses a teacher who is not on the studio's live team.
+ *  A pass already sold keeps the copy it was bought with. */
+export const setMembershipScope = (supabase: SupabaseClient, membershipId: string, styles: string[], facultyIds: string[]) =>
+  rpcVoid(supabase, "set_membership_scope", { p_membership_id: membershipId, p_styles: styles, p_faculty_ids: facultyIds });
 
 /** Buy one. A free membership comes back ACTIVE; a priced one comes back
  *  `pending_payment` and the caller takes it to the checkout. */

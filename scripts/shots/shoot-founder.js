@@ -87,8 +87,9 @@ const signIn = async (ctx, email) => {
  *  first, then the card's door is pressed. */
 const openMemberSheet = async (page, memberName) => {
   /* ⚠ PAY LEFT THE CARD (19 Oct 2026) — it is the To settle column's own button */
-  await page.getByRole("link", { name: `Member Detail — ${memberName}` }).click();
-  await page.waitForURL(/\/staff\/[0-9a-f-]+$/, { timeout: 20000 });
+  await page.getByRole("link", { name: `Person Detail — ${memberName}` }).click();
+  /* Person detail moved from /staff/{id} to /people/{id} (30 Nov 2026) */
+  await page.waitForURL(/\/people\/[0-9a-f-]+$/, { timeout: 20000 });
   await page.goto(`${page.url()}?show=settle`, { waitUntil: "networkidle" });
   const pay = await page.getByTestId("member-pay").count();
   await page.getByRole("button", { name: `Manage ${memberName}`, exact: true }).click();

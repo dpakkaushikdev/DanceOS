@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { MembershipUsagePage } from "@/features/memberships/components/MembershipUsagePage";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findBusinessMemberships, findMembershipClassUsage, findMembershipHolders, findPassUsesMany } from "@/repositories/memberships";
-import { findMyMemberships as findMyTeams } from "@/repositories/businesses";
+import { findBusinessTeam, findMyMemberships as findMyTeams } from "@/repositories/businesses";
 import { findProfileById } from "@/repositories/profiles";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,9 +57,12 @@ export async function MembershipUsageRoute({
   if (!membership) {
     notFound();
   }
-  const [holders, classes] = await Promise.all([
+  const ownerSeat = teams.some((t) => t.business.id === businessId && t.memberRole === "owner");
+  const [holders, classes, team] = await Promise.all([
     findMembershipHolders(supabase, membershipId),
     findMembershipClassUsage(supabase, membershipId),
+    /* the FACULTY choices for the owner's scope editor (30 Nov 2026) */
+    ownerSeat ? findBusinessTeam(supabase, businessId).catch(() => []) : Promise.resolve([]),
   ]);
   /* which classes EACH holder spent theirs on (30 Sep 2026) — one `pass_uses`
      per holder who has spent anything, in parallel; the RPC admits the seller's team */
@@ -94,6 +97,8 @@ export async function MembershipUsageRoute({
       show={show}
       basePath={`${desk}/${membershipId}`}
       backTo={desk}
+      businessId={businessId}
+      team={isOwner && sellerBiz.type === "studio" ? team.map((m) => ({ userId: m.userId, name: m.name, avatarPath: m.avatarPath })) : null}
     />
   );
 }

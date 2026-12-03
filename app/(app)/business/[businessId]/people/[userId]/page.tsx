@@ -10,10 +10,12 @@ import { findTeamMemberWork } from "@/repositories/teamMemberWork";
 import { findMyMemberships, findBusinessTeam, runsTheBusiness } from "@/repositories/businesses";
 import { findPrincipalOwner } from "@/repositories/invites";
 import { findUpiForPaying } from "@/repositories/profiles";
+import { findBusinessGuests, findPayeeRates } from "@/repositories/payeeRates";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** ONE PERSON ON THIS TEAM — their payments, their stats and how their classes
+/** PERSON DETAIL (30 Nov 2026; was Member Detail at `/staff/{user}`, which
+ *  307s here). ONE PERSON WITH WORK HERE — their payments, their stats and how their classes
  *  went here (29 Sep 2026 as the payment history; 3 Oct 2026 as the team
  *  member's own page, the user: *"should have payment details, artist stats and
  *  performance for that team"*). `?show=payments|stats|performance`.
@@ -55,7 +57,16 @@ export default async function TeamMemberRoute({
        the sheet on 4 Oct 2026); fails soft — a null simply draws no Remove */
     findPrincipalOwner(supabase, businessId).catch(() => null),
   ]);
-  const member = team.find((m) => m.userId === userId);
+  /* PERSON DETAIL (30 Nov 2026): somebody with work here who is not on the team
+     — a guest artist, an outside assistant, the enquiry team — has this page too,
+     because they are paid here and nothing else could reach them since R82 */
+  const guest = team.some((m) => m.userId === userId)
+    ? null
+    : (await findBusinessGuests(supabase, businessId, team.map((m) => m.userId))).find((g) => g.userId === userId) ?? null;
+  const seated = team.find((m) => m.userId === userId) ?? null;
+  /* the rate per person (30 Nov 2026) outranks the old per-seat column */
+  const rate = seated ? (await findPayeeRates(supabase, businessId)).get(userId) : undefined;
+  const member = seated ? { ...seated, payPerSessionInr: rate ?? seated.payPerSessionInr } : guest;
   if (!member) {
     notFound();
   }
@@ -112,6 +123,7 @@ export default async function TeamMemberRoute({
       businessName={seat.business.name}
       businessType={seat.business.type}
       member={member}
+      guestWord={guest?.guestWord ?? null}
       history={history}
       work={work}
       ledger={personLedger}

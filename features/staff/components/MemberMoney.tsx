@@ -7,6 +7,7 @@ import { toolBtn } from "@/components/ui/ToolCard";
 import { toast } from "@/components/ui/Toast";
 import { setPayoutStatusAction, voidPayoutAction } from "@/features/payouts/server-actions/payouts";
 import { TeamPaySheet } from "./TeamPaySheet";
+import { money } from "@/features/payouts/components/earnings-kit";
 import { sessionDayLabel } from "@/lib/format/session";
 import { INK, MUTED, SUB } from "@/lib/design/tokens";
 import type { PersonPayLedger } from "@/types/payout";
@@ -30,7 +31,10 @@ export function MemberToSettle({
   ledger,
   upi,
   tint,
+  rateInr = 0,
 }: {
+  /** their rate per session here (30 Nov 2026) — 0 means none is set */
+  rateInr?: number;
   businessId: string;
   person: { userId: string; name: string; avatarPath: string | null };
   ledger: Pick<PersonPayLedger, "unpaid" | "unpaidEnquiries"> | null;
@@ -64,7 +68,14 @@ export function MemberToSettle({
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: n ? 8 : 0 }}>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ ...head, display: "block" }}>NOT PAID YET · {n}</span>
-            <span style={{ display: "block", fontSize: 10.5, color: SUB, marginTop: 2 }}>What each is worth is set when you pay.</span>
+            {rateInr > 0 && sessions.length > 0 ? (
+              <span data-testid="member-owed" style={{ display: "block", fontSize: 15, fontWeight: 900, color: INK, marginTop: 2, overflowWrap: "anywhere" }}>
+                {money(sessions.length * rateInr)} owed
+              </span>
+            ) : null}
+            <span style={{ display: "block", fontSize: 10.5, color: SUB, marginTop: 2, overflowWrap: "anywhere" }}>
+              {rateInr > 0 ? `${money(rateInr)} a session · you can change it when you pay.` : "Set a rate above, or decide each amount when you pay."}
+            </span>
           </span>
           <button type="button" onClick={() => setOpen(true)} aria-label={`Pay ${person.name} from their page`} data-testid="member-pay" style={toolBtn("primary", tint)}>
             Pay
@@ -96,6 +107,7 @@ export function MemberToSettle({
           ledger={ledger}
           upi={upi}
           tint={tint}
+          rateInr={rateInr}
           onClose={() => {
             setOpen(false);
             setTimeout(dropPayParam, 0);

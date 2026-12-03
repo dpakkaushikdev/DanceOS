@@ -1017,8 +1017,8 @@ test.describe.serial("DanceOS, end to end", () => {
     // member is paid is settled line by line on the Pay sheet (SettleSheet). Both
     // ends: the member sheet carries no rate control.
     await owner.goto(`/business/${businessId}/staff`);
-    await owner.getByRole("link", { name: `Member Detail — ${trainerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/staff/[0-9a-f-]+$`), { timeout: 20_000 });
+    await owner.getByRole("link", { name: `Person Detail — ${trainerName}` }).click();
+    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+$`), { timeout: 20_000 });
     await owner.getByRole("button", { name: `Manage ${trainerName}` }).click();
     const trainerSheet = owner.getByRole("dialog", { name: trainerName });
     await expect(trainerSheet).toBeVisible();
@@ -2101,7 +2101,9 @@ test.describe.serial("DanceOS, end to end", () => {
     /* ⚠ and NO CREW STATS AT ALL since 30 Oct 2026 (the user: "crew stats to be
        removed") — the old address lands on the crew's own page */
     await learner.goto(`/crew/${crewId}/stats?tab=charts`);
-    await learner.waitForURL(new RegExp(`/crew/${crewId}$`));
+    /* the forward carries the query through, so the address may end in it
+       (3 Dec 2026 — this line had not run since 30 Oct) */
+    await learner.waitForURL(new RegExp(`/crew/${crewId}(\\?|$)`));
     await expect(learner.getByRole("link", { name: "Stats", exact: true })).toHaveCount(0);
     await learner.goto(`/person/${trainerId}/stats?tab=charts`);
     await expect(learner.getByRole("link", { name: "Crews", exact: true })).toHaveCount(0);
@@ -2822,7 +2824,10 @@ test.describe.serial("DanceOS, end to end", () => {
     // the toggle by its test id: the person page's figures are buttons too (2 Oct 2026)
     await expect(trainer.getByTestId("follow-toggle")).toBeVisible();
     await expect(trainer.getByRole("link", { name: "Call" })).toHaveCount(0);
-    // and it is the person's to withdraw: an empty box saves null
+    // and it is the person's to withdraw: an empty box saves null.
+    // ⚠ the sheet has to be opened again — the UPI step above (6 Nov 2026)
+    // navigated the learner to /payments, so the old sheet is gone (3 Dec 2026)
+    await openContacts(learner);
     await editSheet.getByLabel("Phone").fill("");
     await editSheet.getByRole("button", { name: "Save" }).click();
     await expect(editSheet).toHaveCount(0);
@@ -3298,8 +3303,8 @@ test.describe.serial("DanceOS, end to end", () => {
     await expect(owner.getByRole("button", { name: `Manage ${learnerName}` })).toHaveCount(0);
     await expect(owner.getByRole("link", { name: `History — ${learnerName}` })).toHaveCount(0);
     await expect(owner.getByText("Powers", { exact: true })).toHaveCount(0);
-    await owner.getByRole("link", { name: `Member Detail — ${learnerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/staff/[0-9a-f-]+$`), { timeout: 20_000 });
+    await owner.getByRole("link", { name: `Person Detail — ${learnerName}` }).click();
+    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+$`), { timeout: 20_000 });
     const memberRow = owner.getByRole("button", { name: `Manage ${learnerName}` });
     await expect(memberRow).toBeVisible({ timeout: 15_000 });
     await memberRow.click();
@@ -3329,8 +3334,8 @@ test.describe.serial("DanceOS, end to end", () => {
        settle column, and the card shows no rupees at all */
     await expect(owner.getByRole("button", { name: `Pay ${learnerName}` })).toHaveCount(0);
     await expect(owner.getByText("Nothing paid yet")).toHaveCount(0);
-    await owner.getByRole("link", { name: `Member Detail — ${learnerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/staff/[0-9a-f-]+`));
+    await owner.getByRole("link", { name: `Person Detail — ${learnerName}` }).click();
+    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+`));
     await owner.goto(`${owner.url().split("?")[0]}?show=settle`);
     await owner.getByTestId("member-pay").click();
     /* ⚠ THE SETTLE SHEET (19 Oct 2026): no per-session rate — a payment is either
@@ -3348,7 +3353,7 @@ test.describe.serial("DanceOS, end to end", () => {
     await expect(owner.getByRole("status")).toContainText("2,500", { timeout: 20_000 });
     /* ⚠ AND THE DESK STILL SHOWS NO RUPEES for them (19 Oct 2026) */
     await owner.goto(`/business/${businessId}/staff`);
-    await expect(owner.getByRole("link", { name: `Member Detail — ${learnerName}` })).toBeVisible({ timeout: 15_000 });
+    await expect(owner.getByRole("link", { name: `Person Detail — ${learnerName}` })).toBeVisible({ timeout: 15_000 });
     await expect(owner.getByText("₹2,500", { exact: true })).toHaveCount(0);
 
     /* ⚠⚠ AND THE HISTORY IS A PAGE (29 Sep 2026, the user: "Team payment history
@@ -3361,8 +3366,8 @@ test.describe.serial("DanceOS, end to end", () => {
     /* ⚠ AND THE MANAGE SHEET CARRIES NEITHER (3 Oct 2026, the user: *"manage page
        for team without option to see history and record payment in it"*) — the
        history is the card's own History button, paying its Pay button */
-    await owner.getByRole("link", { name: `Member Detail — ${learnerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/staff/[0-9a-f-]+$`));
+    await owner.getByRole("link", { name: `Person Detail — ${learnerName}` }).click();
+    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+$`));
     await owner.getByRole("button", { name: `Manage ${learnerName}` }).click();
     await expect(memberSheet.getByText("September")).toHaveCount(0);
     await expect(memberSheet.getByRole("link", { name: /history|member detail/i })).toHaveCount(0);
@@ -3527,8 +3532,8 @@ test.describe.serial("DanceOS, end to end", () => {
        18 Oct is gone. The learner said a UPI id in the contact sheet earlier in
        this run (N8), so the owner's sheet draws "Pay ₹500 by UPI". */
     await owner.goto(`/business/${businessId}/staff`);
-    await owner.getByRole("link", { name: `Member Detail — ${learnerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/staff/[0-9a-f-]+`));
+    await owner.getByRole("link", { name: `Person Detail — ${learnerName}` }).click();
+    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+`));
     await owner.goto(`${owner.url().split("?")[0]}?show=settle`);
     await owner.getByTestId("member-pay").click();
     const upiSheet = owner.getByRole("dialog", { name: `Pay ${learnerName}` });
@@ -3550,7 +3555,9 @@ test.describe.serial("DanceOS, end to end", () => {
 
     /* ⚠ THE LEARNER CLOSES THE LOOP on the Other Teams page that lists what this
        business paid them — in transit until they tap Received, done after */
-    await learner.goto(`/team/other/business/${businessId}`);
+    /* ⚠ the Paid COLUMN — the page opens on Classes, and `SegmentedPanels`
+       mounts only the shown panel (3 Dec 2026) */
+    await learner.goto(`/team/other/business/${businessId}?show=paid`);
     await learner.getByTestId("paid-studio").first().getByRole("button").first().click();
     const hist = learner.getByTestId("paid-history");
     await expect(hist).toContainText("in transit", { timeout: 15_000 });
@@ -3813,9 +3820,10 @@ test.describe.serial("DanceOS, end to end", () => {
     await expect(learner.getByRole("heading", { name: trainerName })).toBeVisible();
     await expect(learner.getByTestId("standing-card")).toHaveCount(2);
     await expect(learner.getByTestId("standing-card").first()).toContainText(standing);
-    /* a crew has no stats page at all since 30 Oct 2026 — the address forwards */
+    /* a crew has no stats page at all since 30 Oct 2026 — the address forwards,
+       carrying its query */
     await learner.goto(`/crew/${crewId}/stats?tab=charts`);
-    await learner.waitForURL(new RegExp(`/crew/${crewId}$`));
+    await learner.waitForURL(new RegExp(`/crew/${crewId}(\\?|$)`));
     /* a STRANGER reads a listed studio's — but a plain user's is still a
        signed-in page. ⚠ A public ORGANIZATION's was read here too until
        29 Sep 2026, by its business id, and asserted to list no studios. */
@@ -3860,8 +3868,8 @@ test.describe.serial("DanceOS, end to end", () => {
     /* ⚠ MANAGE IS A PILL ON THEIR MEMBER DETAIL PAGE since 4 Oct 2026 — the card
        carries only Pay and Member Detail */
     await owner.goto(`/business/${businessId}/staff`);
-    await owner.getByRole("link", { name: `Member Detail — ${learnerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/staff/[0-9a-f-]+$`), { timeout: 20_000 });
+    await owner.getByRole("link", { name: `Person Detail — ${learnerName}` }).click();
+    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+$`), { timeout: 20_000 });
     const memberUrl = owner.url();
     await owner.getByRole("button", { name: `Manage ${learnerName}` }).click();
     const teamSheet = owner.getByRole("dialog", { name: learnerName });

@@ -16,6 +16,8 @@ import {
   setMemberRole,
 } from "@/repositories/invites";
 import { recordTeamPayment } from "@/repositories/payouts";
+import { setPayeeRate } from "@/repositories/payeeRates";
+import { setVenueRent } from "@/repositories/classes";
 import { reorderBusinessMembers, setBusinessMemberPowers, type MemberRole } from "@/repositories/businesses";
 import { INVITABLE_ROLES, MEMBER_LABEL_ORDER, type InvitableRole } from "@/types/staff";
 
@@ -192,6 +194,63 @@ export async function payTeamMemberAction(input: {
   } catch (error: unknown) {
     return { error: message(error, "Could not record that payment"), payoutId: null };
   }
+}
+
+/** A RATE PER PERSON (30 Nov 2026) ⚠ money-adjacent. The owner's number for what
+ *  one session by this person is worth here; it prefills every pay sheet and
+ *  turns "N to settle" into rupees. `set_payee_rate` re-checks the owner. 0 clears. */
+export async function setPayeeRateAction(input: {
+  businessId: string;
+  userId: string;
+  rateInr: number;
+}): Promise<StaffActionResult> {
+  const parsed = z
+    .object({
+      businessId: z.string().uuid(),
+      userId: z.string().uuid(),
+      rateInr: z.coerce.number().int("Whole rupees only").min(0, "A rate cannot be negative").max(100000, "At most ₹1,00,000 a session"),
+    })
+    .safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Something went wrong — please try again." };
+  }
+  const supabase = await requireUser();
+  const error = await setPayeeRate(supabase, parsed.data.businessId, parsed.data.userId, parsed.data.rateInr);
+  if (error) return { error: message(new Error(error), "Could not save the rate") };
+  revalidateDesk(parsed.data.businessId);
+  revalidatePath(`/business/${parsed.data.businessId}/people/${parsed.data.userId}`);
+  return { error: null };
+}
+
+/** RENT PER SESSION (30 Nov 2026) ⚠ money-adjacent. The venue studio sets what
+ *  one session of an artist's accepted class costs in rent; 0 or empty clears it.
+ *  `set_venue_rent` re-checks that the caller runs the venue and the class was
+ *  accepted there. A record of an agreement — nothing moves. */
+export async function setVenueRentAction(input: {
+  venueBusinessId: string;
+  classId: string;
+  rentInr: number;
+}): Promise<StaffActionResult> {
+  const parsed = z
+    .object({
+      venueBusinessId: z.string().uuid(),
+      classId: z.string().uuid(),
+      rentInr: z.coerce.number().int("Whole rupees only").min(0, "Rent cannot be negative").max(100000, "At most ₹1,00,000 a session"),
+    })
+    .safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Something went wrong — please try again." };
+  }
+  const supabase = await requireUser();
+  try {
+    await setVenueRent(supabase, parsed.data.classId, parsed.data.rentInr > 0 ? parsed.data.rentInr : null);
+  } catch (error: unknown) {
+    return { error: message(error, "Could not save the rent") };
+  }
+  revalidatePath(`/business/${parsed.data.venueBusinessId}/people`, "layout");
+  revalidatePath(`/business/${parsed.data.venueBusinessId}/renters`, "layout");
+  revalidatePath("/team", "layout");
+  return { error: null };
 }
 
 export async function revokeInviteAction(input: {

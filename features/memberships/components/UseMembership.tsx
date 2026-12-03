@@ -42,18 +42,26 @@ export function UseMembership({
       {passes.map((p) => {
         const left = Math.max(0, p.unitsTotal - p.unitsUsed);
         const leftPct = Math.min(100, (left / Math.max(1, p.unitsTotal)) * 100);
+        /* ⚠ SCOPE (30 Nov 2026): a pass for other styles or other faculty is drawn
+           and refused in the database trigger's own words, never silently hidden */
+        const usable = p.enough && p.fits;
+        const sub = !p.fits
+          ? (p.whyNot ?? "This pass does not cover this class")
+          : p.enough
+            ? `${unitWord(p.unit, left)} left · this class takes ${unitWord(p.unit, p.unitsNeeded)}`
+            : `${unitWord(p.unit, left)} left · not enough for this class`;
         return (
           <PayOption
             key={p.passId}
-            testId="pass-row"
+            testId={p.fits ? "pass-row" : "pass-row-unfit"}
             tint={MC}
             icon={GLYPH.memberships}
             title={p.membershipName}
-            sub={p.enough ? `${unitWord(p.unit, left)} left · this class takes ${unitWord(p.unit, p.unitsNeeded)}` : `${unitWord(p.unit, left)} left · not enough for this class`}
-            ariaLabel={p.enough ? `Use ${p.membershipName}` : `${p.membershipName} — not enough left for this class`}
-            disabled={!p.enough || busy}
+            sub={sub}
+            ariaLabel={usable ? `Use ${p.membershipName}` : `${p.membershipName} — ${sub}`}
+            disabled={!usable || busy}
             meter={leftPct}
-            selected={p.enough ? selectedId === p.passId : false}
+            selected={usable ? selectedId === p.passId : false}
             onPick={() => onSelect(p)}
           />
         );

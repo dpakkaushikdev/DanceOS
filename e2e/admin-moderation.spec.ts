@@ -152,7 +152,11 @@ async function adminGoto(page: Page, email: string, path: string) {
 async function openPeopleStack(page: Page) {
   await page.goto("/notifications");
   await expect(page.getByRole("heading", { level: 1, name: "Notifications" })).toBeVisible();
-  await expect(page.getByTestId("notif-tab-history")).toBeVisible();
+  // ⚠ scoped to #dos-main (3 Dec 2026): React parks a streamed boundary in a
+  // hidden <div hidden id="S:…"> on <body> for a moment before revealing it, and
+  // getByTestId counts hidden nodes (getByRole does not) — so a bare test id can
+  // briefly resolve to two elements on a fresh load.
+  await expect(page.locator("#dos-main").getByTestId("notif-tab-history")).toBeVisible();
 }
 
 /** A CLEANUP THAT READS ITS OWN STATUS (4 Oct 2026) — the right revoked
@@ -320,7 +324,8 @@ test.describe.serial("the admin panel: businesses and reports", () => {
     await owner.goto("/business");
     await expect(owner.getByTestId("studio-live")).toBeVisible();
     await owner.goto(`/business/${studioId}/subscription`);
-    await expect(owner.getByTestId("studio-subscription").filter({ hasText: studioName })).toContainText("FREE FROM DANCEOS");
+    // #dos-main: see openPeopleStack — a streamed boundary's hidden copy
+    await expect(owner.locator("#dos-main").getByTestId("studio-subscription").filter({ hasText: studioName })).toContainText("FREE FROM DANCEOS");
 
     // the studio is findable the way a dancer finds it, with nothing in between
     dancerId = await signUp(dancer, `mod-dancer-${stamp}@example.com`);

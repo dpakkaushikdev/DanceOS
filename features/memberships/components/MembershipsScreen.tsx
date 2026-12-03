@@ -18,6 +18,7 @@ import { DOS_UI, INK, LILAC, SUB } from "@/lib/design/tokens";
 import { money as rupees } from "@/features/payouts/components/earnings-kit";
 import { UNLIMITED_WORD, type MembershipWithUsage, type MyPass, type PassUse } from "@/repositories/memberships";
 import { PassValidity, ProgressBar, SpentOn, unitWord } from "./usage-kit";
+import { findClassesHref, scopeLine } from "@/features/memberships/scope";
 
 /** MEMBERSHIPS (19 Sep 2026, the user: "Users should be able to buy from Studio
  *  and Artist Profile Pages and track from memberships section in tools. Artist
@@ -38,6 +39,8 @@ import { PassValidity, ProgressBar, SpentOn, unitWord } from "./usage-kit";
 const card: CSSProperties = { background: "var(--card)", border: "1.5px solid var(--el)", borderRadius: 16, padding: "13px 14px", marginBottom: 10 };
 /** the Memberships tool's own colour — every card's face, wash and figures */
 const TINT = DOS_TOOLS.memberships.c;
+/** the "what it covers" line under a name (30 Nov 2026) */
+const scopeLineStyle: CSSProperties = { fontSize: 12, fontWeight: 800, color: TINT, marginTop: 3, minWidth: 0, overflowWrap: "anywhere" };
 
 /* ⚠ `ProgressBar`, `SpentOn` and `unitWord` MOVED to `usage-kit.tsx` (3 Oct
    2026) — a plain module, so the server-rendered usage page and the student page
@@ -228,6 +231,8 @@ export function MembershipsScreen({
                       and cramped "10 classes" into a third of the card */}
                   {/* ⚠ NO "MEMBERSHIP" OVER THE NAME, AND THE NAME BIGGER (4 Oct 2026, the user) */}
                   <ToolTitle size={21}>{p.name}</ToolTitle>
+                  {/* WHAT IT COVERS (30 Nov 2026) — snapshotted when it was bought */}
+                  <div data-testid="pass-scope" style={scopeLineStyle}>{scopeLine(p.scope)}</div>
                   {/* an UNPAID pass carries its price on the Pay button below, so the
                       line names only what it is worth */}
                   {/* ⚠ THREE FACTS, SAID ONCE (18 Oct 2026, the user: "cleaner better
@@ -260,6 +265,13 @@ export function MembershipsScreen({
                   <Link href={sellerHref} style={toolBtn(unpaid ? "secondary" : "tinted", TINT)}>
                     {p.businessType === "studio" ? "Studio page" : "Artist page"}
                   </Link>
+                  {/* FIND CLASSES FOR THIS PASS (30 Nov 2026) — Discover narrowed to its
+                      styles, or the studio's own page for an any-style pass */}
+                  {unpaid || p.expired ? null : (
+                    <Link href={findClassesHref(p.scope, p.businessId)} data-testid="pass-find-classes" style={toolBtn("secondary", TINT)}>
+                      Find classes for this pass
+                    </Link>
+                  )}
                   {/* ⚠ RETURN IT (6 Oct 2026, decision 3): only while the database
                       will take it back — active, not one unit spent, under a week
                       old — and always behind a question, because it is money */}
@@ -319,6 +331,8 @@ export function MembershipsScreen({
                     user: "remove membership above membership name. make membership
                     name bigger") — the eyebrow above says it once */}
                 <ToolTitle size={21}>{m.name}</ToolTitle>
+                {/* WHAT IT COVERS (30 Nov 2026) */}
+                <div data-testid="membership-scope" style={scopeLineStyle}>{scopeLine(m.scope)}</div>
                 {/* ⚠ PRICE · HOURS · VALIDITY IN BOXES, AND NO "TAKEN" (4 Oct 2026, the
                     user: "price hours and validity also in boxes on card, remove taken
                     from card"). What came in is the membership's own Earnings column. */}

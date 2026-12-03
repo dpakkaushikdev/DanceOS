@@ -109,9 +109,9 @@ export function PayFlow({
      reduce one step"). The way to pay is a choice ON this sheet — a pass or the
      card — its details are drawn under the options, and the one button spends
      or pays. The separate confirm sheet and the membership question are gone. */
-  const firstPass = passes.find((p) => p.enough && onSpendPass);
+  const firstPass = passes.find((p) => p.enough && p.fits && onSpendPass);
   const [choice, setChoice] = useState<string>(firstPass ? firstPass.passId : "card");
-  const chosenPass = choice === "card" ? null : passes.find((p) => p.passId === choice && p.enough) ?? null;
+  const chosenPass = choice === "card" ? null : passes.find((p) => p.passId === choice && p.enough && p.fits) ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const spendPass = async (p: PassForSession) => {

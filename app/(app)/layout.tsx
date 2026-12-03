@@ -11,6 +11,7 @@ import { findMyArtistPlan } from "@/repositories/plans";
 import { findProfileById } from "@/repositories/profiles";
 import { findMyMemberships, runsTheBusiness } from "@/repositories/businesses";
 import { findMyLayout } from "@/repositories/layout";
+import { findMyGuide } from "@/repositories/guide";
 import { viewsOf } from "@/features/shell/viewMode";
 import { crewTilesFor, studioTilesFor, tilesFor } from "@/features/home/tiles";
 import { arrangeTiles, toolsLayoutKey } from "@/features/home/toolOrder";
@@ -45,7 +46,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [profile, unread, memberships, ledCrews, plan, isAdmin, layout, unreadNotes] = await Promise.all([
+  const [profile, unread, memberships, ledCrews, plan, isAdmin, layout, unreadNotes, guide] = await Promise.all([
     user ? findProfileById(supabase, user.id) : Promise.resolve(null),
     user ? findMyUnreadCount(supabase).catch(() => 0) : Promise.resolve(0),
     user ? findMyMemberships(supabase).catch(() => []) : Promise.resolve([]),
@@ -59,6 +60,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     user ? findMyLayout(supabase, user.id).catch(() => ({}) as Record<string, string[]>) : Promise.resolve({} as Record<string, string[]>),
     /* what is unread and where it points — the drawer's per-tool counts (18 Oct 2026) */
     user ? findMyUnreadNotes(supabase, user.id).catch(() => [] as UnreadNote[]) : Promise.resolve([] as UnreadNote[]),
+    /* the guide's flags — first-visit cards seen, cards switched off (30 Nov 2026) */
+    user ? findMyGuide(supabase, user.id).catch(() => ({}) as Record<string, string>) : Promise.resolve({} as Record<string, string>),
   ]);
   /* a platform admin with no profile is ADMIN ONLY (9 Sep 2026): the chrome draws
      no tab bar and no bell for it — every tab needs a profile, and the queue is
@@ -141,7 +144,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     : null;
 
   return (
-    <AppChrome unread={adminOnly ? 0 : unread} adminOnly={adminOnly} signedOut={!user} switcher={badgeSwitcher(switcher, deskNotes)} settings={settings} views={viewsOf(layout)} initialProfile={(await cookies()).get("dos_profile")?.value ?? null}>
+    <AppChrome unread={adminOnly ? 0 : unread} adminOnly={adminOnly} signedOut={!user} switcher={badgeSwitcher(switcher, deskNotes)} settings={settings} views={viewsOf(layout)} guide={guide} initialProfile={(await cookies()).get("dos_profile")?.value ?? null}>
       {children}
     </AppChrome>
   );

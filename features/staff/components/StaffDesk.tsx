@@ -33,6 +33,7 @@ import { ColumnCount, columnTab, columnTrack } from "@/components/ui/ColumnTabs"
 import type { TeamMember } from "@/repositories/businesses";
 import type { BusinessPayLedger, PayoutRecord, RentVenue } from "@/types/payout";
 import { RentersOnDesk, type RenterSummary } from "@/features/staff/components/RentReceivedSummary";
+import { GuestsOnDesk, type GuestSummary } from "@/features/staff/components/GuestsOnDesk";
 import type { BusinessType } from "@/types/business";
 import {
   MEMBER_LABEL,
@@ -152,7 +153,10 @@ export function StaffDesk({
   rentVenues = [],
   renters = [],
   renterOwners = [],
+  guests = [],
 }: {
+  /** people with work here who are not on the team (30 Nov 2026) */
+  guests?: GuestSummary[];
   /** the studios this artist page holds classes in — rent paid from Other Teams */
   rentVenues?: RentVenue[];
   /** the artists renting our rooms who are NOT on this team (19 Oct 2026) — a
@@ -476,8 +480,8 @@ export function StaffDesk({
                    name the old button's, so the button went */
                 <ToolCard
                   key={m.userId}
-                  href={manageable ? `/business/${businessId}/staff/${m.userId}` : undefined}
-                  hrefLabel={manageable ? `Member Detail — ${m.name}` : undefined}
+                  href={manageable ? `/business/${businessId}/people/${m.userId}` : undefined}
+                  hrefLabel={manageable ? `Person Detail — ${m.name}` : undefined}
                 >
                   <ToolHead
                     tint={TEAM_TINT}
@@ -555,7 +559,7 @@ export function StaffDesk({
                   {isOwner && manageable ? (
                     <ToolActions>
                       <Link
-                        href={`/business/${businessId}/staff/${m.userId}?show=settle&pay=1`}
+                        href={`/business/${businessId}/people/${m.userId}?show=settle&pay=1`}
                         aria-label={`Pay ${m.name}`}
                         data-testid="team-card-pay"
                         style={{ ...toolBtn("primary", TEAM_TINT), textDecoration: "none", pointerEvents: "auto" }}
@@ -609,6 +613,8 @@ export function StaffDesk({
           </div>
         );
       })}
+
+      <GuestsOnDesk businessId={businessId} guests={guests} />
 
       <RentersOnDesk renters={renters} />
 

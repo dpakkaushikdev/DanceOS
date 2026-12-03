@@ -61,7 +61,7 @@ export async function findRentVenues(supabase: SupabaseClient, payerBusinessId: 
   const [classesRes, paysRes] = await Promise.all([
     supabase
       .from("classes")
-      .select("id, style, level, venue_business_id, venue:businesses!classes_venue_business_id_fkey (name), class_sessions (id, starts_at, deleted_at)")
+      .select("id, style, level, venue_rent_inr, venue_business_id, venue:businesses!classes_venue_business_id_fkey (name), class_sessions (id, starts_at, ends_at, deleted_at)")
       .eq("business_id", payerBusinessId)
       .eq("venue_status", "accepted")
       .not("venue_business_id", "is", null)
@@ -91,12 +91,24 @@ export async function findRentVenues(supabase: SupabaseClient, payerBusinessId: 
     return v;
   };
 
-  type ClassRow = { id: string; style: string; level: string; venue_business_id: string; venue: unknown; class_sessions: Array<{ id: string; starts_at: string; deleted_at: string | null }> | null };
+  /* the clock, read once per call (a repository, not a render) */
+  const nowIso = new Date().toISOString();
+  type ClassRow = { id: string; style: string; level: string; venue_rent_inr: number | null; venue_business_id: string; venue: unknown; class_sessions: Array<{ id: string; starts_at: string; ends_at: string; deleted_at: string | null }> | null };
   for (const c of (classesRes.data ?? []) as unknown as ClassRow[]) {
     const v = venueOf(c.venue_business_id, single(c.venue as { name: string } | null)?.name);
     for (const s of c.class_sessions ?? []) {
       if (s.deleted_at !== null || paid.has(s.id)) continue;
-      const item: PayableSession = { sessionId: s.id, classId: c.id, classTitle: dosClassLabel(c.style, c.level), classStyle: c.style, startsAt: s.starts_at };
+      /* RENT PER SESSION (30 Nov 2026): the venue's agreed amount rides each line,
+         so the Pay sheet prefills it and "due" counts only sessions that ended */
+      const item: PayableSession = {
+        sessionId: s.id,
+        classId: c.id,
+        classTitle: dosClassLabel(c.style, c.level),
+        classStyle: c.style,
+        startsAt: s.starts_at,
+        rentInr: c.venue_rent_inr,
+        ended: s.ends_at <= nowIso,
+      };
       v.unpaid.push(item);
     }
   }
@@ -149,23 +161,33 @@ export async function findClassesHeldByRenter(
   venueBusinessId: string,
   payerBusinessId: string,
   nowIso: string
-): Promise<Array<{ classId: string; title: string; held: number; upcoming: number; nextAt: string | null; lastAt: string | null }>> {
+): Promise<Array<{ classId: string; title: string; held: number; upcoming: number; nextAt: string | null; lastAt: string | null; rentInr: number | null; heldSessionIds: string[] }>> {
   const { data, error } = await supabase
     .from("classes")
-    .select("id, style, level, class_sessions (id, starts_at, ends_at, deleted_at)")
+    .select("id, style, level, venue_rent_inr, class_sessions (id, starts_at, ends_at, deleted_at)")
     .eq("venue_business_id", venueBusinessId)
     .eq("business_id", payerBusinessId)
     .eq("venue_status", "accepted")
     .is("deleted_at", null)
     .limit(MAX);
   if (error) throw new Error(`rent.heldByRenter failed: ${error.message}`);
-  type Row = { id: string; style: string; level: string; class_sessions: Array<{ id: string; starts_at: string; ends_at: string; deleted_at: string | null }> | null };
+  type Row = { id: string; style: string; level: string; venue_rent_inr: number | null; class_sessions: Array<{ id: string; starts_at: string; ends_at: string; deleted_at: string | null }> | null };
   return ((data ?? []) as unknown as Row[])
     .map((c) => {
       const live = (c.class_sessions ?? []).filter((s) => s.deleted_at === null);
-      const past = live.filter((s) => s.ends_at <= nowIso).map((s) => s.starts_at).sort();
+      const pastRows = live.filter((s) => s.ends_at <= nowIso);
+      const past = pastRows.map((s) => s.starts_at).sort();
       const ahead = live.filter((s) => s.ends_at > nowIso).map((s) => s.starts_at).sort();
-      return { classId: c.id, title: dosClassLabel(c.style, c.level), held: past.length, upcoming: ahead.length, nextAt: ahead[0] ?? null, lastAt: past[past.length - 1] ?? null };
+      return {
+        classId: c.id,
+        title: dosClassLabel(c.style, c.level),
+        held: past.length,
+        upcoming: ahead.length,
+        nextAt: ahead[0] ?? null,
+        lastAt: past[past.length - 1] ?? null,
+        rentInr: c.venue_rent_inr,
+        heldSessionIds: pastRows.map((s) => s.id),
+      };
     })
     .sort((a, b) => (b.nextAt ?? b.lastAt ?? "").localeCompare(a.nextAt ?? a.lastAt ?? ""));
 }

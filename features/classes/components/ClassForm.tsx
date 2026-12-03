@@ -755,11 +755,16 @@ export function ClassForm({
             {!atPlace && (
               <>
                 <div style={labelStyle}>8 · MEMBERSHIPS</div>
+                {/* ⚠ Off · Matching passes (30 Nov 2026) — a pass pays for a seat
+                    only when its styles and teachers fit this class */}
                 <SwitchRow
-                  word={atStudio && venue ? `${venue.name}'s memberships` : "Studio memberships"}
+                  word={atStudio && venue ? `Matching passes — ${venue.name}'s memberships` : "Matching passes"}
                   on={allowsStudioMem}
                   onFlip={() => setAllowsStudioMem(!allowsStudioMem)}
                 />
+                <div data-testid="class-memberships-help" style={{ fontSize: 11.5, color: SUB, margin: "-2px 0 8px", minWidth: 0, overflowWrap: "anywhere" }}>
+                  Memberships: {allowsStudioMem ? "Matching passes — a pass whose styles and teachers fit this class pays for a seat" : "Off — no pass pays for a seat"}
+                </div>
               </>
             )}
 

@@ -4,7 +4,7 @@ import { cache } from "react";
 import { ClassDetail } from "@/features/classes/components/ClassDetail";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findArtistPageOwner } from "@/repositories/businesses";
-import { findMyPassUseForBooking, findPassesForSession } from "@/repositories/memberships";
+import { findMyPassUseForBooking, findPassesForSession, fitPassesToClass } from "@/repositories/memberships";
 import { canBookClass, noBookingWords } from "@/types/profile";
 import { resolveActingAs } from "@/repositories/actingAs";
 import { canSetClassRoutines, findClassRoutines, findMyRoutines } from "@/repositories/routines";
@@ -15,6 +15,7 @@ import { draftStateOf } from "@/features/classes/classesScreen";
 import { findProfileById } from "@/repositories/profiles";
 import { countEnrolledBySession, findMyEnrolledSessionIds } from "@/repositories/classBookings";
 import { findClassMoney, findPaidReceiptByClassBooking, findPaidUserIdsBySession } from "@/repositories/payments";
+import { findMyClassPay } from "@/repositories/payeeRates";
 import { findRefundsByClass } from "@/repositories/refunds";
 import { findRoomById } from "@/repositories/rooms";
 import { reconcileRailRefunds } from "@/services/refundRail";
@@ -259,7 +260,7 @@ export default async function ClassSharePage({
      the refund queue's reconcile-then-read is one chain inside it, so it no
      longer holds a round of its own. */
   const phase = phaseOf(danceClass.session?.startsAt, danceClass.session?.endsAt);
-  const [receipt, register, paidUserIds, room, ownerId, routines, myRoutines, canSetRoutines, passesAll, actingAs, assistantPool, place, refunds, classMoney, refundWindowHours, publishState, viewerName, passUse] = await Promise.all([
+  const [receipt, register, paidUserIds, room, ownerId, routines, myRoutines, canSetRoutines, passesAll, actingAs, assistantPool, place, refunds, classMoney, refundWindowHours, publishState, viewerName, passUse, myPay] = await Promise.all([
     myBooking && danceClass.priceInr > 0 ? findPaidReceiptByClassBooking(supabase, myBooking.id) : Promise.resolve(null),
     /* a venue runner's read is the database's call — a refusal is no tab, never an error page */
     mayRunRegister ? (doorOnly ? findClassRegister(supabase, danceClass.id).catch(() => null) : findClassRegister(supabase, danceClass.id)) : Promise.resolve(null),
@@ -274,7 +275,17 @@ export default async function ClassSharePage({
     canSetRoutinesP,
     /* THE PASSES THIS VIEWER CAN SPEND HERE (19 Sep 2026) — the database reads
        the class's two switches, so the bar never offers a pass the RPC refuses */
-    passesP,
+    /* ⚠ AND WHICH OF THEM FIT THIS CLASS (30 Nov 2026) — a pass may cover chosen
+       styles and chosen faculty; one that does not is drawn with its reason */
+    passesP.then((ps) =>
+      user
+        ? fitPassesToClass(supabase, ps, {
+            style: danceClass.style,
+            artistId: classPeople.find((cl) => cl.kind === "artist" && cl.status === "confirmed")?.userId ?? null,
+            userId: user.id,
+          }).catch(() => ps)
+        : ps,
+    ),
     /* WHICH PROFILE IS READING: a business books nothing (19 Sep, re-cut 27 Sep) */
     actingAsP,
     /* WHO MAY BE ASKED TO ASSIST (4 Oct 2026) — read only for the two who may ask */
@@ -299,6 +310,11 @@ export default async function ClassSharePage({
     myBooking && user ? findProfileById(supabase, user.id).then((p) => p?.fullName ?? null).catch(() => null) : Promise.resolve(null),
     /* which pass paid for the viewer's seat, for the invoice (18 Oct 2026) */
     myBooking && user && danceClass.priceInr > 0 ? findMyPassUseForBooking(supabase, myBooking.id, user.id).catch(() => null) : Promise.resolve(null),
+    /* YOUR PAY (30 Nov 2026): the confirmed teacher's or assistant's own pay on
+       this class — never the owner's, whose seat is the business's */
+    user && myClassPerson?.status === "confirmed" && role !== "owner"
+      ? findMyClassPay(supabase, danceClass.id, danceClass.businessId, user.id).catch(() => null)
+      : Promise.resolve(null),
   ]);
   /* a viewer who already holds a seat is offered no pass */
   const passes = myBooking ? [] : passesAll;
@@ -326,6 +342,7 @@ export default async function ClassSharePage({
       refunds={refunds}
       canSettleRefunds={canSettleRefunds}
       classMoney={classMoney}
+      myPay={myPay}
       paidUserIds={[...paidUserIds]}
       isOwner={role === "owner"}
       runsBusiness={runs}

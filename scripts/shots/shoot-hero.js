@@ -856,6 +856,11 @@ const enterEdit = async (page) => {
         const btn = [...document.querySelectorAll("a,button")].find((el) => (el.getAttribute("aria-label") || "") === "Message");
         const grid = btn ? btn.parentElement : null;
         if (!grid) return null;
+        /* bring the row into the middle of the viewport first — the guide's
+           first-visit card (3 Dec 2026) sits in the page's flow and pushes the
+           row down, and a row under the FIXED bottom bar would read as "painted
+           over" when what is measured here is the hero's paint order */
+        grid.scrollIntoView({ block: "center" });
         const cells = [...grid.children];
         /* the label is the span that is not the glyph's wrapper */
         const words = cells

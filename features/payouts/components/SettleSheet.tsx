@@ -42,6 +42,9 @@ export interface SettleItem {
   kind: "session" | "enquiry";
   title: string;
   sub: string;
+  /** THE AGREED RATE, PREFILLED (30 Nov 2026, the user: "a rate per person") —
+   *  the person's rate here, or a class's rent; still editable when paying */
+  prefillInr?: number;
 }
 
 export interface SettleMeta {
@@ -138,9 +141,12 @@ export function SettleSheet({
      verification are read off `upi` where they are shown (6 Nov 2026) */
   const upiId = upi?.upiId ?? null;
   const [mode, setMode] = useState<"lines" | "amount">(items.length > 0 || !onAmountOnly ? "lines" : "amount");
-  /* every line arrives ticked with no amount: the amount is the payer's to type */
+  /* every line arrives ticked; a line with an agreed rate arrives priced with it,
+     the rest empty — the amount is still the payer's to change */
   const [ticked, setTicked] = useState<Set<string>>(() => new Set(items.map((i) => i.id)));
-  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const [amounts, setAmounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(items.filter((i) => (i.prefillInr ?? 0) > 0).map((i) => [i.id, String(i.prefillInr)]))
+  );
   const [bulk, setBulk] = useState("");
   const [lump, setLump] = useState("");
   const [method, setMethod] = useState<PayoutMethod>("upi");

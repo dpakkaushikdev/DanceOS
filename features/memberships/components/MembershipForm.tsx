@@ -17,6 +17,8 @@ import { saveMembershipAction } from "@/features/memberships/server-actions/memb
 import { UNLIMITED_WORD, VALIDITY_CHOICES, type ValidityDays } from "@/repositories/memberships";
 import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
 import { INK, SUB } from "@/lib/design/tokens";
+import { MembershipScopeFields, type ScopeTeamMember } from "@/features/memberships/components/MembershipScopeFields";
+import { scopeLine } from "@/features/memberships/scope";
 
 /** NEW MEMBERSHIP — a page now, wearing the ADD CLASS anatomy (21 Sep 2026, the
  *  user: *"same should be for new routine and new membership"*).
@@ -39,9 +41,12 @@ export function MembershipForm({
   sellerName,
   backTo = "/memberships",
   sheet = false,
+  team = [],
 }: {
   sellerId: string;
   sellerName: string;
+  /** the studio's team, offered as FACULTY (30 Nov 2026) */
+  team?: ScopeTeamMember[];
   /** open over the desk that offered it rather than as a page (22 Sep 2026) */
   sheet?: boolean;
   /** ⚠ the desk that sent you (21 Sep 2026): a studio's own, or a person's.
@@ -60,6 +65,9 @@ export function MembershipForm({
      a pass snapshots its unit (`membership_passes.unit`) and nothing rewrites it. */
   const [f, setF] = useState({ name: "", unit: "hours" as const, units: "10", price: "", total: "20", validity: 30 as ValidityDays | null });
 
+  /* WHAT IT COVERS (30 Nov 2026) — optional, after the user's four; empty = any */
+  const [styles, setStyles] = useState<string[]>([]);
+  const [facultyIds, setFacultyIds] = useState<string[]>([]);
   const fire = (m: string) => toast(m);
 
   const units = Number(f.units);
@@ -89,10 +97,14 @@ export function MembershipForm({
         totalCount: total,
         status: "live",
         validityDays: f.validity,
+        styles,
+        facultyIds,
       });
       setConfirm(false);
-      if (out.error) return toast.error(out.error);
-      fire("Membership on sale");
+      /* a membership saved WITHOUT its scope is still on sale — say so and leave */
+      if (out.error && !out.membershipId) return toast.error(out.error);
+      if (out.error) toast.error(out.error);
+      else fire("Membership on sale");
       /* a sheet spends the `?new=1` entry that opened it and refreshes the desk
        underneath; a page goes to the desk that sent it (22 Sep 2026) */
     setTimeout(() => {
@@ -148,6 +160,8 @@ export function MembershipForm({
               below how many may be sold"); the bar's button names what is missing. */}
           <div style={FORM_LABEL}>QUANTITY</div>
           <input aria-label="Quantity" inputMode="numeric" value={f.total} onChange={(e) => setF((x) => ({ ...x, total: e.target.value }))} placeholder="e.g. 20" style={FORM_INPUT} />
+
+          <MembershipScopeFields styles={styles} facultyIds={facultyIds} team={team} onStyles={setStyles} onFaculty={setFacultyIds} />
       </>
 
       <FormBar>
@@ -171,6 +185,9 @@ export function MembershipForm({
           >
             <b style={{ fontSize: 15 }}>{f.name.trim()}</b>
             <div style={{ fontSize: 12, marginTop: 4, fontWeight: 800, color: price === 0 ? "#22C55E" : INK }}>{price === 0 ? "FREE" : rupees(price)}</div>
+            <div style={{ fontSize: 12, color: SUB, marginTop: 4, overflowWrap: "anywhere" }}>
+              {scopeLine({ styles, facultyIds, faculty: facultyIds.map((id) => ({ id, name: team.find((m) => m.userId === id)?.name ?? null })) })}
+            </div>
             <div style={{ fontSize: 12, color: SUB, marginTop: 4 }}>Sold by {sellerName}</div>
           </FormSummary>
         </FormConfirm>

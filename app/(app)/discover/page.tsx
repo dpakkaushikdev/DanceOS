@@ -650,7 +650,7 @@ export default async function DiscoverPage({
           the dance styles you want to learn") — a signed-in person's alone, since
           the list it edits is private to them */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <h1 data-testid="discover-title" style={{ ...TAB_TITLE, color: INK }}>
+        <h1 data-testid="discover-title" data-tour="discover-title" style={{ ...TAB_TITLE, color: INK }}>
           <BeatText text="Discover" />
         </h1>
         {user ? <RecommendationSettings initial={learnStyles} /> : null}
@@ -710,7 +710,7 @@ export default async function DiscoverPage({
           /* ⚠ ONE HEADING PER SHELF, IN CAPS WITH ITS TOTAL (18 Oct 2026) —
              `ShelfHead`, the one "Followed by you" wears too — and the filters
              under it, so what narrows the list sits on the list it narrows */
-          <div style={{ padding: "0 0 2px" }}>
+          <div data-tour="discover-shelf" style={{ padding: "0 0 2px" }}>
             <ShelfHead
               title={shelfHead}
               count={shelfCount}

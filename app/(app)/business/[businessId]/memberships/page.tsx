@@ -3,7 +3,7 @@ import { MembershipForm } from "@/features/memberships/components/MembershipForm
 import { MembershipsScreen } from "@/features/memberships/components/MembershipsScreen";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findBusinessMemberships } from "@/repositories/memberships";
-import { findMyMemberships as findMyTeams } from "@/repositories/businesses";
+import { findBusinessTeam, findMyMemberships as findMyTeams } from "@/repositories/businesses";
 
 /** /business/{businessId}/memberships — THE STUDIO'S OWN MEMBERSHIPS DESK.
  *
@@ -63,7 +63,12 @@ export default async function StudioMembershipsPage({ params, searchParams }: { 
      file a membership nothing could ever buy. There is no such row to refuse
      now, and `save_membership`'s own check (read off the live catalog on 28 Sep)
      admits a studio or an artist page and nothing else. */
-  const selling = await findBusinessMemberships(supabase, businessId).catch(() => []);
+  /* the team is read only when the form is opening — it is the form's FACULTY
+     choices (30 Nov 2026), and the desk itself draws nobody */
+  const [selling, team] = await Promise.all([
+    findBusinessMemberships(supabase, businessId).catch(() => []),
+    opening ? findBusinessTeam(supabase, businessId).catch(() => []) : Promise.resolve([]),
+  ]);
   /* the form opens over THIS studio's desk (22 Sep 2026), so the seller is the
      route's own business — the `?business=` pointer the old `/memberships/new`
      page needed is one the URL here already carries, and one this page has
@@ -72,7 +77,7 @@ export default async function StudioMembershipsPage({ params, searchParams }: { 
   return (
     <>
       <MembershipsScreen passes={[]} selling={selling} canSell business={{ id: businessId, name: seat.business.name }} seller={{ name: seat.business.name, photoPath: seat.business.photoPath ?? null, kind: "studio", href: `/studio/${businessId}` }} />
-      {opening ? <MembershipForm sellerId={businessId} sellerName={seat.business.name} backTo={`/business/${businessId}/memberships`} sheet /> : null}
+      {opening ? <MembershipForm sellerId={businessId} sellerName={seat.business.name} backTo={`/business/${businessId}/memberships`} sheet team={team.map((m) => ({ userId: m.userId, name: m.name, avatarPath: m.avatarPath }))} /> : null}
     </>
   );
 }

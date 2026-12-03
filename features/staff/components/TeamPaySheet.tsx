@@ -28,7 +28,10 @@ export function TeamPaySheet({
   tint,
   onClose,
   onDone,
+  rateInr = 0,
 }: {
+  /** their rate per session (30 Nov 2026) — prefills each session's amount */
+  rateInr?: number;
   businessId: string;
   person: { userId: string; name: string; avatarPath: string | null };
   /** what is not settled for this person — null reads as nothing */
@@ -63,7 +66,7 @@ export function TeamPaySheet({
       itemsHead="NOT SETTLED YET"
       emptyWords="Nothing they taught or worked on is waiting to be settled."
       items={[
-        ...(ledger?.unpaid ?? []).map((s) => ({ id: s.sessionId, kind: "session" as const, title: s.classTitle, sub: sessionDayLabel(s.startsAt) })),
+        ...(ledger?.unpaid ?? []).map((s) => ({ id: s.sessionId, kind: "session" as const, title: s.classTitle, sub: sessionDayLabel(s.startsAt), prefillInr: rateInr > 0 ? rateInr : undefined })),
         ...(ledger?.unpaidEnquiries ?? []).map((e) => ({ id: e.enquiryId, kind: "enquiry" as const, title: e.label, sub: e.role ? `As ${e.role}` : "On the team" })),
       ]}
       upi={upi}

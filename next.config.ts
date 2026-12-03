@@ -88,6 +88,10 @@ const nextConfig: NextConfig = {
       /* an ORGANIZATION's Team desk lived here; a studio's is `/staff`, which is
          where somebody typing this address almost certainly meant to go */
       { source: "/business/:businessId/team", destination: "/business/:businessId/staff", permanent: false },
+      /* MEMBER DETAIL IS PERSON DETAIL (30 Nov 2026): one page for anybody with
+         work here — the team, a guest artist, an outside assistant. The query
+         (`?show=settle&pay=1`) rides along: Next carries it on a redirect. */
+      { source: "/business/:businessId/staff/:userId", destination: "/business/:businessId/people/:userId", permanent: false },
       /* the crew's battle record */
       { source: "/crews/:crewId/manage/events", destination: "/crews/:crewId/manage", permanent: false },
 

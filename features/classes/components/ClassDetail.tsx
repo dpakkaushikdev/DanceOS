@@ -19,6 +19,8 @@ import { respondToClassAskAction } from "@/features/classPeople/server-actions/c
 import { setClassPosterAction } from "@/features/classes/server-actions/classes";
 import { PhotoPicker } from "@/features/media/components/PhotoPicker";
 import { ClassEarnings } from "@/features/payments/components/ClassEarnings";
+import { YourClassPay } from "@/features/payments/components/YourClassPay";
+import type { MyClassPay } from "@/repositories/payeeRates";
 import { InvoiceSheet, bookingCodeOf } from "@/features/payments/components/InvoiceSheet";
 import { PayFlow } from "@/features/payments/components/PayFlow";
 import { RefundQueue } from "@/features/payments/components/RefundQueue";
@@ -225,6 +227,9 @@ export interface ClassDetailProps {
   /** What this class took and what is going back out — fetched for the owner
    *  alone, who is the only person the prototype shows it to (SEGS 11757). */
   classMoney?: ClassMoney | null;
+  /** the viewer's OWN pay on this class, when they are its confirmed teacher or
+   *  assistant (30 Nov 2026) — null for everybody else */
+  myPay?: MyClassPay | null;
   /** What the room has in it — read off the room the class runs in. */
   roomAmenities: string[];
   /** how many the room holds — printed in AT THE STUDIO (12 Oct 2026) */
@@ -321,6 +326,7 @@ export function ClassDetail({
   refunds = [],
   canSettleRefunds = false,
   classMoney = null,
+  myPay = null,
   paidUserIds = [],
   isOwner = false,
   canAddAssistant = false,
@@ -1279,6 +1285,11 @@ export function ClassDetail({
 
         {showDetails && (
           <>
+        {/* YOUR PAY (30 Nov 2026) — the confirmed teacher's or assistant's own pay
+            on this class, read only for them, never the studio's takings */}
+        {myPay && myClassPerson?.status === "confirmed" ? (
+          <YourClassPay pay={myPay} kind={myClassPerson.kind === "artist" ? "artist" : "assistant"} />
+        ) : null}
         {/* ── HOW IT WENT, NOT WHAT IT TOOK (12166-12188): two bars, for whoever holds
             the register — the eye gets the answer before it reads the numbers ── */}
         {done && register && showDetails && (() => {

@@ -16,6 +16,7 @@ import { ShelfHead } from "@/features/discovery/components/discover-kit";
 import { toast } from "@/components/ui/Toast";
 import { PAYMENT_ERROR } from "@/lib/errors";
 import { useCloseOnBack } from "@/lib/hooks/useCloseOnBack";
+import { scopeLine } from "@/features/memberships/scope";
 
 /** MEMBERSHIPS ON A PUBLIC PAGE (19 Sep 2026, the user: "Users should be able
  *  to buy from Studio and Artist Profile Pages").
@@ -126,6 +127,8 @@ export function MembershipsOnSale({
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "block", fontSize: 13.5, fontWeight: 900, letterSpacing: -0.2, lineHeight: 1.2, overflowWrap: "anywhere" }}>{m.name}</span>
               <span style={{ display: "block", fontSize: 10.5, color: SUB, fontWeight: 700, marginTop: 2 }}>{businessName}</span>
+              {/* WHAT IT COVERS (30 Nov 2026) — the styles and teachers it pays for */}
+              <span data-testid="membership-scope" style={{ display: "block", fontSize: 10.5, color: accent, fontWeight: 800, marginTop: 2, minWidth: 0, overflowWrap: "anywhere" }}>{scopeLine(m.scope)}</span>
             </span>
             <span style={{ flexShrink: 0, textAlign: "right" }}>
               <span data-testid="membership-price" style={{ display: "block", fontFamily: DOS_DISPLAY, fontSize: 16.5, fontWeight: 900, letterSpacing: -0.5, lineHeight: 1.05, color: accent }}>

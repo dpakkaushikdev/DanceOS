@@ -135,7 +135,7 @@ export async function findOpenDisputesForBusiness(supabase: SupabaseClient, busi
       if (d.payoutId && payouts.has(d.payoutId)) {
         const p = payouts.get(d.payoutId)!;
         const who = one(p.profiles as { full_name: string | null } | null)?.full_name ?? "a team member";
-        rows.push({ ...base, about: `Team pay to ${who}`, href: `/business/${businessId}/staff/${p.user_id}?show=money` });
+        rows.push({ ...base, about: `Team pay to ${who}`, href: `/business/${businessId}/people/${p.user_id}?show=money` });
       } else if (d.rentPaymentId && out.has(d.rentPaymentId)) {
         const r = out.get(d.rentPaymentId)!;
         const venue = one(r.venue as { name: string } | null)?.name ?? "a studio";

@@ -51,13 +51,13 @@ export function DeskAddButton({ label, href, onClick, inTop = false }: { label: 
        `scroll={false}` for the same reason: the desk must not jump when the
        sheet opens over it. */
     return (
-      <Link href={href} scroll={false} aria-label={label} style={style}>
+      <Link href={href} scroll={false} aria-label={label} data-tour="desk-add" style={style}>
         {inner}
       </Link>
     );
   }
   return (
-    <button type="button" aria-label={label} onClick={onClick} style={style}>
+    <button type="button" aria-label={label} data-tour="desk-add" onClick={onClick} style={style}>
       {inner}
     </button>
   );

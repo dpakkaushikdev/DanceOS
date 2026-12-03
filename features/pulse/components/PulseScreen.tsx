@@ -41,7 +41,7 @@ export function PulseScreen({
   nowIso,
   shortcuts,
 }: {
-  shortcuts: { kind: PulseKind; stored: string[] | null };
+  shortcuts: { kind: PulseKind; stored: string[] | null; pageId: string | null };
   stats: DanceStats;
   me: { id: string; name: string; photoPath: string | null; city: string | null; kind: string; isArtist: boolean };
   deck: DeckItem[];
@@ -69,7 +69,7 @@ export function PulseScreen({
 
       {/* QUICK ADD (29 Nov 2026) — the add buttons as shortcuts, arranged by the person */}
       <InvertedPanel ground="page" style={SECTION}>
-        <PulseShortcuts kind={shortcuts.kind} stored={shortcuts.stored} />
+        <PulseShortcuts kind={shortcuts.kind} stored={shortcuts.stored} pageId={shortcuts.pageId} />
       </InvertedPanel>
 
       <InvertedPanel ground="page" style={SECTION}>

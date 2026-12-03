@@ -30,12 +30,12 @@ const pill = (active: boolean): React.CSSProperties => ({
   WebkitTapHighlightColor: "transparent",
 });
 
-export function PulseShortcuts({ kind, stored }: { kind: PulseKind; stored: string[] | null }) {
-  const [keys, setKeys] = useState<string[]>(() => pulseShown(kind, stored).map((s) => s.k));
+export function PulseShortcuts({ kind, stored, pageId = null }: { kind: PulseKind; stored: string[] | null; pageId?: string | null }) {
+  const [keys, setKeys] = useState<string[]>(() => pulseShown(kind, stored, pageId).map((s) => s.k));
   const [editing, setEditing] = useState(false);
   const [pending, start] = useTransition();
 
-  const all = pulseCatalogue(kind);
+  const all = pulseCatalogue(kind, pageId);
   const byKey = new Map(all.map((s) => [s.k, s]));
   const shown = keys.map((k) => byKey.get(k)).filter((s): s is PulseShortcut => Boolean(s));
   const hidden = all.filter((s) => !keys.includes(s.k));

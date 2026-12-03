@@ -68,7 +68,7 @@ export default async function PulsePage({ searchParams }: { searchParams: Promis
       stats={person.stats}
       board={board}
       nowIso={nowIso}
-      shortcuts={{ kind: shortcutKind, stored: layout[pulseLayoutKey(shortcutKind)] ?? null }}
+      shortcuts={{ kind: shortcutKind, stored: layout[pulseLayoutKey(shortcutKind)] ?? null, pageId: person.isArtist ? (person.artistPageId ?? null) : null }}
     />
   );
 }

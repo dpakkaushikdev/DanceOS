@@ -24,7 +24,9 @@ export default async function BusinessStaffPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const { businessId } = await params;
-  const asked = (await searchParams).show;
+  const sp = await searchParams;
+  const asked = sp.show;
+  const wantsNew = sp.new === "1";
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -118,6 +120,7 @@ export default async function BusinessStaffPage({
 
   return (
     <StaffDesk
+      openAdd={wantsNew}
       businessId={businessId}
       businessName={business.name}
       businessType={business.type}

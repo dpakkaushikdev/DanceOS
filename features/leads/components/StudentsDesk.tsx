@@ -89,14 +89,17 @@ export function StudentsDesk({
   students,
   /** where an invited person lands — the studio's own public page */
   inviteUrl,
+  openInvite = false,
 }: {
   businessId: string;
   businessName: string;
   students: Student[];
   inviteUrl: string;
+  /** `?new=1` — Pulse's quick-add opens the invite sheet (4 Dec 2026) */
+  openInvite?: boolean;
 }) {
   const [q, setQ] = useState("");
-  const [invite, setInvite] = useState(false);
+  const [invite, setInvite] = useState(openInvite);
   const [busyLead, setBusyLead] = useState<string | null>(null);
   const fire = (m: string) => toast(m);
 

@@ -14,10 +14,14 @@ import { findMyMemberships, runsTheBusiness } from "@/repositories/businesses";
  *  user: "Students section dont need to track a lead". */
 export default async function BusinessStudentsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ businessId: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const { businessId } = await params;
+  /* `?new=1` — Pulse's quick-add opens the invite sheet straight away (4 Dec 2026) */
+  const openInvite = (await searchParams).new === "1";
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -59,5 +63,5 @@ export default async function BusinessStudentsPage({
   const base = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
   const inviteUrl = `${base}/${business.type === "studio" ? "studio" : "artist"}/${businessId}`;
 
-  return <StudentsDesk businessId={businessId} businessName={business.name} students={students} inviteUrl={inviteUrl} />;
+  return <StudentsDesk businessId={businessId} businessName={business.name} students={students} inviteUrl={inviteUrl} openInvite={openInvite} />;
 }

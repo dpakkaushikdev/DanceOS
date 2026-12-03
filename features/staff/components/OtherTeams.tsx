@@ -25,6 +25,17 @@ function DetailLink({ href, name, tint }: { href: string; name: string; tint: st
   );
 }
 
+/** A GROUP'S HEAD — the word at shelf size, a dot in the group's colour, the count */
+function GroupHead({ word, n, tint }: { word: string; n: number; tint: string }) {
+  return (
+    <h2 style={{ display: "flex", alignItems: "center", gap: 8, margin: "4px 2px 10px", fontSize: 16, fontWeight: 900, color: "var(--text)" }}>
+      <span aria-hidden style={{ width: 9, height: 9, borderRadius: 999, background: tint, flexShrink: 0 }} />
+      {word}
+      <span style={{ fontSize: 11, fontWeight: 900, padding: "1px 8px", borderRadius: 999, background: "var(--el)", color: SUB, fontVariantNumeric: "tabular-nums" }}>{n}</span>
+    </h2>
+  );
+}
+
 /** PAY RENT, FROM THE CARD (28 Oct 2026, the user's batch 4). Drawn only on a
  *  studio this person's artist page holds unpaid classes in; it goes INSIDE first
  *  — the studio's Other Team Detail on its Rent column with the sheet open
@@ -60,12 +71,20 @@ export function OtherTeams({ data, stayOn, rentVenues = [] }: { data: OtherTeams
   const rentTint = DOS_TOOLS.rooms.c;
   /* the studios with a class in their rooms still to pay rent for */
   const owesRent = new Set(rentVenues.filter((v) => v.unpaid.length > 0).map((v) => v.venueBusinessId));
-  const empty = studioInvites.length + artistInvites.length + crewAsks.length + studioTeams.length + artistTeams.length + crews.length + rentOnly.length === 0;
+  const studioCount = studioInvites.length + artistInvites.length + studioTeams.length + artistTeams.length + rentOnly.length;
+  const crewCount = crewAsks.length + crews.length;
+  const empty = studioCount + crewCount === 0;
   return (
     <div data-testid="other-teams">
+      {/* ⚠ TWO GROUPS, STUDIOS AND CREWS (4 Dec 2026, the user: "other teams section
+          can also be divided into studios and crews"). Every studio and artist team
+          — the asks, the seats, the rooms you rent — under one head, every crew
+          under the other; the test ids inside are unchanged. */}
+      {studioCount > 0 ? (
+        <section data-testid="other-teams-studios" style={{ marginBottom: 14 }}>
+          <GroupHead word="Studios" n={studioCount} tint={studioTint} />
       <TeamInvites invites={studioInvites} stayOn={stayOn} heading="Invited to a studio's team" testId="team-invites" />
       <TeamInvites invites={artistInvites} stayOn={stayOn} heading="Invited to an artist's team" testId="artist-team-invites" />
-      <CrewInvites asks={crewAsks} stayOn={stayOn} />
 
       {studioTeams.length > 0 ? (
         <div data-testid="studio-teams">
@@ -142,7 +161,13 @@ export function OtherTeams({ data, stayOn, rentVenues = [] }: { data: OtherTeams
           })}
         </div>
       ) : null}
+        </section>
+      ) : null}
 
+      {crewCount > 0 ? (
+        <section data-testid="other-teams-crews" style={{ marginBottom: 14 }}>
+          <GroupHead word="Crews" n={crewCount} tint={DOS_TOOLS.crews.c} />
+          <CrewInvites asks={crewAsks} stayOn={stayOn} />
       {crews.length > 0 ? (
         <div data-testid="member-crews">
           <div style={head}>Crews you are in · {crews.length}</div>
@@ -150,6 +175,8 @@ export function OtherTeams({ data, stayOn, rentVenues = [] }: { data: OtherTeams
             <CrewCard key={c.id} crew={c} own={false} since={c.since} foundedByMe={c.foundedByMe} detailHref={`/team/other/crew/${c.id}`} />
           ))}
         </div>
+      ) : null}
+        </section>
       ) : null}
 
       {empty ? (

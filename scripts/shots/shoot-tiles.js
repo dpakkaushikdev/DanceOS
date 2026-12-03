@@ -330,7 +330,7 @@ async function personOpensAStudio(page, who, acc, stamp) {
        should be seprate tab in home tab not in crew") — pressed here so the new
        tile is DRIVEN rather than skipped: `pressEveryTile` only presses names it
        is given, so a tile left off this list is a tile nothing opens. */
-    await pressEveryTile(p1, "user", ["Classes", "Calendar", "Enquiries", "Crews", "Practice", "Studios", "Routines", "Teams", "Memberships", "Earnings"]);
+    await pressEveryTile(p1, "user", ["Classes", "Calendar", "Enquiries", "Practice", "Routines", "Teams", "Memberships", "Earnings"]);
     /* the grid is arrangeable, and the arrangement is the account's (22 Sep 2026) */
     await arrangeGrid(p1, "user", `${BASE}/`);
     /* a person opens a studio, runs it from the switcher, takes their own class (26 Sep 2026) */
@@ -355,7 +355,7 @@ async function personOpensAStudio(page, who, acc, stamp) {
        so the tiles that point at it are only right on the SECOND look — which is
        itself worth checking, because a first-time artist sees the first one. */
     await goHome(p2);
-    await pressEveryTile(p2, "artist", ["Classes", "Calendar", "Enquiries", "Crews", "Practice", "Studios", "Routines", "Team", "Students", "Earnings", "Memberships", "Assets"]);
+    await pressEveryTile(p2, "artist", ["Classes", "Calendar", "Enquiries", "Practice", "Routines", "Team", "Students", "Earnings", "Memberships", "Assets"]);
 
     /* ⚠ A FORM OPENS OVER THE DESK THAT OFFERED IT, AND IS STILL A PAGE OF ITS
        OWN (22 Sep 2026, the user: "All forms and add buttons anywhere in home

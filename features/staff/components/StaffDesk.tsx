@@ -154,7 +154,10 @@ export function StaffDesk({
   renters = [],
   renterOwners = [],
   guests = [],
+  openAdd = false,
 }: {
+  /** `?new=1` — Pulse's quick-add opens the add sheet straight away (4 Dec 2026) */
+  openAdd?: boolean;
   /** people with work here who are not on the team (30 Nov 2026) */
   guests?: GuestSummary[];
   /** the studios this artist page holds classes in — rent paid from Other Teams */
@@ -209,7 +212,7 @@ export function StaffDesk({
       /* the column still switches */
     }
   };
-  const [addOpen, setAddOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(openAdd && isOwner);
   const [shareInvite, setShareInvite] = useState<BusinessInvite | null>(null);
   /* the add sheet's two ways in: pick somebody on DanceOS, or ask an address */
   /* ⚠ ONE WAY IN SINCE 20 SEP 2026 — the picker. "By email" is gone at the

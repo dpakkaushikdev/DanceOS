@@ -28,6 +28,40 @@ async function vimeoFacts(id: string): Promise<VideoFacts> {
   }
 }
 
+/** AN INSTAGRAM POST'S PICTURE (4 Dec 2026, the user: "can you show insta
+ *  thumbnails as well"). Instagram has no public thumbnail URL, but the post page
+ *  carries og:image for a link-preview crawler — on its CDN, served with
+ *  `Access-Control-Allow-Origin: *`. The URL is SIGNED and expires in about five
+ *  days (its `oe` parameter), so the page is cached six hours, never a day. Only a
+ *  cdninstagram.com / fbcdn.net address is accepted; anything else is no picture. */
+async function instagramFacts(code: string): Promise<VideoFacts> {
+  try {
+    const r = await fetch(`https://www.instagram.com/p/${code}/`, {
+      headers: { "user-agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)", "accept-language": "en" },
+      next: { revalidate: 21600 },
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!r.ok) return { thumb: null, seconds: null };
+    const html = await r.text();
+    const raw =
+      (html.match(/<meta[^>]*property="og:image"[^>]*content="([^"]+)"/i) ?? html.match(/<meta[^>]*content="([^"]+)"[^>]*property="og:image"/i) ?? [])[1] ?? null;
+    if (!raw) return { thumb: null, seconds: null };
+    const thumb = raw.replace(/&amp;/g, "&");
+    let host = "";
+    try {
+      const t = new URL(thumb);
+      if (t.protocol !== "https:") return { thumb: null, seconds: null };
+      host = t.hostname;
+    } catch {
+      return { thumb: null, seconds: null };
+    }
+    const ok = host.endsWith(".cdninstagram.com") || host.endsWith(".fbcdn.net");
+    return { thumb: ok ? thumb : null, seconds: null };
+  } catch {
+    return { thumb: null, seconds: null };
+  }
+}
+
 /** facts for each distinct video link — keyed by the link itself */
 export async function findVideoFacts(urls: Array<string | null | undefined>): Promise<Map<string, VideoFacts>> {
   const out = new Map<string, VideoFacts>();
@@ -38,6 +72,7 @@ export async function findVideoFacts(urls: Array<string | null | undefined>): Pr
       if (!v) return;
       if (v.provider === "youtube") out.set(url, { thumb: v.thumb, seconds: null });
       else if (v.provider === "vimeo" && v.id) out.set(url, await vimeoFacts(v.id));
+      else if (v.provider === "instagram" && v.id) out.set(url, await instagramFacts(v.id));
     }),
   );
   return out;

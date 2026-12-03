@@ -2,15 +2,15 @@
  *  routines and show a thumbnail how its done on other platforms").
  *
  *  Pure — no fetch, no React — so a server page and a client card read one rule.
- *  YouTube (watch, youtu.be, Shorts, embed, live) and Vimeo are played in the
- *  app; anything else (Instagram, Drive, …) is named and opened in a new tab,
- *  because those platforms do not offer an embed a stranger's browser may load. */
+ *  YouTube (watch, youtu.be, Shorts, embed, live), Vimeo and (since 4 Dec 2026) an
+ *  Instagram post or reel are played in the app; anything else (Drive, …) is
+ *  named and opened in a new tab. */
 
 export type VideoProvider = "youtube" | "vimeo" | "instagram" | "drive" | "other";
 
 export interface ParsedVideo {
   provider: VideoProvider;
-  /** the provider's own id — only for youtube and vimeo */
+  /** the provider's own id — youtube, vimeo, and an instagram post's shortcode */
   id: string | null;
   /** true when this app can play it in its own sheet */
   playable: boolean;
@@ -69,7 +69,25 @@ export function parseVideoUrl(raw: string | null | undefined): ParsedVideo | nul
     }
   }
 
-  if (host === "instagram.com") return { provider: "instagram", id: null, playable: false, thumb: null, embed: null, tall: true, label: "Instagram" };
+  if (host === "instagram.com") {
+    // 4 Dec 2026: a post or a reel IS embeddable — instagram.com/p/{code}/embed/
+    // sends no X-Frame-Options and no frame-ancestors (probed). Its picture is read
+    // on the server off the post's og:image (lib/video/thumbs.ts).
+    const m = u.pathname.match(/^\/(?:[A-Za-z0-9_.]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{5,40})/);
+    if (m) {
+      const code = m[1];
+      return {
+        provider: "instagram",
+        id: code,
+        playable: true,
+        thumb: null,
+        embed: `https://www.instagram.com/p/${code}/embed/`,
+        tall: true,
+        label: "Instagram",
+      };
+    }
+    return { provider: "instagram", id: null, playable: false, thumb: null, embed: null, tall: true, label: "Instagram" };
+  }
   if (host === "drive.google.com") return { provider: "drive", id: null, playable: false, thumb: null, embed: null, tall: false, label: "Drive" };
   return { provider: "other", id: null, playable: false, thumb: null, embed: null, tall: false, label: host };
 }

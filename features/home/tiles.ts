@@ -33,9 +33,13 @@ export const tilesFor = (kind: HomeKind, pageId: string | null): Tile[] => {
        Enquiries and should be shifted with tools and removed from bottom bar").
        It opens the desk the Inbox tab opened — `/inbox` stays the address (Rule 14). */
     enquiries: { name: DOS_TOOLS.enquiries.name, href: "/inbox", k: "enquiries", c: DOS_TOOLS.enquiries.c },
-    crews: { name: DOS_TOOLS.crews.name, href: "/crews", k: "crews", c: DOS_TOOLS.crews.c },
+    /* ⚠ NO CREWS OR STUDIOS TILE (4 Dec 2026, the user: "removing them from tools
+       and merging with the profile switcher"). The crews you lead and the studios
+       you run are rows of the switcher's CREWS and STUDIOS groups, each ending in
+       "＋ New crew" / "＋ New studio" (`/crews?new=1`, `/business?new=1`); the ones
+       you are IN or learn at are Teams › Other Teams. `/crews` and `/business`
+       still open (Rule 14). A stored arrangement naming them is simply ignored. */
     practice: { name: DOS_TOOLS.practice.name, href: "/practice", k: "practice", c: DOS_TOOLS.practice.c },
-    studios: { name: DOS_TOOLS.studios.name, href: "/business", k: "studios", c: DOS_TOOLS.studios.c },
     routines: { name: DOS_TOOLS.routines.name, href: "/routines", k: "routines", c: DOS_TOOLS.routines.c },
     memberships: { name: DOS_TOOLS.memberships.name, href: "/memberships", k: "memberships", c: DOS_TOOLS.memberships.c },
     subscription: { name: DOS_TOOLS.subscription.name, href: "/subscription", k: "subscription", c: DOS_TOOLS.subscription.c },
@@ -48,9 +52,7 @@ export const tilesFor = (kind: HomeKind, pageId: string | null): Tile[] => {
       t.memberships,
       // A plain user runs no team — /team is the teams they are ON (28 Oct 2026).
       { name: "Teams", href: "/team", k: "team", c: DOS_TOOLS.team.c },
-      t.crews,
       t.practice,
-      t.studios,
       t.routines,
       { name: DOS_TOOLS.earn.name, href: "/earnings", k: "earn", c: DOS_TOOLS.earn.c },
       t.subscription,
@@ -65,9 +67,7 @@ export const tilesFor = (kind: HomeKind, pageId: string | null): Tile[] => {
     { name: DOS_TOOLS.team.name, href: pageId ? desk("staff") : "/team", k: "team", c: DOS_TOOLS.team.c },
     t.memberships,
     { name: DOS_TOOLS.earn.name, href: desk("earnings"), k: "earn", c: DOS_TOOLS.earn.c },
-    t.crews,
     t.practice,
-    t.studios,
     t.routines,
     { name: DOS_TOOLS.assets.name, href: desk("assets"), k: "assets", c: DOS_TOOLS.assets.c },
     t.subscription,

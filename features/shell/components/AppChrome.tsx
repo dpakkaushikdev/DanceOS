@@ -1201,8 +1201,31 @@ export function AppChrome({
               {/* the rows keep the switcher's own roles — a menu of profiles, each a
                   menuitem, Log out the last — while the tools stay links */}
               <div role="menu" aria-label="Your profiles">
-              <div style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: 1.2, color: "var(--muted)", padding: "0 6px 6px" }}>SWITCH PROFILE</div>
-              {switcher.map((item) => {
+              {/* ⚠ THE SWITCHER IS GROUPED — YOU · STUDIOS · CREWS (4 Dec 2026, the user:
+                  "a better way to handle crew and studio tiles in tools … removing them
+                  from tools and merging with the profile switcher"). The Studios and
+                  Crews TILES are gone; what you run is a row here, and each group ends
+                  with its "＋ New" row opening the hub's own create sheet. The STUDIOS and
+                  CREWS heads are drawn even when empty, so the ＋ is always reachable.
+                  Studios you learn at and crews you are in stay on Teams › Other Teams. */}
+              {(
+                [
+                  { kind: "me" as const, head: "YOU", add: null },
+                  { kind: "studio" as const, head: "STUDIOS", add: { href: "/business?new=1", label: "New studio", testid: "switcher-new-studio" } },
+                  { kind: "crew" as const, head: "CREWS", add: { href: "/crews?new=1", label: "New crew", testid: "switcher-new-crew" } },
+                ]
+              ).map((group) => {
+                const rows = switcher.filter((s) => s.kind === group.kind);
+                if (group.kind === "me" && rows.length === 0) return null;
+                const tint = SWITCH_TINT[group.kind];
+                const meKey = switcher.find((s) => s.kind === "me")?.key;
+                return (
+                  <div key={group.kind} data-testid={`switcher-group-${group.kind}`} style={{ marginBottom: 8 }}>
+                    <div style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: 1.2, color: "var(--muted)", padding: "4px 6px 6px" }}>
+                      {group.head}
+                      {group.kind !== "me" ? ` · ${rows.length}` : ""}
+                    </div>
+                    {rows.map((item) => {
                 /* ⚠ ONE ROW IS ALWAYS THE ONE YOU ARE IN (18 Oct 2026, the user: "should
                    not have here written and one profile should be highlighted always.
                    better highlight") — `hereItem`, which falls back to your own account
@@ -1244,11 +1267,25 @@ export function AppChrome({
                     <span data-testid="profile-count" aria-hidden="true" style={countPill(tint, item.count ?? 0, 20)}>
                       {(item.count ?? 0) > 99 ? "99+" : item.count ?? 0}
                     </span>
-                    {/* no tick (18 Oct 2026, the user: "only highlight should be there") */}
                   </Link>
                 );
+                    })}
+                    {group.add ? (
+                      <Link
+                        role="menuitem"
+                        href={group.add.href}
+                        data-testid={group.add.testid}
+                        {...tapHandlers}
+                        onClick={(e) => { if (wasSwipe(e)) return; if (meKey) writeActiveProfile(meKey); setOpenFor(null); }}
+                        style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 8px", borderRadius: 16, textDecoration: "none", color: "var(--text)", border: "1.5px dashed var(--el)", marginBottom: 3 }}
+                      >
+                        <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: "50%", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: `${tint}1f`, color: tint, fontSize: 20, fontWeight: 700 }}>＋</span>
+                        <span style={{ fontSize: 13, fontWeight: 900 }}>{group.add.label}</span>
+                      </Link>
+                    ) : null}
+                  </div>
+                );
               })}
-
               {/* THE TOOLS OF THE PROFILE YOU ARE IN — one line each */}
               {hereItem?.tiles && hereItem.tiles.length > 0 ? (
                 <>

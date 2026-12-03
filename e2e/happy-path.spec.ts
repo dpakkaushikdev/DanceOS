@@ -2755,7 +2755,9 @@ test.describe.serial("DanceOS, end to end", () => {
     // the owner's own page asks no studio's question, and the studio's page draws no deck
     await goHome(owner);
     await expect(owner.getByRole("link", { name: "Classes at this studio" })).toHaveCount(0);
-    await expect((await tools(owner)).getByRole("link", { name: "Studios", exact: true })).toBeVisible();
+    /* ⚠ NO STUDIOS TILE SINCE 4 Dec 2026 — studios live in the switcher's own group */
+    const ownerTools = await tools(owner);
+    await expect(ownerTools.getByRole("link", { name: "Studios", exact: true })).toHaveCount(0);
     await closeTools(owner);
     await expect(owner.getByRole("link", { name: "Stats", exact: true })).toBeVisible();
     await owner.goto(`/studio/${businessId}`);

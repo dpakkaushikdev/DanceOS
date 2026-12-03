@@ -15,11 +15,11 @@ import { RoutineLikeButton } from "./RoutineLikeButton";
  *  show a thumbnail how its done on other platforms and showcase them on profile
  *  in a better way").
  *
- *  A 9:16 card: the video's own picture (YouTube from the id, Vimeo off its oEmbed
- *  on the server), a ▶ badge and the length where it is known, then the name and
- *  the style. A press PLAYS it in the app's own sheet for YouTube and Vimeo, and
- *  opens anything else (Instagram, Drive) in a new tab, because those give a
- *  stranger's browser no embed. A routine with a song and no video is a card in
+ *  A 9:16 card: the video's own picture (YouTube from the id, Vimeo off its oEmbed,
+ *  an Instagram post or reel off its og:image — both on the server), a ▶ badge and
+ *  the length where it is known, then the name and the style. A press PLAYS it in
+ *  the app's own sheet for YouTube, Vimeo and Instagram (since 4 Dec 2026), and
+ *  opens anything else (Drive, …) in a new tab. A routine with a song and no video is a card in
  *  its style's colour with a note on it, and opens the song. */
 
 export interface ReelItem {

@@ -956,7 +956,10 @@ test.describe.serial("DanceOS, end to end", () => {
     /* ── ONE WAY IN (20 Sep 2026): the picker. The labels a studio has to give
        are its own (`rolesFor`); the PERMISSIONS table beside them is gone at
        the user's word — a member's own row prints what their seat carries. ── */
-    await expect(inviteSheet.getByRole("button", { name: "Visiting faculty" })).toBeVisible();
+    /* ⚠ 4 Dec 2026: Visiting faculty is no longer handed out (a guest teacher is a
+       Guest, seatless since R82) — the sheet offers Faculty and Assistant */
+    await expect(inviteSheet.getByRole("button", { name: "Faculty", exact: true })).toBeVisible();
+    await expect(inviteSheet.getByRole("button", { name: "Visiting faculty" })).toHaveCount(0);
     await expect(inviteSheet.getByText("PERMISSIONS")).toHaveCount(0);
     await expect(inviteSheet.getByRole("button", { name: "By email" })).toHaveCount(0);
     await expect(inviteSheet.getByLabel("Search for somebody to add")).toBeVisible();
@@ -3268,7 +3271,7 @@ test.describe.serial("DanceOS, end to end", () => {
     // picker finds them — a name, and the row wears their picture.
     await owner.getByRole("button", { name: "Add Team Members" }).click();
     const sheet = owner.getByRole("dialog", { name: "Add Team Members" });
-    await sheet.getByRole("button", { name: "Visiting faculty" }).click();
+    await sheet.getByRole("button", { name: "Assistant", exact: true }).click();
     await sheet.getByLabel("Search for somebody to add").fill(learnerName);
     await sheet.getByRole("button", { name: `Ask ${learnerName}` }).click({ timeout: 20_000 });
     await expect(owner.getByText(/Waiting on them to confirm/).first()).toBeVisible({ timeout: 15_000 });
@@ -3280,7 +3283,7 @@ test.describe.serial("DanceOS, end to end", () => {
        what the row is. So the classPerson is made directly: the fallback words are
        nowhere on the page, and the row carries the label it was asked into. */
     await expect(owner.getByText("asked on DanceOS")).toHaveCount(0);
-    await expect(owner.getByText("Visiting faculty", { exact: true }).first()).toBeVisible();
+    await expect(owner.getByText("Assistant", { exact: true }).first()).toBeVisible();
 
     // and only they can answer it — the code is in the link the desk shows
     await owner.getByRole("button", { name: `Show the invite for ${learnerName}` }).click();
@@ -3319,7 +3322,7 @@ test.describe.serial("DanceOS, end to end", () => {
        five-line table this line used to assert gone — and "ROLE" heads the labels */
     await expect(memberSheet.getByText("ROLE", { exact: true })).toBeVisible();
     await expect(memberSheet.getByText("PERMISSIONS", { exact: true })).toBeVisible();
-    await expect(memberSheet.getByRole("button", { name: `Make ${learnerName} Visiting faculty` })).toBeVisible();
+    await expect(memberSheet.getByRole("button", { name: `Make ${learnerName} Visiting faculty` })).toHaveCount(0);
     await memberSheet.getByRole("button", { name: `Make ${learnerName} Faculty` }).click();
     await expect(owner.getByRole("status")).toContainText("Faculty", { timeout: 15_000 });
     /* ⚠ the member sheet closes on its scrim or on system back, NOT on Escape —

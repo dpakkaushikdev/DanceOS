@@ -64,7 +64,13 @@ export function MemberManage({
   const [error, setError] = useState<string | null>(null);
   useCloseOnBack(() => setOpen(false), open);
 
-  const labels = labelsFor(businessType);
+  /* ⚠ A legacy Visiting faculty seat (4 Dec 2026: no longer handed out) keeps
+     its own chip lit, so the sheet never shows a person with no role — moving
+     them to Faculty is one press */
+  const base = labelsFor(businessType);
+  const labels = base.some(([k]) => k === m.role)
+    ? base
+    : [...base, [m.role, MEMBER_LABEL[m.role]?.short ?? m.role] as const];
   const L = MEMBER_LABEL[m.role];
 
   const run = async (op: () => Promise<{ error: string | null }>, doneMsg: string) => {

@@ -1,5 +1,7 @@
 import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
-import { ToolCard, ToolHead } from "@/components/ui/ToolCard";
+import Link from "next/link";
+
+import { ToolActions, ToolCard, ToolHead, toolBtn } from "@/components/ui/ToolCard";
 import { FigureHead } from "@/components/ui/FigureHead";
 import { INK, MUTED } from "@/lib/design/tokens";
 
@@ -38,6 +40,18 @@ export function GuestsOnDesk({ businessId, guests }: { businessId: string; guest
       {guests.map((g) => (
         <ToolCard key={g.userId} href={`/business/${businessId}/people/${g.userId}`} hrefLabel={`Person Detail — ${g.name}`}>
           <ToolHead tint={TINT} name={g.name} photoPath={g.avatarPath} eyebrow={g.word.toUpperCase()} sub={g.city} />
+          {/* the same Pay door a team card has (4 Dec 2026) — a guest is paid exactly
+              as a teammate is, from their Person detail, and no rupee on the desk */}
+          <ToolActions>
+            <Link
+              href={`/business/${businessId}/people/${g.userId}?show=settle&pay=1`}
+              aria-label={`Pay ${g.name}`}
+              data-testid="guest-card-pay"
+              style={{ ...toolBtn("primary", TINT), textDecoration: "none", pointerEvents: "auto" }}
+            >
+              Pay
+            </Link>
+          </ToolActions>
         </ToolCard>
       ))}
     </section>

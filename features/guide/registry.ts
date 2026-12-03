@@ -399,8 +399,8 @@ const ROUTES: Route[] = [
     pattern: /^\/team\/?$/,
     build: () => ({
       key: "teams",
-      title: "Teams",
-      description: "Teams somebody else runs that you are on, and invitations to join one.",
+      title: "Team",
+      description: "The studios and crews you are on, and invitations to join one.",
       startHere: "Start here: answer an invitation with Join or Decline.",
       actions: [{ label: "Your classes", href: "/my-classes" }],
       steps: [DESK_TOP, DESK_BODY, HELP],

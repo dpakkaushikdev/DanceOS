@@ -242,11 +242,14 @@ export function TeamInvites({
           tint={TEAM_TINT}
           name={i.businessName}
           photoPath={i.photoPath}
-          eyebrow={`${teamKindWord(i.businessType)} · Team invitation`}
+          /* ⚠ SHORT (4 Dec 2026): the section head already says "invitation" and the
+             seat rides the chip — at 390px "STUDIO · TEAM INVITATION" and "Invited
+             by …" were both cut beside it */
+          eyebrow={teamKindWord(i.businessType)}
           sub={
             i.inviterName ? (
               <>
-                Invited by <b style={{ color: "var(--text)" }}>{i.inviterName}</b>
+                From <b style={{ color: "var(--text)" }}>{i.inviterName}</b>
               </>
             ) : (
               "wants you on its team"
@@ -277,10 +280,10 @@ export function CrewInvites({ asks, stayOn = "/team" }: { asks: CrewInviteRow[];
           tint={CREW_TINT_JOIN}
           name={a.crewName}
           photoPath={a.crewPhoto}
-          eyebrow="Crew invitation"
+          eyebrow="Crew"
           sub={
             <>
-              Invited by <b style={{ color: "var(--text)" }}>{a.leaderName}</b>
+              From <b style={{ color: "var(--text)" }}>{a.leaderName}</b>
               {a.crewCity ? ` · ${a.crewCity}` : ""}
             </>
           }

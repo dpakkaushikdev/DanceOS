@@ -41,10 +41,10 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   /* ⚠ NO "PAID TO YOU" ON THIS LIST (19 Oct 2026, the user: "for users paid to
      you section should be inside the team you are a part of … payments should
      not be visible outside") — each team's Detail page has a Paid column */
-  /* A plain user runs no team, so this page is only the teams they are ON — it
-     reads "Teams" (28 Oct 2026 "Teams I'm on"; 29 Nov 2026 the user: "should
-     only be teams"). An artist whose page is not provisioned
-     yet keeps "Team"; a failed plan read is read as a plain user. */
+  /* A plain user runs no team, so this page is only the teams they are ON. It is
+     headed "Team" like the tile and every other Team desk (4 Dec 2026, the teams
+     re-cut — "Teams" was the one desk that read differently). A failed plan
+     read is read as a plain user. */
   const [data, plan] = await Promise.all([loadOtherTeams(supabase, user.id), findMyArtistPlan(supabase).catch(() => null)]);
   const isArtist = Boolean(plan?.active);
   /* ⚠ TWO COLUMNS, STUDIOS AND CREWS (4 Dec 2026, the user: "other team split
@@ -71,7 +71,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
     <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box" }}>
       <DeskTop style={{ paddingBottom: 4 }}>
         <div style={{ position: "relative", margin: "0 0 12px" }}>
-          {isArtist ? <DeskHero tool="team" as="h1" margin="0" toggle={false} /> : <HueHead title="Teams" color={DOS_TOOLS.team.c} as="h1" />}
+          {isArtist ? <DeskHero tool="team" as="h1" margin="0" toggle={false} /> : <HueHead title="Team" color={DOS_TOOLS.team.c} as="h1" />}
           <InviteHeadButtons
             answered={data.answered}
             answeredTestId="other-team-answered"

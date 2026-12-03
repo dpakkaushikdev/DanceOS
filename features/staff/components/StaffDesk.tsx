@@ -450,13 +450,8 @@ export function StaffDesk({
                 </>
               }
               figure={<span style={{ fontSize: 10.5, fontWeight: 800, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{members.length + waiting.length}</span>}
-              after={
-                L.teach ? (
-                  <span style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: 0.4, padding: "2px 7px", borderRadius: 999, background: `${L.colour}22`, color: L.colour, flexShrink: 0 }}>CAN TAKE A CLASS</span>
-                ) : L.assist ? (
-                  <span style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: 0.4, padding: "2px 7px", borderRadius: 999, background: `${L.colour}22`, color: L.colour, flexShrink: 0 }}>CAN ASSIST</span>
-                ) : null
-              }
+              /* ⚠ no "CAN TAKE A CLASS / CAN ASSIST" badge (4 Dec 2026) — the group's
+                 own word already says what the seat does */
             />
 
             {members.map((m, i) => {
@@ -559,7 +554,8 @@ export function StaffDesk({
                         ...(rentsHere.has(m.userId) ? [{ label: "Rents rooms", value: "Yes", testId: "team-card-rents" }] : []),
                       ]}
                     />
-                    {isOwner && (toSettleOf[m.userId] ?? 0) > 0 ? (
+                    {/* ⚠ never on your OWN card (4 Dec 2026) — you do not settle with yourself */}
+                    {isOwner && !mine && (toSettleOf[m.userId] ?? 0) > 0 ? (
                       <div data-testid="team-card-waiting" style={{ fontSize: 11, fontWeight: 800, color: "#D97706", marginTop: 6 }}>
                         Something to settle
                       </div>
@@ -569,7 +565,7 @@ export function StaffDesk({
                       "cards on team should have pay button but first should take you
                       inside detail page"): it opens Member Detail's To settle column
                       with the pay sheet already up, so no rupee is drawn on the desk. */}
-                  {isOwner && manageable ? (
+                  {isOwner && manageable && !mine ? (
                     <ToolActions>
                       <Link
                         href={`/business/${businessId}/people/${m.userId}?show=settle&pay=1`}
@@ -596,7 +592,9 @@ export function StaffDesk({
                     eyebrowTint={L.colour}
                     name={inv.name}
                     photoPath={inv.photoPath ?? null}
-                    eyebrow={`${MEMBER_ROLE_WORD[inv.memberRole]} · asked`}
+                    /* the role alone — the WAITING chip already says they were asked,
+                       and "· asked" cut the longer words off at 390px (4 Dec 2026) */
+                    eyebrow={MEMBER_ROLE_WORD[inv.memberRole]}
                     sub={inv.email ?? null}
                     right={<ToolChip word={declined ? "SAID NO" : "WAITING"} fg={declined ? "#F87171" : "#F59E0B"} bg={declined ? "#F8717118" : "#F59E0B18"} />}
                   />

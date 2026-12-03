@@ -173,10 +173,10 @@ export const MEMBER_ROLE_WORD: Record<MemberRole, string> = {
  *  migration — and it has to move TWO CHECKs, `business_members` and
  *  `business_invites`, which is the pair that was missed on 19 Sep.
  *
- *  ⚠ AND VISITING FACULTY STAYS, though the prototype deleted it ("a THIRD
- *  teaching label … carried no different permission", 2133-2136). In THIS app it
- *  carries a different origin: accepting a class ask seats an outside teacher as
- *  `visiting_faculty` (R19), so removing it would break the door that creates it.
+ *  ⚠ VISITING FACULTY IS A LEGACY SEAT (4 Dec 2026). It existed because accepting
+ *  a class ask seated an outside teacher (R19); R82 stopped that on 11 Oct, and a
+ *  guest teacher is now a seatless GUEST ARTIST. It is no longer offered anywhere;
+ *  old seats keep their word and colour here so they still render.
  *
  *  The colours are the prototype's own where a seat matches — gold for the owner,
  *  teal for faculty, blue for the class assistant (2131-2137). Visiting faculty
@@ -220,7 +220,10 @@ export const MEMBER_LABEL_ORDER: ReadonlyArray<MemberRole> = ["owner", "manager"
 export const INVITABLE_ROLES: ReadonlyArray<readonly [InvitableRole, string]> = [
   ["manager", "Manager"],
   ["trainer", "Faculty"],
-  ["visiting_faculty", "Visiting faculty"],
+  /* ⚠ NO "Visiting faculty" (4 Dec 2026, the user: "why is there a visiting
+     faculty and guest artist both"). Since R82 (11 Oct 2026) accepting a class
+     seats nobody, so a guest teacher is a GUEST ARTIST — seatless, listed under
+     Guests on the Team desk. Existing visiting_faculty seats still render. */
   ["assistant", "Assistant"],
   ["staff", "Other team member"],
 ];

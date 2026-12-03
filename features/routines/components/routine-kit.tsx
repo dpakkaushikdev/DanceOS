@@ -1,7 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { toolBtn } from "@/components/ui/ToolCard";
+import { VideoSheet } from "@/components/ui/VideoSheet";
+import { parseVideoUrl } from "@/lib/video/parse";
 import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
 
 /** ⚠ ONE HUE FOR EVERY ROUTINE'S MEDIA (4 Oct 2026, the user: "song and video
@@ -35,6 +37,7 @@ export function RoutineMediaButton({
   title: string;
   extra?: CSSProperties;
 }) {
+  const [playing, setPlaying] = useState(false);
   const icon =
     kind === "song" ? (
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -50,6 +53,28 @@ export function RoutineMediaButton({
   const box: CSSProperties = href
     ? toolBtn("primary", MEDIA_TINT, extra)
     : toolBtn("secondary", MEDIA_TINT, { color: "var(--muted)", cursor: "default", ...extra });
+  // ⚠ A YouTube or Vimeo video plays IN the app (3 Dec 2026); the accessible
+  // name is unchanged so every locator still finds the control.
+  const video = kind === "video" ? parseVideoUrl(href) : null;
+  if (href && video?.playable) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setPlaying(true);
+          }}
+          aria-label={`Open the ${kind} for ${title}`}
+          style={{ ...box, border: box.border ?? "none", cursor: "pointer", font: "inherit" }}
+        >
+          {icon}
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{word}</span>
+        </button>
+        {playing && <VideoSheet video={video} title={title} onClose={() => setPlaying(false)} />}
+      </>
+    );
+  }
   return href ? (
     <a href={href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} aria-label={`Open the ${kind} for ${title}`} style={box}>
       {icon}

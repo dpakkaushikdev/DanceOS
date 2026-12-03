@@ -116,6 +116,24 @@ export async function findPersonRoutines(supabase: SupabaseClient, ownerId: stri
   return ((data ?? []) as RoutineRow[]).map(toRoutine);
 }
 
+/** HOW MANY LIKE EACH ROUTINE, AND WHETHER THE READER DOES (3 Dec 2026) — one
+ *  aggregate call for a whole shelf. Answered only for routines the reader may see;
+ *  a failed read (or a database without the function yet) is "no likes", never a
+ *  broken page. */
+export async function findRoutineLikeCounts(
+  supabase: SupabaseClient,
+  ids: string[]
+): Promise<Map<string, { likes: number; liked: boolean }>> {
+  const out = new Map<string, { likes: number; liked: boolean }>();
+  if (ids.length === 0) return out;
+  const { data, error } = await supabase.rpc("routine_like_counts", { p_routine_ids: ids.slice(0, 200) });
+  if (error) return out;
+  for (const r of (data ?? []) as Array<{ routine_id: string; likes: number; liked: boolean }>) {
+    out.set(r.routine_id, { likes: Number(r.likes ?? 0), liked: Boolean(r.liked) });
+  }
+  return out;
+}
+
 /** The desk: every routine of the caller's own, newest first, with its usage. */
 export async function findMyRoutines(supabase: SupabaseClient): Promise<RoutineWithUsage[]> {
   const { data, error } = await supabase.rpc("my_routines");

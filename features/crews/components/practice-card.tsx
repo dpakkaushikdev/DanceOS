@@ -210,13 +210,7 @@ const dateParts = (iso: string) => {
   return { weekday: get("weekday").toUpperCase(), day: get("day"), month: get("month").toUpperCase() };
 };
 
-/** COMING UP, then OVER — the one split every practice list makes. A called-off
- *  practice is OVER whatever the clock says: nobody is going to it. */
-export function splitPractices<T extends { endsAt: string; status: string }>(practices: T[], now: number): { coming: T[]; over: T[] } {
-  return {
-    coming: practices.filter((p) => new Date(p.endsAt).getTime() >= now && p.status !== "cancelled"),
-    over: practices.filter((p) => new Date(p.endsAt).getTime() < now || p.status === "cancelled"),
-  };
-}
-
-export const PRACTICE_HEAD: React.CSSProperties = { fontSize: 10, fontWeight: 900, letterSpacing: 1, color: "var(--sub)", textTransform: "uppercase", margin: "14px 2px 9px" };
+/* `splitPractices` and `PRACTICE_HEAD` live in `../practiceSplit` — a plain
+   module, so a SERVER component can call them (3 Dec 2026). Re-exported for the
+   client screens that already import them from here. */
+export { splitPractices, PRACTICE_HEAD } from "../practiceSplit";

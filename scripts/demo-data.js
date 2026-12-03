@@ -832,10 +832,81 @@ async function wipe() {
   console.log("\nDemo data gone. Nothing else was touched.");
 }
 
+/* ── showcase (3 Dec 2026, the user: "create dummy classes to show case") ──
+   Adds a week of published classes, days 9–14, across all five studios, on top
+   of an EXISTING demo world — seed() refuses to run twice, and the classes it
+   made sit on days 1–8, so a fresh week is what makes Discover and Pulse look
+   lived-in. Same doors as the seed: the owner creates a draft, asks an artist,
+   the artist says yes, the owner publishes. A few bookings so the bars fill.
+   It refuses to run if any demo studio already has a session on day 9 or later,
+   so pressing it twice cannot double the week. */
+async function showcase() {
+  const signIn = async (handle) => {
+    const email = `demo.${handle}@example.com`;
+    const tok = await call("POST", `${BASE}/auth/v1/token?grant_type=password`, H_ANON, { email, password: PASSWORD }, `sign in ${email}`);
+    return { id: tok.user.id, email, h: asUser(tok.access_token) };
+  };
+  const users = await listDemoUsers();
+  if (users.length === 0) {
+    console.log('No demo world yet. Run "node scripts/demo-data.js seed" first.');
+    process.exit(1);
+  }
+  const [rhythm, eeeCo, bounceCo, namma, meera, aditya, rhea, karan, kabir, zaid, aki, sneha, rohit, priya, nikhil] = await Promise.all(
+    ["rhythm", "eee", "bounce", "namma", "meera", "aditya", "rhea", "karan", "kabir", "zaid", "aki", "sneha", "rohit", "priya", "nikhil"].map(signIn),
+  );
+  const studioOf = async (owner, name) => {
+    const r = await rows(H_SERVICE, `businesses?created_by=eq.${owner.id}&name=eq.${encodeURIComponent(name)}&deleted_at=is.null&select=id,name`);
+    if (!r[0]) throw new Error(`studio "${name}" not found — is the demo world the current one?`);
+    return r[0];
+  };
+  const s29 = await studioOf(rhythm, "Rhythm Sec 29");
+  const dlf = await studioOf(rhythm, "Rhythm DLF 3");
+  const eee = await studioOf(eeeCo, "EEE Studio");
+  const bounce = await studioOf(bounceCo, "Bounce Academy");
+  const nammaStudio = await studioOf(namma, "Namma Studio");
+  const ids = [s29, dlf, eee, bounce, nammaStudio].map((t) => t.id).join(",");
+  const already = await rows(H_SERVICE, `class_sessions?business_id=in.(${ids})&starts_at=gte.${encodeURIComponent(at(9, "00:00"))}&deleted_at=is.null&select=id&limit=1`);
+  if (already.length > 0) {
+    console.log("The showcase week is already there (a demo studio has a session on day 9 or later). Nothing added.");
+    return;
+  }
+
+  const LEVEL_LABEL = { all: "All levels", beginner: "Beginner", intermediate: "Intermediate", professional: "Professional" };
+  const make = async (owner, t, c, teacher) => {
+    const cls = await rpc(owner.h, "create_class_with_session", {
+      p_business_id: t.id,
+      p_title: `${c.style} · ${LEVEL_LABEL[c.level ?? "all"]}`,
+      p_venue_business_id: null, p_room_id: null, p_lat: null, p_lng: null, p_maps_url: null,
+      p_style: c.style, p_level: c.level ?? "all", p_room: c.room, p_price_inr: c.price ?? 0,
+      p_capacity: c.capacity ?? 14, p_status: "draft", p_starts_at: at(c.day, c.time), p_ends_at: at(c.day, plusMinutes(c.time, c.dur ?? 60)),
+    });
+    const ask = await rpc(owner.h, "ask_class_person", { p_class_id: cls.id, p_user_id: teacher.id, p_kind: "artist" });
+    await rpc(teacher.h, "respond_to_class_ask", { p_class_person_id: ask.id, p_accept: true });
+    await patch(owner.h, `classes?id=eq.${cls.id}`, { status: "published" });
+    const s = (await rows(owner.h, `class_sessions?class_id=eq.${cls.id}&deleted_at=is.null&select=id`))[0];
+    for (const b of c.book ?? []) await rpc(b.h, "book_class_session", { p_session_id: s.id });
+    console.log(`  ${t.name} · ${c.style} (${LEVEL_LABEL[c.level ?? "all"]}) · day ${c.day} ${c.time} · ${c.price ? `₹${c.price}` : "free"} · ${(c.book ?? []).length} booked`);
+  };
+  console.log("Showcase classes, days 9–14\n");
+  /* free classes take bookings here; a priced one is booked through Cashfree, so it is left open */
+  await make(rhythm, s29, { style: "Hip-Hop", level: "intermediate", room: "Hall A", day: 9, time: "19:00", capacity: 20, book: [kabir, zaid, priya] }, aditya);
+  await make(rhythm, s29, { style: "Contemporary", level: "beginner", room: "Hall B", day: 10, time: "18:30", dur: 75, price: 350, capacity: 12 }, meera);
+  await make(rhythm, s29, { style: "Kathak", room: "Hall A", day: 12, time: "17:30", dur: 75, capacity: 15, book: [sneha, aki] }, meera);
+  await make(rhythm, dlf, { style: "Popping", level: "beginner", room: "Floor 1", day: 11, time: "20:00", capacity: 16, book: [zaid, kabir] }, aditya);
+  await make(rhythm, dlf, { style: "Bollywood", room: "Floor 1", day: 13, time: "19:00", price: 299, capacity: 20 }, meera);
+  await make(eeeCo, eee, { style: "Hip-Hop", level: "beginner", room: "Studio A", day: 9, time: "18:00", capacity: 18, book: [priya] }, rhea);
+  await make(eeeCo, eee, { style: "Salsa", level: "intermediate", room: "Studio A", day: 12, time: "20:00", dur: 90, price: 400, capacity: 16 }, rhea);
+  await make(bounceCo, bounce, { style: "Bollywood", level: "beginner", room: "Hall 1", day: 10, time: "19:30", capacity: 22, book: [rohit] }, aditya);
+  await make(bounceCo, bounce, { style: "Contemporary", level: "professional", room: "Hall 1", day: 14, time: "18:00", dur: 90, price: 500, capacity: 12 }, meera);
+  await make(namma, nammaStudio, { style: "Breaking", level: "intermediate", room: "Main Floor", day: 11, time: "18:30", capacity: 14, book: [nikhil] }, karan);
+  await make(namma, nammaStudio, { style: "Hip-Hop", room: "Main Floor", day: 14, time: "19:00", price: 250, capacity: 20 }, karan);
+  console.log("\nDone. They go with everything else on \"node scripts/demo-data.js wipe\".");
+}
+
 const command = (process.argv[2] ?? "status").toLowerCase();
-const run = { seed, status, wipe }[command];
+const run = { seed, status, wipe, showcase }[command];
 if (!run) {
-  console.error("Usage: node scripts/demo-data.js seed | status | wipe");
+  console.error("Usage: node scripts/demo-data.js seed | status | wipe | showcase");
   process.exit(1);
 }
 run().catch((err) => {

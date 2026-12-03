@@ -358,7 +358,7 @@ export function PersonBody({
     ) : null}
 
     {/* ⚠ ROUTINES, BELOW CONNECTIONS (29 Nov 2026, the user's own placement) */}
-    <ProfileRoutines routines={routines} isMe={isMe} />
+    <ProfileRoutines routines={routines} isMe={isMe} signedIn={signedIn} />
     </>
   );
 }

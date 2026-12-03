@@ -38,5 +38,12 @@ jobs:
       - name: Audit reads and writes
         run: pnpm audit:reads
 
+      # A function or constant imported by a SERVER file from a "use client"
+      # module is a client reference: calling it throws, the page answers 500
+      # (React #441), and typecheck, lint and build are all green through it.
+      # Shipped four times, the last a live 500 for every crew member (3 Dec 2026).
+      - name: Audit client references
+        run: pnpm audit:client-refs
+
       - name: Build
         run: pnpm build

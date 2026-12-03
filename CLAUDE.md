@@ -20602,6 +20602,12 @@ npm run build       → production build (never beside a running dev server)
 npm run lint        → eslint
 npm run typecheck   → tsc --noEmit
 npx playwright test → both e2e specs, against a FRESH npm run dev
+npm run audit:client-refs → fails when a server file imports a VALUE (not a component/type)
+                      from a "use client" module — a live 500 that typecheck/lint/build pass. In CI.
+npm run crawl -- [email|stranger] [maxPages]
+                    → signs in (admin magic link) and walks every same-origin link, reporting
+                      page errors, console errors, 5xx, error boundaries, sideways scroll, no <h1>.
+                      Live site by default; $env:SITE="http://localhost:3100" for a local build.
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-proofs.ps1 [name fragments…]
                     → every rls-proof-*.ps1 (33 since 22 Sep 2026) one after another, PASS/FAIL per
                       script. Sequential on purpose: the phone-number proofs share an OTP rate limit.

@@ -6,7 +6,8 @@ import { ToolCard, ToolChip, ToolFacts, ToolHead } from "@/components/ui/ToolCar
 import { FigureHead } from "@/components/ui/FigureHead";
 import { TeamClassesPanel } from "./TeamClassesPanel";
 import { PaidToYou } from "./PaidToYou";
-import { PracticeCard, splitPractices, PRACTICE_HEAD } from "@/features/crews/components/practice-card";
+import { PracticeCard } from "@/features/crews/components/practice-card";
+import { splitPractices, PRACTICE_HEAD } from "@/features/crews/practiceSplit";
 import { CrewI } from "@/features/crews/components/crew-kit";
 import { DOS_UI, GREEN, INK, LILAC, MUTED, SUB } from "@/lib/design/tokens";
 import { enquiryTypeOf, type EnquiryJobAsk } from "@/types/enquiry";

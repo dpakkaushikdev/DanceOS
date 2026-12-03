@@ -125,6 +125,11 @@ export function Haptics() {
        same breath as the press that caused it (the press has already ticked) */
     const result = (kind: Kind) => {
       const now = performance.now();
+      /* ⚠ only a RESULT of a press is felt (3 Dec 2026): a status line that
+         simply renders with a page also lands here, and buzzed on page load —
+         and before the first tap Chrome refuses `vibrate` with a console error.
+         `last` is 0 until somebody presses something. */
+      if (last === 0 || now - last > 8000) return;
       if (now - lastResult < 600 || now - last < 120) return;
       lastResult = now;
       fire(kind, false);

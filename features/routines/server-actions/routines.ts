@@ -99,6 +99,22 @@ export async function addClassRoutineAction(input: z.input<typeof onClass>): Pro
   }
 }
 
+/** LIKE A ROUTINE (3 Dec 2026, the user: "can we also option to like the
+ *  routines"). The database decides everything — who may see it, that nobody
+ *  likes their own, idempotence; this only carries the press. No revalidate: the
+ *  button is optimistic and the count is read again on the next visit. */
+export async function setRoutineLikeAction(input: { routineId: string; on: boolean }): Promise<RoutineActionResult> {
+  const parsed = z.object({ routineId: z.string().uuid(), on: z.boolean() }).safeParse(input);
+  if (!parsed.success) return { error: "Something went wrong — please try again." };
+  const supabase = await me();
+  const { error } = await supabase.rpc("set_routine_like", { p_routine_id: parsed.data.routineId, p_on: parsed.data.on });
+  if (error) {
+    if (error.code === "PGRST202") return { error: "Likes are not switched on yet." };
+    return { error: error.message || "Could not save that" };
+  }
+  return { error: null };
+}
+
 export async function removeClassRoutineAction(input: z.input<typeof onClass>): Promise<RoutineActionResult> {
   const parsed = onClass.safeParse(input);
   if (!parsed.success) return { error: "Something went wrong — please try again." };

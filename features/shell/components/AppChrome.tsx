@@ -826,6 +826,7 @@ export function AppChrome({
 
       {/* ── the top bar: mark + wordmark on a tab; back chip + page title on a drill (19227-19266) ── */}
       <div
+        data-testid="top-bar"
         style={{
           position: "fixed",
           top: 0,
@@ -836,11 +837,19 @@ export function AppChrome({
           zIndex: 400,
           height: "var(--dos-top)",
           boxSizing: "border-box",
-          display: "flex",
+          /* ⚠ THREE COLUMNS, NOT AN ABSOLUTE BRAND (3 Dec 2026, the user: "fix top
+             bar when notifications are there or when back button is there the
+             layout gets messed up"). The brand was absolutely centred over a
+             space-between row, so the back chip plus the bell's count pill ran
+             UNDER the logo on a phone. A `1fr · auto · 1fr` grid keeps the brand
+             centred while there is room and lets it give way when there is not —
+             the side columns never shrink below their own content, so nothing can
+             overlap, and the wordmark wraps out of sight (whole or absent, C128). */
+          display: "grid",
+          gridTemplateColumns: "1fr minmax(0, auto) 1fr",
           alignItems: "center",
-          justifyContent: "space-between",
-          gap: 10,
-          padding: "var(--dos-safe-top) 12px 0 14px",
+          columnGap: 8,
+          padding: "var(--dos-safe-top) 12px 0 12px",
           background: "var(--hdr-bg)",
           backdropFilter: "blur(18px) saturate(1.4)",
           WebkitBackdropFilter: "blur(18px) saturate(1.4)",
@@ -869,7 +878,7 @@ export function AppChrome({
             button should appear left side of dance os logo"). The left edge
             holds the bell alone; the back chip rides in the centred brand group,
             immediately before the mark. */}
-        <span style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0, flex: 1 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 7, justifySelf: "start" }}>
           {onToolPage && !adminOnly ? (
             <button type="button" data-testid="back-chip" aria-label="Go back" onClick={goBack} style={{ ...chipStyle, fontFamily: "inherit" }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -925,15 +934,17 @@ export function AppChrome({
           aria-label={inEntityProfile && hereItem ? `DanceOS — open ${hereItem.label}` : "DanceOS — open Discover"}
           data-testid="brand"
           style={{
-            position: "absolute",
-            left: "50%",
-            top: "var(--dos-safe-top)",
-            bottom: 0,
-            transform: "translateX(-50%)",
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "center",
+            justifyContent: "center",
+            alignContent: "flex-start",
+            height: 34,
+            minWidth: 0,
+            overflow: "hidden",
             columnGap: 6,
-            whiteSpace: "nowrap",
+            rowGap: 4,
+            justifySelf: "center",
             textDecoration: "none",
             color: "inherit",
           }}
@@ -973,7 +984,7 @@ export function AppChrome({
             <span aria-hidden="true" style={{ fontWeight: 500, letterSpacing: -0.4, marginLeft: 1 }}>OS</span>
           </span>
         </Link>
-        <span style={{ display: "flex", gap: 7, flexShrink: 0 }}>
+        <span style={{ display: "flex", gap: 7, flexShrink: 0, justifySelf: "end" }}>
           {/* ⚠ THE THEME CHIP AND THE GEAR LEFT THE BAR (12 Oct 2026, the user:
               "dark and light mode like toggle on top of this section with settings
               on its right") — they head the drawer the picture opens now. An

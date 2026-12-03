@@ -9,6 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "audit:reads": "node scripts/audit-reads.mjs",
+    "audit:client-refs": "node scripts/audit-client-refs.mjs",
+    "crawl": "node scripts/crawl.js",
     "guard:leftovers": "node scripts/leftover-guard.js",
     "test:e2e": "playwright test"
   },

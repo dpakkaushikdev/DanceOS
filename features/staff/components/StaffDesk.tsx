@@ -625,7 +625,12 @@ export function StaffDesk({
         );
       })}
 
-      <GuestsOnDesk businessId={businessId} guests={guests} />
+      <GuestsOnDesk
+        businessId={businessId}
+        businessType={businessType === "studio" ? "studio" : "artist_page"}
+        isOwner={isOwner}
+        guests={guests}
+      />
 
       <RentersOnDesk renters={renters} />
 

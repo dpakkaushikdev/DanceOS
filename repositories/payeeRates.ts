@@ -90,6 +90,10 @@ export interface GuestMember extends TeamMember {
   guest: true;
   /** what they did here, in a word: "Guest artist" · "Outside assistant" · "Enquiry team" */
   guestWord: string;
+  /** how many of this business's classes they are confirmed on, and how many of
+   *  its enquiries — the work, in two numbers, for the card (4 Dec 2026) */
+  classCount: number;
+  enquiryCount: number;
 }
 
 /** EVERYBODY WITH WORK HERE WHO IS NOT ON THE TEAM (30 Nov 2026). Since R82
@@ -105,7 +109,7 @@ export async function findBusinessGuests(
   const [cp, ep] = await Promise.all([
     supabase
       .from("class_people")
-      .select("user_id, kind, classes!inner(deleted_at)")
+      .select("user_id, kind, class_id, classes!inner(deleted_at)")
       .eq("business_id", businessId)
       .eq("status", "confirmed")
       .is("deleted_at", null)
@@ -113,7 +117,7 @@ export async function findBusinessGuests(
       .limit(400),
     supabase
       .from("enquiry_people")
-      .select("user_id, enquiries!inner(business_id, deleted_at)")
+      .select("user_id, enquiry_id, enquiries!inner(business_id, deleted_at)")
       .eq("enquiries.business_id", businessId)
       .is("enquiries.deleted_at", null)
       /* ⚠ the enquiry TEAM, never participants (18 Oct 2026) */
@@ -124,15 +128,24 @@ export async function findBusinessGuests(
   ]);
   const team = new Set(teamIds);
   const word = new Map<string, string>();
-  for (const r of (cp.error ? [] : (cp.data as Array<{ user_id: string; kind: string }>))) {
+  const classesOf = new Map<string, Set<string>>();
+  const enquiriesOf = new Map<string, Set<string>>();
+  const add = (m: Map<string, Set<string>>, k: string, v: string) => {
+    const s = m.get(k) ?? new Set<string>();
+    s.add(v);
+    m.set(k, s);
+  };
+  for (const r of (cp.error ? [] : (cp.data as Array<{ user_id: string; kind: string; class_id: string }>))) {
     if (team.has(r.user_id)) continue;
+    add(classesOf, r.user_id, r.class_id);
     /* teaching outranks assisting when the same person did both */
     if (r.kind === "artist") word.set(r.user_id, "Guest artist");
     else if (!word.has(r.user_id)) word.set(r.user_id, "Outside assistant");
   }
-  for (const r of (ep.error ? [] : (ep.data as Array<{ user_id: string }>))) {
-    if (team.has(r.user_id) || word.has(r.user_id)) continue;
-    word.set(r.user_id, "Enquiry team");
+  for (const r of (ep.error ? [] : (ep.data as Array<{ user_id: string; enquiry_id: string }>))) {
+    if (team.has(r.user_id)) continue;
+    add(enquiriesOf, r.user_id, r.enquiry_id);
+    if (!word.has(r.user_id)) word.set(r.user_id, "Enquiry team");
   }
   const ids = [...word.keys()];
   if (ids.length === 0) return [];
@@ -164,6 +177,8 @@ export async function findBusinessGuests(
       payPerSessionInr: rates.get(p.id) ?? 0,
       guest: true as const,
       guestWord: word.get(p.id) ?? "Guest",
+      classCount: classesOf.get(p.id)?.size ?? 0,
+      enquiryCount: enquiriesOf.get(p.id)?.size ?? 0,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -332,6 +332,28 @@ export async function removeMemberAction(input: {
   }
 }
 
+/** LEAVE A TEAM YOURSELF (4 Dec 2026). `leave_business` ends the caller's own
+ *  seat (never an owner's) and their claims on that business's classes, and
+ *  tells the owners. ⚠ It arrives with migration 20261204090000; until that is
+ *  applied PostgREST answers PGRST202, said here in words rather than as a code. */
+export async function leaveBusinessAction(input: { businessId: string }): Promise<StaffActionResult> {
+  const parsed = z.object({ businessId: z.string().uuid() }).safeParse(input);
+  if (!parsed.success) {
+    return { error: "Something went wrong — please try again." };
+  }
+  const supabase = await requireUser();
+  const { error } = await supabase.rpc("leave_business", { p_business_id: parsed.data.businessId });
+  if (error) {
+    if (error.code === "PGRST202" || /could not find the function/i.test(error.message)) {
+      return { error: "Leaving a team needs one database update that is waiting on approval." };
+    }
+    return { error: error.message };
+  }
+  revalidatePath("/team");
+  revalidateDesk(parsed.data.businessId);
+  return { error: null };
+}
+
 /** ⚠ THE PRINCIPAL OWNER REMOVES ANOTHER OWNER (30 Sep 2026, the user: "main
  *  person who created the studio should be able to remove the other owner").
  *  Its own action because it is its own door: `remove_business_member` still

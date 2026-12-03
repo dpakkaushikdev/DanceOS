@@ -143,7 +143,18 @@ export default async function BusinessStaffPage({
       rentVenues={rentVenues}
       renters={renters}
       renterOwners={renterOwners}
-      guests={guests.map((g) => ({ userId: g.userId, name: g.name, avatarPath: g.avatarPath, city: g.city, word: g.guestWord }))}
+      guests={guests.map((g) => ({
+        userId: g.userId,
+        name: g.name,
+        avatarPath: g.avatarPath,
+        city: g.city,
+        word: g.guestWord,
+        classCount: g.classCount,
+        enquiryCount: g.enquiryCount,
+        /* an invite already waiting on them — the card says so instead of
+           offering a second one (4 Dec 2026) */
+        asked: invites.some((i) => i.userId === g.userId && i.status === "pending"),
+      }))}
       classCounts={classCounts ? Object.fromEntries(classCounts) : null}
       // asking and removing are the owner's alone (§10.9); everyone else reads
       isOwner={myRole === "owner"}

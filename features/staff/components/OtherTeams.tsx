@@ -6,6 +6,7 @@ import { CrewInvites, TeamInvites } from "@/features/inbox/components/JoinInvite
 import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
 import { VerifiedTick } from "@/features/settings/components/settings-kit";
 import { CrewCard } from "@/features/crews/components/CrewsHub";
+import { LeaveTeamButton } from "@/features/staff/components/LeaveTeamButton";
 import { publicProfilePath } from "@/lib/routes/publicProfile";
 import { MUTED, SUB } from "@/lib/design/tokens";
 import type { OtherTeamsData } from "@/features/staff/otherTeams";
@@ -114,6 +115,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
                 <ToolActions>
                   {owesRent.has(t.business.id) ? <PayRentLink venueId={t.business.id} name={t.business.name} tint={rentTint} /> : null}
                   <DetailLink href={`/team/other/business/${t.business.id}`} name={t.business.name} tint={studioTint} />
+                  <LeaveTeamButton businessId={t.business.id} name={t.business.name} />
                 </ToolActions>
               </ToolCard>
             </div>
@@ -137,6 +139,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
                 />
                 <ToolActions>
                   <DetailLink href={`/team/other/business/${t.businessId}`} name={t.name} tint={tint} />
+                  <LeaveTeamButton businessId={t.businessId} name={t.name} />
                 </ToolActions>
               </ToolCard>
             </div>

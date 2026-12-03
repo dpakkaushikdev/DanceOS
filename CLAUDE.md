@@ -15,6 +15,14 @@ Keys for all of these are in `.env.local` (gitignored). Any older record below t
 
 ## LAST SESSION (17–30 Oct 2026) — replaced on every push (Rule 13)
 
+> ### GUESTS SHOW THEIR WORK AND CAN BE INVITED, A MEMBER CAN LEAVE (4 Dec 2026, latest) — ⚠ Rule 9 · ⚠ ONE MIGRATION WRITTEN, DRY-RUN 13/13 AND HELD (NEXT TO DO #0d1)
+> The user: *"implement whatever you suggested."* The four suggestions from the teams re-cut (C211):
+> * **A guest card shows its work**: how many classes and enquiries the guest has done for this business (`GuestMember.classCount` / `enquiryCount`).
+> * **Invite to team on a guest card** (owner only, `GuestInviteButton`): a studio asks a guest artist on as Faculty, any other guest as an Assistant, through the same `invitePersonAction`. The button reads "Asked" once an invite is waiting.
+> * **A member can leave a team themselves**: a **Leave** button on every studio-team and artist-team card in Team › Studios (`LeaveTeamButton`, behind a confirm) → `leaveBusinessAction` → `leave_business`. ⚠ That RPC is in the HELD migration; until it is applied, pressing Leave says *"Leaving a team needs one database update that is waiting on approval."* ⚠ A crew card has no Leave yet (`CrewSummary` carries no member row id) — backlog.
+> * **Visiting faculty folds into Faculty**: the same held migration moves the ONE live `visiting_faculty` seat (Shashank Hota at 11ft down) to `trainer`. The CHECK keeps the word for history.
+> * **Verified:** typecheck 0 · lint 0 · build green · `shoot-tiles` 121/121 · a teams probe on `:3100` (Leave on an artist's Studios column, Invite to team on a studio's guest cards, no page error) · the dry run 13/13 rolled back (definer and authenticated only; no live visiting_faculty left; a stranger and an owner refused in words; the member's seat and claims soft-deleted; the owner told; leaving twice refused).
+
 > ### TEAM IS MY TEAM · STUDIOS · CREWS, MANAGE IN THE SWITCHER, INSTAGRAM OPENS INSTAGRAM, ONE HEADING WAVE A VISIT, VISITORS' NUMBERS OPEN NOTHING (4 Dec 2026, latest) — no migration · ✅ PUSHED AND LIVE (`76d22660`)
 > The user: *"other team split for studios and crews as two colums with the My team. new crew ans studio button should also have a manage button … no add crew or studio on quick add in pulse. instagram thubnail clicking on it should take to insta directly. heading animation should not repeat on all pages. stats the numbers should not show list when clicked by someone visiting the profile."* Rows C205–C210.
 > * **The Team desk is three columns — My Team · Studios · Crews** (`team-col-mine|studios|crews`, `?show=`); `/business?show=team` → `/team?show=studios`, `/crews?show=in` → `/team?show=crews` (Rule 14).
@@ -11639,6 +11647,23 @@ summary; the report has the evidence.
 
 ## NEXT TO DO — replaced on every push (Rule 13)
 
+0d1. **ONE MIGRATION HELD — `20261204090000_a_member_can_leave_and_visiting_faculty_folds`** (4 Dec 2026). ⚠ Rule 9. What it does:
+   * **A new function, `leave_business(p_business_id)`** (security definer; authenticated and service_role only, not anon):
+     * it refuses anybody not on the team, and an owner (*"hand it over first"*);
+     * it soft-deletes the caller's own seat and their `class_people` rows on that business;
+     * it tells the owners "X left your team".
+   * **One UPDATE**: the live `visiting_faculty` seats become `trainer`. Exactly one seat is affected (`93ebbf6f…`, Shashank Hota at 11ft down). The CHECK keeps the word.
+   * Nothing else changes: no table, policy or existing function, and no `begin;`/`commit;` in the file.
+   * The dry run passed **13/13** and rolled back.
+   On the user's word:
+   ```
+   $env:NODE_PATH="<scratchpad with pg>\node_modules"
+   node scripts/dry-run-migration.js supabase/migrations/20261204090000_a_member_can_leave_and_visiting_faculty_folds.sql scripts/dry-run-checks/20261204090000.js
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/db-push.ps1 -DryRun   # exactly this one file
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/db-push.ps1 2>&1 | Select-String -NotMatch 'Skipping migration|Warning: failed to cache|prerequisite for local'
+   # then notify pgrst, 'reload schema' — the app calls a new function
+   ```
+
 0d0. **~~ONE MIGRATION HELD~~ — ✅ `20261203090000_a_routine_can_be_liked` APPLIED 3 Dec 2026** on the user's *"apply it"*, read back live 10/10, a real like proven on the live site 7/7. Nothing is pending in the database. Kept for the record. ⚠ Rule 9 (RLS). The whole of it: a new table `routine_likes` (one live row per person per routine, unlike soft-deletes; RLS on, a person reads only their own rows, no write policy, no anon grant, audit columns with no FK into `auth.users`); three definer functions — `routine_is_visible_to_me` (no client grant), `set_routine_like(id, on)` (authenticated; refuses your own routine and one you cannot see), `routine_like_counts(ids)` (anon + authenticated; counts and "do I", never WHO). No existing table, column, policy or function touched; nothing backfilled. On the user's word: `db-push.ps1 -DryRun` (exactly this file) → apply → `notify pgrst, 'reload schema'` → like a routine on the live site.
 
 0c9. **WHAT IS LEFT (3 Dec 2026):** nothing is pending in the database and #0c8 is live. With the user: the `shots-mx1ubfor@example.com` leftover and its listed "EEE App Studio" (`node scripts/cleanup-proof-leftovers.js --apply`, then `node scripts/ensure-test-phone-profiles.js`); re-register the Cashfree webhook on `https://danceos-sigma.vercel.app/api/webhooks/cashfree`; the 1.3.5 APK on a phone; and the standing ops (Cashfree KYC + Easy Split, a billed Maps key, a verified Resend domain, Supabase email templates, counsel on the legal pages). No reminder has yet been observed firing (29 Nov).
@@ -19836,6 +19861,7 @@ nothing to lift.
 
 | Gap | Prototype ref | Closes with |
 |-----|--------------|-------------|
+| **Leave and guests — what the 4 Dec slice left:** a crew card in Team › Crews has no Leave (the crew summary carries no member row id, and `removeCrewMemberAction` wants one); Leave works only once `20261204090000` is applied; a guest's class and enquiry counts are all-time, with no period | — | the crew member id on `CrewSummary`; the apply (#0d1) |
 | **Connect Instagram — what the 18 Oct slice left:** only a PERSON can connect (studios, artist pages and crews keep the typed link); non-tester accounts cannot connect until Meta App Review and business verification; WhatsApp is not connected at all | — (C173, not the prototype's) | a business-scoped connection; Meta review; the WhatsApp tap-to-send link (NEXT TO DO #0c3) |
 | **The cropper and the viewer — what the 18 Oct slice left:** pinch, the quarter turn and the thirds grid, and the viewer's swipe, swipe-down and double-tap zoom, are driven by typecheck and `shoot-hero` only, not by a real finger; the cropper has no free rotation and no aspect choice (each picture kind has one frame); posters were never cut by this cropper (there is no poster upload path through `PhotoPicker` yet), so the `square` frame waits for the posters slice; Discover's compact cards (`CompactCard`) keep a square picture, being the card's picture rather than a face | DosCropper 2275-2426 | a real phone test; the posters slice |
 | **The tools drawer — what it left (12 Oct 2026):** the Arrange tools control is gone, so a person can no longer reorder their tools (a stored order is still applied); the drawer lists only the CURRENT profile's tools — another profile's are one switch away; a crew member's crew (not led) has no drawer tools; the drawer is not keyboard-trapped (Escape and the scrim close it) | BizSection 2497-2583 | ▲▼ in the drawer if the user wants arranging back |

@@ -11647,6 +11647,21 @@ summary; the report has the evidence.
 
 ## NEXT TO DO — replaced on every push (Rule 13)
 
+0d2. **THE MONEY RE-CUT — TEAMS, PAY, RENT, REFUNDS, INVOICES (approved 4 Dec 2026). ONE PART PER CHAT.** The user: *"fix teams, payments and rent … include refunds and invoices … fix it in parts so that chat doesnt break"*. Each part ends with typecheck 0 · lint 0 · build green · its own check · commit · this row updated (mark the part ✅ and name the next). A new chat starts with "do part N" and reads only this row plus the files it names.
+   * **The model:** every rupee that moves is ONE ENTRY of one shape — date · from · to · amount · what it was for (class seat, pass, subscription, enquiry, team pay, rent, refund) · status · receipt number. Screens are views of that list: **Activity** (every entry, filters In · Out · Refunds · Rent · Team, each opens ONE receipt sheet — replaces Invoices), **To do** (refunds to decide or send, unpaid lines, open disputes — replaces the refund desks), **"You & {name}"** (the list filtered to one counterparty + what is owed + Pay; the SAME page from both sides), and **Earnings** as the summary. A refund is an entry with a status (requested → approved → sent → done / declined), seen by the payer on their receipt.
+   * **The user's decisions (4 Dec 2026):** roles stay **FIVE** — Owner · Manager · Faculty · Assistant · Other team member (no role migration); **rent may be paid per session OR as a lump sum**, the same Pay sheet as team pay (`record_rent_amount` still exists — the app removed it 19 Oct, C177, so this reverses that at the user's word); the counterparty page is **"You & {name}"**; Settings' Payments · Invoices · Refunds · Earnings tiles become **one Money tile** (Earnings · Activity · To do), old addresses forward (Rule 14); refund approval unchanged (owner, manager, refunds-job holder).
+   * **Parts:**
+     1. **One money list, data only** — `repositories/ledger.ts` reads every entry kind into one shape (from `orders`/`payments`, `refunds`, `payouts`+`payout_lines`, `rent_payments`+`rent_lines`, `enquiry_quotes`, subscription payments). Check: its totals per business/person equal today's Earnings and Invoices figures (a node script against production, read-only). No UI.
+     2. **One receipt sheet + Activity** — the Invoices screen (`features/settings/components/InvoicesScreen.tsx`) becomes Activity over the ledger; every row opens one `ReceiptSheet` (replaces `InvoiceSheet` variants). Keep the CSV.
+     3. **Refunds in To do** — one refund row with Approve · Decline · Send through Cashfree · Mark refunded, replacing `RefundQueue` + `RefundsLedger`; the class page's Refunds tab is the same row filtered to the class. Reuse `services/refundRail.ts` as is.
+     4. **"You & {name}", read-only** — one route for person / studio / artist page / crew counterparties; Member Detail (`/business/{id}/people/{user}`), Other Teams Detail (`/team/other/…`) and the renter page forward to it (Rule 14).
+     5. **One Pay sheet** — team pay, guest pay and rent: tick lines (rate prefilled) or add a lump sum, total, method, record; a Dispute control on every history line. Replaces `SettleSheet`, `TeamPaySheet`, `RentPanel`'s flow.
+     6. **Team desk re-cut** — the five roles unchanged; guests appear automatically; every card opens its "You & {name}"; no rupees on cards. Shrink `StaffDesk.tsx` (882 lines).
+     7. **The other side** — Team › Studios / Crews show "owed to you", "rent you owe", refunds coming to you, through the same page.
+     8. **The Money tile** — Earnings · Activity · To do in Settings for every profile; Payments/Invoices/Refunds/Earnings addresses forward.
+     9. **Clean-up** — delete dead components, re-cut e2e and shoots, then push live (the whole go-live sequence).
+   * **Next: part 1.**
+
 0d1. **~~ONE MIGRATION HELD~~ — ✅ APPLIED 4 Dec 2026** — `20261204090000_a_member_can_leave_and_visiting_faculty_folds`. Nothing is pending in the database. Kept for the record. ⚠ Rule 9. What it does:
    * **A new function, `leave_business(p_business_id)`** (security definer; authenticated and service_role only, not anon):
      * it refuses anybody not on the team, and an owner (*"hand it over first"*);

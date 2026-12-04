@@ -15,6 +15,11 @@ Keys for all of these are in `.env.local` (gitignored). Any older record below t
 
 ## LAST SESSION (17–30 Oct 2026) — replaced on every push (Rule 13)
 
+> ### THE MONEY RE-CUT, PARTS 1a AND 1b — ONE LEDGER LIST, READ-ONLY (4 Dec 2026, latest) — no migration · ⚠ Rule 9 (money reads only; nothing writes)
+> The user: *"fix teams, payments and rent … include refunds and invoices … fix it in parts so that chat doesnt break"*, then *"solve smaller parts first"*. The plan is NEXT TO DO #0d2.
+> * **`repositories/ledger.ts`**: one `LedgerEntry` shape. `findPersonLedger` folds a person's invoice rows and refunds; `findBusinessMoneyLedger` folds the business's invoice rows, its refunds (OUT), the payouts it made to its people (OUT) and its own subscription payments to DanceOS (OUT). `ledgerTotals` sums in / out / refunds open. No screen reads it yet.
+> * **Verified:** typecheck 0 · lint 0 · `audit:reads` 0 · build green. **Next: part 1c** — a read-only script comparing `ledgerTotals` with today's Earnings and Invoices figures on production.
+
 > ### GUESTS SHOW THEIR WORK AND CAN BE INVITED, A MEMBER CAN LEAVE (4 Dec 2026, latest) — ⚠ Rule 9 · ✅ `20261204090000` APPLIED · crew Leave built
 > The user: *"implement whatever you suggested."* The four suggestions from the teams re-cut (C211):
 > * **A guest card shows its work**: how many classes and enquiries the guest has done for this business (`GuestMember.classCount` / `enquiryCount`).
@@ -11660,8 +11665,8 @@ summary; the report has the evidence.
      7. **The other side** — Team › Studios / Crews show "owed to you", "rent you owe", refunds coming to you, through the same page.
      8. **The Money tile** — Earnings · Activity · To do in Settings for every profile; Payments/Invoices/Refunds/Earnings addresses forward.
      9. **Clean-up** — delete dead components, re-cut e2e and shoots, then push live (the whole go-live sequence).
-   * **Part 1 is split smaller** (the user: *"solve smaller parts first"*): **1a ✅** `repositories/ledger.ts` — `LedgerEntry`, `findPersonLedger` and `findBusinessMoneyLedger` fold the invoice rows and the refunds into one list, newest first, plus `ledgerTotals`; read-only, no screen changed, typecheck 0 · lint 0. **1b** adds payouts a business MADE (OUT) and a business's own subscription payments (OUT, through `subscriptions!inner(business_id)`). **1c** is a read-only node script comparing `ledgerTotals` with today's Earnings and Invoices figures on production.
-   * **Next: part 1b.**
+   * **Part 1 is split smaller** (the user: *"solve smaller parts first"*): **1a ✅** `repositories/ledger.ts` — `LedgerEntry`, `findPersonLedger` and `findBusinessMoneyLedger` fold the invoice rows and the refunds into one list, newest first, plus `ledgerTotals`; read-only, no screen changed, typecheck 0 · lint 0. **1b ✅** (4 Dec 2026) adds the payouts a business MADE (OUT, `PAY-…`, covers "N sessions · N enquiries" or "Not against sessions") and its own subscription payments to DanceOS (OUT, `INV-…`, through `subscriptions!inner(business_id)`, refund-processing read off `subscription_refunds`) into `findBusinessMoneyLedger`; no migration, both reads the ones Earnings already makes; typecheck 0 · lint 0 · audit:reads 0 · build green. **1c** is a read-only node script comparing `ledgerTotals` with today's Earnings and Invoices figures on production.
+   * **Next: part 1c.**
 
 0d1. **~~ONE MIGRATION HELD~~ — ✅ APPLIED 4 Dec 2026** — `20261204090000_a_member_can_leave_and_visiting_faculty_folds`. Nothing is pending in the database. Kept for the record. ⚠ Rule 9. What it does:
    * **A new function, `leave_business(p_business_id)`** (security definer; authenticated and service_role only, not anon):

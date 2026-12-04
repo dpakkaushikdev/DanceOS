@@ -11660,7 +11660,8 @@ summary; the report has the evidence.
      7. **The other side** — Team › Studios / Crews show "owed to you", "rent you owe", refunds coming to you, through the same page.
      8. **The Money tile** — Earnings · Activity · To do in Settings for every profile; Payments/Invoices/Refunds/Earnings addresses forward.
      9. **Clean-up** — delete dead components, re-cut e2e and shoots, then push live (the whole go-live sequence).
-   * **Next: part 1.**
+   * **Part 1 is split smaller** (the user: *"solve smaller parts first"*): **1a ✅** `repositories/ledger.ts` — `LedgerEntry`, `findPersonLedger` and `findBusinessMoneyLedger` fold the invoice rows and the refunds into one list, newest first, plus `ledgerTotals`; read-only, no screen changed, typecheck 0 · lint 0. **1b** adds payouts a business MADE (OUT) and a business's own subscription payments (OUT, through `subscriptions!inner(business_id)`). **1c** is a read-only node script comparing `ledgerTotals` with today's Earnings and Invoices figures on production.
+   * **Next: part 1b.**
 
 0d1. **~~ONE MIGRATION HELD~~ — ✅ APPLIED 4 Dec 2026** — `20261204090000_a_member_can_leave_and_visiting_faculty_folds`. Nothing is pending in the database. Kept for the record. ⚠ Rule 9. What it does:
    * **A new function, `leave_business(p_business_id)`** (security definer; authenticated and service_role only, not anon):

@@ -15,12 +15,12 @@ Keys for all of these are in `.env.local` (gitignored). Any older record below t
 
 ## LAST SESSION (17–30 Oct 2026) — replaced on every push (Rule 13)
 
-> ### GUESTS SHOW THEIR WORK AND CAN BE INVITED, A MEMBER CAN LEAVE (4 Dec 2026, latest) — ⚠ Rule 9 · ⚠ ONE MIGRATION WRITTEN, DRY-RUN 13/13 AND HELD (NEXT TO DO #0d1)
+> ### GUESTS SHOW THEIR WORK AND CAN BE INVITED, A MEMBER CAN LEAVE (4 Dec 2026, latest) — ⚠ Rule 9 · ✅ `20261204090000` APPLIED · crew Leave built
 > The user: *"implement whatever you suggested."* The four suggestions from the teams re-cut (C211):
 > * **A guest card shows its work**: how many classes and enquiries the guest has done for this business (`GuestMember.classCount` / `enquiryCount`).
 > * **Invite to team on a guest card** (owner only, `GuestInviteButton`): a studio asks a guest artist on as Faculty, any other guest as an Assistant, through the same `invitePersonAction`. The button reads "Asked" once an invite is waiting.
-> * **A member can leave a team themselves**: a **Leave** button on every studio-team and artist-team card in Team › Studios (`LeaveTeamButton`, behind a confirm) → `leaveBusinessAction` → `leave_business`. ⚠ That RPC is in the HELD migration; until it is applied, pressing Leave says *"Leaving a team needs one database update that is waiting on approval."* ⚠ A crew card has no Leave yet (`CrewSummary` carries no member row id) — backlog.
-> * **Visiting faculty folds into Faculty**: the same held migration moves the ONE live `visiting_faculty` seat (Shashank Hota at 11ft down) to `trainer`. The CHECK keeps the word for history.
+> * **A member can leave a team themselves**: a **Leave** button on every studio-team and artist-team card in Team › Studios (`LeaveTeamButton`, behind a confirm) → `leaveBusinessAction` → `leave_business`. `leave_business` is applied (`20261204090000`). Crew cards in Team › Crews carry Leave too (`LeaveCrewButton` → `remove_crew_member`; the leader is refused; `findMyMemberCrews` now returns the seat's `memberId`).
+> * **Visiting faculty folds into Faculty**: the applied migration moved the ONE live `visiting_faculty` seat (Shashank Hota at 11ft down) to `trainer`. The CHECK keeps the word for history.
 > * **Verified:** typecheck 0 · lint 0 · build green · `shoot-tiles` 121/121 · a teams probe on `:3100` (Leave on an artist's Studios column, Invite to team on a studio's guest cards, no page error) · the dry run 13/13 rolled back (definer and authenticated only; no live visiting_faculty left; a stranger and an owner refused in words; the member's seat and claims soft-deleted; the owner told; leaving twice refused).
 
 > ### TEAM IS MY TEAM · STUDIOS · CREWS, MANAGE IN THE SWITCHER, INSTAGRAM OPENS INSTAGRAM, ONE HEADING WAVE A VISIT, VISITORS' NUMBERS OPEN NOTHING (4 Dec 2026, latest) — no migration · ✅ PUSHED AND LIVE (`76d22660`)
@@ -11647,7 +11647,7 @@ summary; the report has the evidence.
 
 ## NEXT TO DO — replaced on every push (Rule 13)
 
-0d1. **ONE MIGRATION HELD — `20261204090000_a_member_can_leave_and_visiting_faculty_folds`** (4 Dec 2026). ⚠ Rule 9. What it does:
+0d1. **~~ONE MIGRATION HELD~~ — ✅ APPLIED 4 Dec 2026** — `20261204090000_a_member_can_leave_and_visiting_faculty_folds`. Nothing is pending in the database. Kept for the record. ⚠ Rule 9. What it does:
    * **A new function, `leave_business(p_business_id)`** (security definer; authenticated and service_role only, not anon):
      * it refuses anybody not on the team, and an owner (*"hand it over first"*);
      * it soft-deletes the caller's own seat and their `class_people` rows on that business;

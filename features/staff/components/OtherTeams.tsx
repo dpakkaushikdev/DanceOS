@@ -185,7 +185,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
         <div data-testid="member-crews">
           <div style={head}>Crews you are in · {crews.length}</div>
           {crews.map((c) => (
-            <CrewCard key={c.id} crew={c} own={false} since={c.since} foundedByMe={c.foundedByMe} detailHref={`/team/other/crew/${c.id}`} />
+            <CrewCard key={c.id} crew={c} own={false} since={c.since} foundedByMe={c.foundedByMe} detailHref={`/team/other/crew/${c.id}`} leaveMemberId={c.memberId} />
           ))}
         </div>
       ) : null}

@@ -36,7 +36,7 @@ export interface OtherTeamsData {
   crewAsks: CrewInviteRow[];
   studioTeams: StudioTeamRow[];
   artistTeams: ArtistTeamRow[];
-  crews: Array<CrewSummary & { since: string; foundedByMe: boolean }>;
+  crews: Array<CrewSummary & { since: string; foundedByMe: boolean; memberId: string }>;
   /** every invitation already answered — studio, artist and crew — one sheet */
   answered: AnsweredInviteRow[];
   inboxOff: AskKind[];

@@ -8,6 +8,7 @@ import { DeskBody, DeskTop } from "@/components/ui/DeskSections";
 import { ToolActions, ToolBody, ToolCard, ToolChip, ToolFacts, ToolHead, toolBtn } from "@/components/ui/ToolCard";
 import { CrewI } from "./crew-kit";
 import { ReclaimCrewButton } from "./ReclaimCrewButton";
+import { LeaveCrewButton } from "./LeaveCrewButton";
 
 /** The Crews hub — prototype S_bizhub with kind="crews" (2585-2691): TWO LISTS,
  *  BECAUSE THERE ARE TWO RELATIONSHIPS. "A crew you lead and a crew you dance in
@@ -34,6 +35,7 @@ export function CrewCard({
   since,
   foundedByMe = false,
   detailHref,
+  leaveMemberId,
 }: {
   crew: CrewSummary;
   own: boolean;
@@ -43,6 +45,8 @@ export function CrewCard({
    *  (19 Oct 2026, the user: "other team cards in team should also have a detail
    *  page which shows work done for that particular crew, artist and studio") */
   detailHref?: string;
+  /** your own seat row on a crew you are IN — draws Leave (4 Dec 2026) */
+  leaveMemberId?: string;
 }) {
   const tint = CREW_TINT;
   const detail = detailHref ? (
@@ -50,6 +54,7 @@ export function CrewCard({
       Detail ›
     </Link>
   ) : null;
+  const leave = !own && leaveMemberId ? <LeaveCrewButton memberId={leaveMemberId} crewId={crew.id} name={crew.name} /> : null;
   return (
     <ToolCard href={`/crew/${crew.id}`} hrefLabel={`${crew.name} — ${own ? "manage the crew" : "open the profile"}`}>
       {/* ⚠ THE FACE AND THE NAME ARE THE DOOR TO THE CREW'S PROFILE (4 Oct 2026,
@@ -98,9 +103,13 @@ export function CrewCard({
           {/* ⚠ THE FOUNDER'S DOOR BACK (30 Sep 2026), still named "Take {crew} back" */}
           <ReclaimCrewButton crewId={crew.id} crewName={crew.name} wrapStyle={{ flex: "1 1 0", minWidth: 0 }} buttonStyle={{ ...toolBtn("secondary", tint), width: "100%", color: tint }} />
           {detail}
+          {leave}
         </ToolActions>
-      ) : detail ? (
-        <ToolActions>{detail}</ToolActions>
+      ) : detail || leave ? (
+        <ToolActions>
+          {detail}
+          {leave}
+        </ToolActions>
       ) : null}
     </ToolCard>
   );

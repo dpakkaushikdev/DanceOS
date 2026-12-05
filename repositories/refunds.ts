@@ -139,7 +139,7 @@ export async function findMyRefunds(supabase: SupabaseClient): Promise<RefundLed
 export async function findRefundsByClass(
   supabase: SupabaseClient,
   classId: string
-): Promise<RefundRequest[]> {
+): Promise<RefundLedgerRow[]> {
   const { data, error } = await supabase
     .from("refunds")
     .select(REFUND_SELECT)
@@ -151,19 +151,9 @@ export async function findRefundsByClass(
   if (error) {
     throw new Error(`refunds.findByClass failed: ${error.message}`);
   }
-  return (data as unknown as RefundRow[]).map((r) => ({
-    id: r.id,
-    userId: r.user_id,
-    learnerName: r.profiles?.full_name ?? "Someone",
-    amountInr: r.amount_inr,
-    reason: r.reason,
-    status: r.status,
-    createdAt: r.created_at,
-    decidedAt: r.decided_at,
-    decisionNote: r.decision_note,
-    settledOffline: r.settled_offline,
-    hasRailReference: r.provider_refund_id !== null,
-  }));
+  /* the ledger's own shape since 5 Dec 2026, so the class tab draws the SAME
+     RefundRow the ledger does (money re-cut part 3) */
+  return (data as unknown as LedgerRow[]).map(toLedger);
 }
 
 /** WHOSE PENDING REFUNDS TO ASK THE RAIL ABOUT — one class's queue, one

@@ -41,7 +41,7 @@ import type { ClassPerson } from "@/types/classPerson";
 import type { PublicClassListing } from "@/types/class";
 import type { ClassBookingStatus } from "@/types/classBooking";
 import type { ClassMoney, PaidReceipt } from "@/types/payment";
-import type { RefundRequest } from "@/types/refund";
+import type { RefundLedgerRow } from "@/repositories/refunds";
 import { AddAssistant, AskNewTeacher, AssistantControls, StepDownButton } from "./ClassTeamControls";
 import { ClosedDraftButtons, DraftButtons } from "./ClassCardActions";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -221,7 +221,7 @@ export interface ClassDetailProps {
   standingRefunds?: boolean;
   /** Refund requests against this class — fetched only for a viewer who may
    *  settle them (owner, or a confirmed classPerson holding the refunds job). */
-  refunds?: RefundRequest[];
+  refunds?: RefundLedgerRow[];
   /** Whether this viewer may answer those requests. */
   canSettleRefunds?: boolean;
   /** What this class took and what is going back out — fetched for the owner

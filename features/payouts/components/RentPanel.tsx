@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { bizCard } from "@/features/crews/components/crew-kit";
 import { money as rupees } from "@/features/payouts/components/earnings-kit";
 import { PaidCovers, coveredWords } from "@/features/payouts/components/PaidCovers";
-import { SettleSheet } from "@/features/payouts/components/SettleSheet";
-import { recordRentPaymentAction, voidRentPaymentAction } from "@/features/payouts/server-actions/payouts";
+import { PaySheet } from "@/features/money/components/PaySheet";
+import { voidRentPaymentAction } from "@/features/payouts/server-actions/payouts";
 import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
 import { ToolChip, ToolFacts, toolBtn } from "@/components/ui/ToolCard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -64,8 +64,8 @@ function PaymentRow({ p, other, onVoid, dispute }: { p: RentPayment; other: stri
 
 /** The payer's side: one card per studio — what it adds up to, the classes not
  *  paid for yet, Pay rent, and every payment with the classes it covered.
- *  ⚠ NO LUMP SUM (19 Oct 2026, the user: "remove lump sump for studio rent"):
- *  rent is paid per class, so every rupee says which class it was for. */
+ *  Pay rent opens the one `PaySheet` (money re-cut part 5): per class, or a lump
+ *  sum again since the user's 4 Dec 2026 decision. */
 export function RentToPay({
   payerBusinessId,
   venues,
@@ -201,27 +201,14 @@ export function RentToPay({
         />
       ) : null}
       {open ? (
-        <SettleSheet
-          title={`Pay rent to ${open.venueName}`}
-          face={{ name: open.venueName, photoPath: null }}
+        <PaySheet
+          to={{ kind: "rent", payerBusinessId, venueBusinessId: open.venueBusinessId, venueName: open.venueName, unpaid: open.unpaid }}
           tint={TINT}
-          itemsHead="CLASSES IN THEIR ROOMS"
-          emptyWords="Every class here is paid for."
-          items={open.unpaid.map((s) => ({ id: s.sessionId, kind: "session" as const, title: s.classTitle, sub: sessionDayLabel(s.startsAt), prefillInr: s.rentInr && s.rentInr > 0 ? s.rentInr : undefined }))}
           onClose={close}
-          onSettle={async (lines, meta) => {
-            const out = await recordRentPaymentAction({
-              payerBusinessId,
-              venueBusinessId: open.venueBusinessId,
-              lines: lines.flatMap((l) => ("sessionId" in l ? [{ sessionId: l.sessionId, rateInr: l.rateInr }] : [])),
-              ...meta,
-            });
-            if (!out.error) {
-              toast(`${rupees(lines.reduce((n, l) => n + l.rateInr, 0))} rent recorded for ${open.venueName}`);
-              close();
-              router.refresh();
-            }
-            return out;
+          onDone={(words) => {
+            toast(words);
+            close();
+            router.refresh();
           }}
         />
       ) : null}

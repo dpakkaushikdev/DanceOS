@@ -9,6 +9,10 @@ import { findProfileById } from "@/repositories/profiles";
 import { findPublicBusiness } from "@/repositories/publicProfile";
 import { findRentVenues } from "@/repositories/rent";
 import { publicProfilePath } from "@/lib/routes/publicProfile";
+import { findPayeeRates } from "@/repositories/payeeRates";
+import { findUpiForPaying } from "@/repositories/profiles";
+import { findDisputesFor, latestByTarget, type DisputeKind } from "@/repositories/disputes";
+import type { PayTo } from "@/features/money/components/PaySheet";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -23,7 +27,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  *  business you own; without it, from you — your own money and your artist
  *  page's, which is the same person's money.
  *
- *  READ-ONLY. Every figure is the one money list (`repositories/ledger.ts`)
+ *  Pay and Dispute since part 5 — each through the RPCs that already guard
+ *  them (only the payer's owner records). Every figure is the one money list (`repositories/ledger.ts`)
  *  narrowed by `entriesWith`, so it can show nothing the Invoices screen of the
  *  same side cannot. ⚠ `?as` is RE-CHECKED: money is the owner's (R79), and a
  *  URL is a request, never an authority. No `loading.tsx`: a redirect inside a
@@ -100,9 +105,11 @@ export default async function YouAndRoute({
   let name = entries[0]?.who ?? "";
   let eyebrow = kind === "person" ? "PERSON" : "STUDIO";
   let artistPage = false;
+  let avatarPath: string | null = null;
   if (kind === "person") {
     const p = await findProfileById(supabase, id).catch(() => null);
     name = p?.fullName || name || "Somebody";
+    avatarPath = p?.avatarPath ?? null;
   } else {
     const b = await findPublicBusiness(supabase, id).catch(() => null);
     if (b?.type === "artist_page") {
@@ -121,10 +128,21 @@ export default async function YouAndRoute({
   /* ── WHAT IS STILL OWED, in the words the desks already count ── */
   const owed: string[] = [];
   const doors: Array<{ href: string; label: string }> = [];
+  let pay: PayTo | null = null;
   if (seat && kind === "person") {
-    const ledger = await findBusinessPayLedger(supabase, seat.business.id, now.toISOString()).catch(() => null);
+    const [ledger, rates, upi] = await Promise.all([
+      findBusinessPayLedger(supabase, seat.business.id, now.toISOString()).catch(() => null),
+      findPayeeRates(supabase, seat.business.id).catch(() => new Map<string, number>()),
+      /* the RPC answers null for anyone the owner may not pay; fails soft */
+      findUpiForPaying(supabase, id, seat.business.id).catch(() => null),
+    ]);
     const row = ledger?.people.find((p) => p.userId === id);
     if (row && row.unsettledCount > 0) owed.push(`${plural(row.unsettledCount, "class or enquiry", "classes and enquiries")} still to pay them for`);
+    /* part 5: Pay is here — a team member or a guest, the same sheet. Somebody
+       with no work here and no payment yet is not somebody this business pays. */
+    if (row || entries.length > 0) {
+      pay = { kind: "person", businessId: seat.business.id, userId: id, name, avatarPath, rateInr: rates.get(id) ?? 0, unpaid: row?.unpaid ?? [], unpaidEnquiries: row?.unpaidEnquiries ?? [], upi };
+    }
     doors.push({ href: `/business/${seat.business.id}/people/${id}`, label: "Classes, stats and Pay" });
   } else if (seat && kind === "business") {
     if (seat.business.type === "studio") doors.push({ href: `/business/${seat.business.id}/renters/${id}`, label: "Classes they hold here" });
@@ -138,6 +156,7 @@ export default async function YouAndRoute({
     const venue = venues.find((v) => v.venueBusinessId === id);
     const rentDue = venue ? venue.unpaid.filter((s) => s.ended).length : 0;
     if (rentDue > 0) owed.push(`Rent still to pay for ${plural(rentDue, "class", "classes")}`);
+    if (venue && myPage) pay = { kind: "rent", payerBusinessId: myPage.id, venueBusinessId: id, venueName: name, unpaid: venue.unpaid };
     if (studio || venue || memberships.some((m) => m.business.id === id)) {
       doors.push({ href: `/team/other/business/${id}`, label: venue ? "Your work there, rent and Pay" : "Your work there" });
     }
@@ -146,8 +165,30 @@ export default async function YouAndRoute({
     doors.push({ href: `/person/${id}`, label: "Their profile" });
   }
 
+  /* ── part 5: A DISPUTE CONTROL ON EVERY PAYMENT AND RENT LINE — the whole
+     payment's dispute (`payout` / `rent_payment`); the RPCs decide who may raise
+     or answer. Paid TO them → you are the payer; paid to YOU → you were paid. */
+  const targets = new Map<string, { kind: DisputeKind; targetId: string; side: "paid" | "payer" }>();
+  for (const e of entries) {
+    const side = e.direction === "out" ? "payer" : "paid";
+    if (e.kind === "payout") targets.set(e.id, { kind: "payout", targetId: e.id.startsWith("payout:") ? e.id.slice(7) : e.id, side });
+    else if (e.kind === "rent") targets.set(e.id, { kind: "rent_payment", targetId: e.id.split(":")[0], side });
+  }
+  const tv = [...targets.values()];
+  const found = tv.length
+    ? latestByTarget(
+        await findDisputesFor(supabase, {
+          payoutIds: tv.filter((t) => t.kind === "payout").map((t) => t.targetId),
+          rentPaymentIds: tv.filter((t) => t.kind === "rent_payment").map((t) => t.targetId),
+        }).catch(() => [])
+      )
+    : new Map();
+  const disputes = Object.fromEntries([...targets.entries()].map(([eid, t]) => [eid, { ...t, dispute: found.get(t.targetId) ?? null }]));
+
   return (
     <YouAndScreen
+      pay={pay}
+      disputes={disputes}
       name={name}
       youWord={seat ? seat.business.name : "You"}
       eyebrow={eyebrow}

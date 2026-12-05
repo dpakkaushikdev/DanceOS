@@ -2,18 +2,25 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "@/components/ui/Toast";
+import { toolBtn } from "@/components/ui/ToolCard";
+import { DisputeControl } from "@/features/payouts/components/DisputeControl";
 import { rupees } from "@/lib/format/money";
 import type { LedgerEntry } from "@/repositories/ledger";
+import type { DisputeKind, PaymentDispute } from "@/repositories/disputes";
+import { PaySheet, type PayTo } from "./PaySheet";
 import { LedgerRow } from "@/features/settings/components/LedgerRow";
 import { ReceiptSheet } from "@/features/settings/components/ReceiptSheet";
 import { BizPage, bizCard, ghostBtn } from "@/features/settings/components/settings-kit";
 
 /** "YOU & {name}" (money re-cut part 4, 6 Dec 2026) — the one money list
  *  narrowed to one counterparty: a person, a studio, an artist page or a crew,
- *  from either side. READ-ONLY in part 4: the figures, what is still owed (in
- *  words, as the desks already count it), every entry between you opening the
- *  one `ReceiptSheet`, and doors to the pages that still hold Pay, the classes
- *  and the stats until parts 5–7 move them here. */
+ *  from either side: the figures, what is still owed (in words, as the desks
+ *  already count it), every entry between you opening the one `ReceiptSheet`,
+ *  and doors to the pages that still hold the classes and the stats.
+ *  Part 5 (6 Dec 2026) adds Pay — the one `PaySheet`, team, guest or rent — and
+ *  a `DisputeControl` under every payment and rent line. */
 
 export interface YouAndProps {
   name: string;
@@ -26,7 +33,13 @@ export interface YouAndProps {
   owed: string[];
   doors: Array<{ href: string; label: string }>;
   emptyWords: string;
+  /** part 5: who Pay pays — a person (team or guest) or rent; absent, no Pay */
+  pay?: PayTo | null;
+  /** part 5: the Dispute control under every payment and rent line, by entry id */
+  disputes?: Record<string, { kind: DisputeKind; targetId: string; side: "paid" | "payer"; dispute: PaymentDispute | null }>;
 }
+
+const PAY_TINT = "#7C3AED";
 
 function Tile({ label, value, testId }: { label: string; value: string; testId: string }) {
   return (
@@ -37,8 +50,10 @@ function Tile({ label, value, testId }: { label: string; value: string; testId: 
   );
 }
 
-export function YouAndScreen({ name, youWord, eyebrow, entries, totals, owed, doors, emptyWords }: YouAndProps) {
+export function YouAndScreen({ name, youWord, eyebrow, entries, totals, owed, doors, emptyWords, pay = null, disputes = {} }: YouAndProps) {
+  const router = useRouter();
   const [open, setOpen] = useState<LedgerEntry | null>(null);
+  const [paying, setPaying] = useState(false);
   return (
     <BizPage
       title={`${youWord} & ${name}`}
@@ -60,12 +75,27 @@ export function YouAndScreen({ name, youWord, eyebrow, entries, totals, owed, do
               {w}
             </div>
           ))}
+          {pay ? (
+            <button type="button" data-testid="youand-pay" onClick={() => setPaying(true)} style={{ ...toolBtn("primary", PAY_TINT), width: "100%", minHeight: 44 }}>
+              {pay.kind === "rent" ? "Pay rent" : "Pay"}
+            </button>
+          ) : null}
         </div>
       }
     >
-      {entries.map((r) => (
-        <LedgerRow key={r.id} entry={r} onOpen={setOpen} />
-      ))}
+      {entries.map((r) => {
+        const d = disputes[r.id];
+        return (
+          <div key={r.id}>
+            <LedgerRow entry={r} onOpen={setOpen} />
+            {d ? (
+              <div data-testid="youand-dispute" style={{ margin: "-4px 0 10px 8px" }}>
+                <DisputeControl kind={d.kind} targetId={d.targetId} label={`${r.what} · ${r.number}`} paidInr={r.amountInr} dispute={d.dispute} side={d.side} />
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
       {entries.length === 0 ? (
         <div data-testid="youand-empty" style={{ ...bizCard, textAlign: "center", border: "1.5px dashed var(--el)", padding: "22px 16px" }}>
           <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 5 }}>No money between you yet</div>
@@ -78,6 +108,18 @@ export function YouAndScreen({ name, youWord, eyebrow, entries, totals, owed, do
         </Link>
       ))}
       {open ? <ReceiptSheet entry={open} onClose={() => setOpen(null)} /> : null}
+      {paying && pay ? (
+        <PaySheet
+          to={pay}
+          tint={PAY_TINT}
+          onClose={() => setPaying(false)}
+          onDone={(words) => {
+            setPaying(false);
+            toast(words);
+            router.refresh();
+          }}
+        />
+      ) : null}
     </BizPage>
   );
 }

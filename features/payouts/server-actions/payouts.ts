@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { confirmPayoutReceived, recordSessionPayment, setPayoutStatus, voidPayout } from "@/repositories/payouts";
-import { recordRentPayment, voidRentPayment } from "@/repositories/rent";
+import { recordRentAmount, recordRentPayment, voidRentPayment } from "@/repositories/rent";
 
 /** ⚠ Money. Team pay and rent are RECORDS of a settlement already made — DanceOS
  *  moves no money (Step 13), and Cashfree Payouts is "switched on later" (the
@@ -64,6 +64,13 @@ const rentSchema = z
   })
   .refine((v) => v.lines.some((l) => l.rateInr > 0), { message: "Enter an amount for at least one" });
 
+const rentAmountSchema = z.object({
+  payerBusinessId: z.string().uuid(),
+  venueBusinessId: z.string().uuid(),
+  amountInr: z.number().int().min(1, "Enter an amount").max(1_000_000),
+  ...meta,
+});
+
 const statusSchema = z.object({
   payoutId: z.string().uuid(),
   status: STATUS,
@@ -95,6 +102,7 @@ function revalidateMoneySurfaces(businessId?: string) {
   revalidatePath("/business/[businessId]/staff", "page");
   revalidatePath("/business/[businessId]/staff/[userId]", "page");
   revalidatePath("/team");
+  revalidatePath("/with/[kind]/[id]", "page");
   revalidatePath("/earnings");
   revalidatePath("/");
 }
@@ -153,10 +161,26 @@ export async function recordRentPaymentAction(input: z.input<typeof rentSchema>)
   }
 }
 
-/* ⚠ NO LUMP-SUM RENT (19 Oct 2026, the user: "remove lump sump for studio rent")
-   — `recordRentAmountAction` is deleted so nothing in the app can send one; the
-   RPC stays in the database, and a lump sum recorded before today still reads as
-   one ("Lump sum" in its payment row). */
+/** RENT AS A LUMP SUM, against no class — BACK in the money re-cut part 5 (the
+ *  user, 4 Dec 2026: "rent per session or lump sum, same Pay sheet as team pay"),
+ *  overruling 19 Oct's removal. `record_rent_amount` never left the database: it
+ *  refuses anyone but the paying page's owner, and a venue the page holds no
+ *  class in. */
+export async function recordRentAmountAction(input: z.input<typeof rentAmountSchema>): Promise<PayoutActionResult> {
+  const parsed = rentAmountSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: firstIssue(parsed.error), payoutId: null };
+  }
+  const supabase = await requireUser();
+  try {
+    await recordRentAmount(supabase, parsed.data);
+    revalidateMoneySurfaces(parsed.data.payerBusinessId);
+    revalidateMoneySurfaces(parsed.data.venueBusinessId);
+    return { error: null, payoutId: null };
+  } catch (error: unknown) {
+    return { error: error instanceof Error ? error.message : "Could not record that rent", payoutId: null };
+  }
+}
 
 export async function voidRentPaymentAction(input: { id: string }): Promise<PayoutActionResult> {
   const parsed = idSchema.safeParse(input);

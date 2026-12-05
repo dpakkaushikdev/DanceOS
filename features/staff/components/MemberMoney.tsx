@@ -6,7 +6,7 @@ import { DeleteIconButton } from "@/components/ui/DeleteIconButton";
 import { toolBtn } from "@/components/ui/ToolCard";
 import { toast } from "@/components/ui/Toast";
 import { setPayoutStatusAction, voidPayoutAction } from "@/features/payouts/server-actions/payouts";
-import { TeamPaySheet } from "./TeamPaySheet";
+import { PaySheet } from "@/features/money/components/PaySheet";
 import { money } from "@/features/payouts/components/earnings-kit";
 import { sessionDayLabel } from "@/lib/format/session";
 import { INK, MUTED, SUB } from "@/lib/design/tokens";
@@ -101,13 +101,9 @@ export function MemberToSettle({
         )}
       </div>
       {open ? (
-        <TeamPaySheet
-          businessId={businessId}
-          person={person}
-          ledger={ledger}
-          upi={upi}
+        <PaySheet
+          to={{ kind: "person", businessId, userId: person.userId, name: person.name, avatarPath: person.avatarPath, rateInr, unpaid: sessions, unpaidEnquiries: enquiries, upi }}
           tint={tint}
-          rateInr={rateInr}
           onClose={() => {
             setOpen(false);
             setTimeout(dropPayParam, 0);

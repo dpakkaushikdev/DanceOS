@@ -113,6 +113,8 @@ export function EarningsScreen({
   lead?: ReactNode;
   children?: ReactNode;
 }) {
+  /* the base may already carry a query (`/money?show=earnings`, money re-cut part 8) */
+  const baseQ = basePath.includes("?") ? `${basePath}&` : `${basePath}?`;
   const router = useRouter();
   const range = report.range ?? null;
   const buckets = report.buckets;
@@ -179,7 +181,7 @@ export function EarningsScreen({
           {PERIODS.map(([p, label]) => {
             const on = !range && report.period === p;
             return (
-              <Link key={p} href={`${basePath}?period=${p}`} replace scroll={false} aria-current={on ? "true" : undefined} style={columnTab(on)}>
+              <Link key={p} href={`${baseQ}period=${p}`} replace scroll={false} aria-current={on ? "true" : undefined} style={columnTab(on)}>
                 {label}
               </Link>
             );
@@ -199,7 +201,7 @@ export function EarningsScreen({
         {/* ‹ the window you are looking at › */}
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
           {range ? (
-            <Link href={`${basePath}?${rangeQuery(shiftRange(range, -1))}`} replace scroll={false} aria-label="Earlier" style={{ ...chipBtn, padding: "6px 10px" }}>
+            <Link href={`${baseQ}${rangeQuery(shiftRange(range, -1))}`} replace scroll={false} aria-label="Earlier" style={{ ...chipBtn, padding: "6px 10px" }}>
               ‹
             </Link>
           ) : (
@@ -218,7 +220,7 @@ export function EarningsScreen({
             ) : null}
           </div>
           {range ? (
-            <Link href={`${basePath}?${rangeQuery(shiftRange(range, 1))}`} replace scroll={false} aria-label="Later" style={{ ...chipBtn, padding: "6px 10px" }}>
+            <Link href={`${baseQ}${rangeQuery(shiftRange(range, 1))}`} replace scroll={false} aria-label="Later" style={{ ...chipBtn, padding: "6px 10px" }}>
               ›
             </Link>
           ) : (
@@ -348,7 +350,7 @@ export function EarningsScreen({
           onApply={(from, to) => {
             setCustomOpen(false);
             setPicked(null);
-            router.replace(`${basePath}?from=${from}&to=${to}`, { scroll: false });
+            router.replace(`${baseQ}from=${from}&to=${to}`, { scroll: false });
           }}
         />
       ) : null}

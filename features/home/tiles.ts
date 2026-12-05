@@ -54,7 +54,7 @@ export const tilesFor = (kind: HomeKind, pageId: string | null): Tile[] => {
       { name: "Teams", href: "/team", k: "team", c: DOS_TOOLS.team.c },
       t.practice,
       t.routines,
-      { name: DOS_TOOLS.earn.name, href: "/earnings", k: "earn", c: DOS_TOOLS.earn.c },
+      { name: DOS_TOOLS.earn.name, href: "/money?show=earnings", k: "earn", c: DOS_TOOLS.earn.c },
       t.subscription,
     ];
   }
@@ -66,7 +66,7 @@ export const tilesFor = (kind: HomeKind, pageId: string | null): Tile[] => {
     { name: DOS_TOOLS.students.name, href: desk("students"), k: "students", c: DOS_TOOLS.students.c },
     { name: DOS_TOOLS.team.name, href: pageId ? desk("staff") : "/team", k: "team", c: DOS_TOOLS.team.c },
     t.memberships,
-    { name: DOS_TOOLS.earn.name, href: desk("earnings"), k: "earn", c: DOS_TOOLS.earn.c },
+    { name: DOS_TOOLS.earn.name, href: desk("money?show=earnings"), k: "earn", c: DOS_TOOLS.earn.c },
     t.practice,
     t.routines,
     { name: DOS_TOOLS.assets.name, href: desk("assets"), k: "assets", c: DOS_TOOLS.assets.c },
@@ -96,7 +96,7 @@ export const studioTilesFor = (businessId: string, memberRole: MemberRole): Tile
     ...(isOwner
       ? ([
           { name: DOS_TOOLS.memberships.name, href: desk("memberships"), k: "memberships", c: DOS_TOOLS.memberships.c },
-          { name: DOS_TOOLS.earn.name, href: desk("earnings"), k: "earn", c: DOS_TOOLS.earn.c },
+          { name: DOS_TOOLS.earn.name, href: desk("money?show=earnings"), k: "earn", c: DOS_TOOLS.earn.c },
           { name: DOS_TOOLS.assets.name, href: desk("assets"), k: "assets", c: DOS_TOOLS.assets.c },
         ] as Tile[])
       : []),

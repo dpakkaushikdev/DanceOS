@@ -30,7 +30,7 @@ export function YourClassPay({ pay, kind }: { pay: MyClassPay; kind: "artist" | 
           {row("Your rate", pay.rateInr !== null ? `${money(pay.rateInr)} / session` : "Set when paying", "var(--sub)")}
         </div>
         <Link
-          href="/earnings"
+          href="/money?show=earnings"
           data-testid="your-class-pay-dispute"
           style={{
             display: "flex",

@@ -160,7 +160,7 @@ const ROUTES: Route[] = [
               { label: "Classes", href: `/business/${m[1]}/classes` },
               { label: "Team", href: `/business/${m[1]}/staff` },
               { label: "Rooms", href: `/business/${m[1]}/rooms` },
-              { label: "Earnings", href: `/business/${m[1]}/earnings` },
+              { label: "Earnings", href: `/business/${m[1]}/money?show=earnings` },
             ],
             steps: [
               { css: '[data-testid="hero-corner"]', text: "The pencil turns edit mode on." },
@@ -272,7 +272,7 @@ const ROUTES: Route[] = [
       startHere: "Start here: Add Team Members — they are asked, and join when they say yes.",
       actions: [
         { label: "Add Team Members", href: `/business/${m[1]}/staff` },
-        { label: "Earnings", href: `/business/${m[1]}/earnings` },
+        { label: "Earnings", href: `/business/${m[1]}/money?show=earnings` },
       ],
       steps: [DESK_TOP, DESK_ADD, DESK_BODY, HELP],
     }),
@@ -306,15 +306,16 @@ const ROUTES: Route[] = [
     }),
   },
   {
-    pattern: /^\/business\/([^/]+)\/earnings\/?$/,
+    /* the Money page (money re-cut part 8) — Earnings is one of its tabs */
+    pattern: /^\/business\/([^/]+)\/money\/?$/,
     build: (m) => ({
       key: "business-earnings",
-      title: "Earnings",
-      description: "What came in, what went out, and what is left — by day, week, month or year.",
-      startHere: "Start here: pick a period at the top.",
+      title: "Money",
+      description: "To do, every payment in and out, earnings by period, refunds, and how you are paid — one place.",
+      startHere: "Start here: To do shows what is waiting; Earnings picks a period at the top.",
       actions: [
-        { label: "Refunds", href: `/business/${m[1]}/refunds` },
-        { label: "Invoices", href: `/business/${m[1]}/invoices` },
+        { label: "Refunds", href: `/business/${m[1]}/money?show=refunds` },
+        { label: "Activity", href: `/business/${m[1]}/money?show=activity` },
         { label: "Team", href: `/business/${m[1]}/staff` },
       ],
       steps: [DESK_TOP, { css: '[data-testid="earn-trend"]', text: "The shape of it — press a column to read that day." }, { css: '[data-testid="earn-line"]', text: "Every line opens onto the rows behind it." }, HELP],

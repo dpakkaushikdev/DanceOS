@@ -176,7 +176,7 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
         role: "teaching",
       })
     ),
-    ...(myPage ? [refundsItem(pageRefunds, `/business/${myPage.id}/refunds`, "teaching")].filter((x): x is ClassItem => x !== null) : []),
+    ...(myPage ? [refundsItem(pageRefunds, `/business/${myPage.id}/money?show=refunds`, "teaching")].filter((x): x is ClassItem => x !== null) : []),
     /* an ask you sent on a class that is already out (an assistant, mostly) — a
        draft's own asks are on its card */
     ...classOut

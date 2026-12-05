@@ -103,6 +103,8 @@ function revalidateMoneySurfaces(businessId?: string) {
   revalidatePath("/business/[businessId]/staff/[userId]", "page");
   revalidatePath("/team");
   revalidatePath("/with/[kind]/[id]", "page");
+  revalidatePath("/money");
+  revalidatePath("/business/[businessId]/money", "page");
   revalidatePath("/earnings");
   revalidatePath("/");
 }

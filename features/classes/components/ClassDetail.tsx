@@ -1668,7 +1668,7 @@ export function ClassDetail({
             seatsTaken={Math.max(checkedInCount, filled)}
             capacity={c.capacity}
             figures={classMoney}
-            earningsHref={`/business/${c.businessId}/earnings`}
+            earningsHref={`/business/${c.businessId}/money?show=earnings`}
           />
         )}
 

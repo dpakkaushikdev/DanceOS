@@ -117,7 +117,7 @@ export default async function YouAndRoute({
   }
   if ((seat && kind === "business" && id === seat.business.id) || (!seat && kind === "person" && id === user.id)) {
     /* "you & you" is the Invoices screen */
-    redirect(seat ? `/business/${seat.business.id}/invoices` : "/invoices");
+    redirect(seat ? `/business/${seat.business.id}/money?show=activity` : "/money?show=activity");
   }
   const entries = entriesWith(all, party);
 

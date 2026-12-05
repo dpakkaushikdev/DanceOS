@@ -118,7 +118,7 @@ export default async function BusinessClassesPage({
         role: "yours",
       })
     ),
-    ...[refundsItem(refunds, `/business/${businessId}/refunds`, "yours")].filter((x): x is ClassItem => x !== null),
+    ...[refundsItem(refunds, `/business/${businessId}/money?show=refunds`, "yours")].filter((x): x is ClassItem => x !== null),
     ...requestsOut
       .filter((r) => r.status === "asked" && !askExpired(r, nowMs) && r.kind === "classPerson" && !(r.danceClass && draftIds.has(r.danceClass.id)))
       .map((r) => askYouSentItem(r, artistOf(r.danceClass?.id), "yours")),

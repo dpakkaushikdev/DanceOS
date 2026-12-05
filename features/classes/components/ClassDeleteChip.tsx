@@ -65,7 +65,7 @@ export function ClassDeleteChip({
     /* a deleted class no longer resolves at its own link: with people refunded
        the next screen is where those refunds are settled (the sentence promises
        it), and with nobody on it, the register it came off */
-    router.replace(paid > 0 ? `/business/${businessId}/refunds` : `/business/${businessId}/classes`);
+    router.replace(paid > 0 ? `/business/${businessId}/money?show=refunds` :`/business/${businessId}/classes`);
   };
 
   /* ⚠ HONEST PER CASE (11 Oct 2026, B18). It said "must be refunded" and sent

@@ -19,7 +19,7 @@ Keys for all of these are in `.env.local` (gitignored). Any older record below t
 
 **Where things stand**
 * Live: https://danceos-sigma.vercel.app, `main` on `origin` (`dpakkaushikdev/DanceOS`). Nothing is pending in the database.
-* **The money re-cut is the current work.** Its whole plan and status is **`docs/MONEY-RECUT.md`** — parts 1–7 are live (4b with 6). **Next: part 8 (one Money tile in Settings: Earnings · Activity · To do).**
+* **The money re-cut is the current work.** Its whole plan and status is **`docs/MONEY-RECUT.md`** — parts 1–8 are live (4b with 6). **Next: part 9 (clean-up, e2e re-cut, the whole suite, go-live).**
 
 **How to work (so chats do not break)**
 * **One part per chat.** Read only `docs/MONEY-RECUT.md` and the files that part names. Edit → `npm run typecheck` → `npm run lint` → `npm run build` (stop the :3100 server first) → commit → push → tick the part in `docs/MONEY-RECUT.md` in the same push.

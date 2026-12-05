@@ -326,14 +326,11 @@ export function SettingsSheet({
               {/* ⚠ NO SUBSCRIPTION TILE (26 Sep 2026): it is the Subscription tile
                   on Home for the account, and `/business/{id}/subscription` for
                   this studio's own mandate, reached from the same place */}
-              <Tile icon={ICONS.invoices("#3B82F6")} href={`${desk}/invoices`} onNavigate={go}>
-                Invoices
-              </Tile>
-              <Tile icon={ICONS.refunds("#F97316")} href={`${desk}/refunds`} onNavigate={go}>
-                Refunds
-              </Tile>
-              <Tile icon={ICONS.payments("#22C55E")} href={`${desk}/payments`} onNavigate={go}>
-                Payments
+              {/* ONE MONEY TILE (money re-cut part 8, 6 Dec 2026): Invoices, Refunds,
+                  Payments and Earnings are its tabs — To do · Activity · Earnings ·
+                  Refunds · Methods; the old addresses forward (Rule 14) */}
+              <Tile icon={ICONS.payments("#22C55E")} href={`${desk}/money`} onNavigate={go}>
+                Money
               </Tile>
               {/* DELETE STUDIO (18 Oct 2026) — asks first; `delete_studio` decides
                   who may (the main owner) and refuses in words while anything
@@ -429,14 +426,10 @@ export function SettingsSheet({
             THIS ORGANIZATION above. ── */}
         <div style={head}>MONEY</div>
         <div style={grid}>
-          <Tile icon={ICONS.payments("#22C55E")} href={personal ? "/payments" : `${desk}/payments`} onNavigate={go}>
-            Payments
-          </Tile>
-          <Tile icon={ICONS.invoices("#3B82F6")} href={personal ? "/invoices" : `${desk}/invoices`} onNavigate={go}>
-            Invoices
-          </Tile>
-          <Tile icon={ICONS.refunds("#F97316")} href={personal ? "/refunds" : `${desk}/refunds`} onNavigate={go}>
-            Refunds
+          {/* ONE MONEY TILE (money re-cut part 8) — Payments, Invoices, Refunds and
+              Earnings are its tabs; the old addresses forward (Rule 14) */}
+          <Tile icon={ICONS.payments("#22C55E")} href={personal ? "/money" : `${desk}/money`} onNavigate={go}>
+            Money
           </Tile>
         </div>
 

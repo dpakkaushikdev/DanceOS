@@ -101,6 +101,18 @@ const nextConfig: NextConfig = {
       { source: "/business/:businessId/renters/:payerBusinessId", destination: "/with/business/:payerBusinessId?as=:businessId", permanent: false },
       { source: "/team/other/business/:businessId", destination: "/with/business/:businessId", permanent: false },
       { source: "/team/other/crew/:crewId", destination: "/with/crew/:crewId", permanent: false },
+      /* ONE MONEY TILE (money re-cut part 8, 6 Dec 2026): Payments, Invoices,
+         Refunds and Earnings are the Money page's tabs. The query rides along
+         (`?period=`, `?from=&to=`, a refund's `?class=`, Payments' old
+         `?show=verification`, which the page still honours). */
+      { source: "/payments", destination: "/money?show=methods", permanent: false },
+      { source: "/invoices", destination: "/money?show=activity", permanent: false },
+      { source: "/refunds", destination: "/money?show=refunds", permanent: false },
+      { source: "/earnings", destination: "/money?show=earnings", permanent: false },
+      { source: "/business/:businessId/payments", destination: "/business/:businessId/money?show=methods", permanent: false },
+      { source: "/business/:businessId/invoices", destination: "/business/:businessId/money?show=activity", permanent: false },
+      { source: "/business/:businessId/refunds", destination: "/business/:businessId/money?show=refunds", permanent: false },
+      { source: "/business/:businessId/earnings", destination: "/business/:businessId/money?show=earnings", permanent: false },
       /* the crew's battle record */
       { source: "/crews/:crewId/manage/events", destination: "/crews/:crewId/manage", permanent: false },
 

@@ -40,7 +40,9 @@ const personToolOf = (href: string): Tile["k"] | null => {
   if (path === "/business") return "studios";
   if (path.startsWith("/c/")) return "classesmod";
   if (path === "/inbox" || path.startsWith("/inbox/") || path === "/enquiries") return "enquiries";
-  if (/^\/(invoices|refunds|payments|earnings)/.test(path)) return "earn";
+  /* `/money` since part 8 of the money re-cut; the old four still arrive on
+     notifications written before it, and forward there */
+  if (/^\/(money|invoices|refunds|payments|earnings)/.test(path)) return "earn";
   return null;
 };
 

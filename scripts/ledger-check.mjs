@@ -61,6 +61,12 @@ function invoiceSums(rows) {
   };
 }
 const inr = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+/* part 4 (6 Dec 2026): every entry but DanceOS's must name its counterparty,
+   or "You & {name}" silently drops it */
+function partyGaps(ledger) {
+  const gaps = ledger.filter((e) => e.who !== "DanceOS" && !e.party?.id);
+  return gaps.length ? `  ⚠ ${gaps.length} without a party (${[...new Set(gaps.map((g) => g.kind))].join(", ")})` : "";
+}
 
 // ---- who to check: businesses with any money in, and the people who paid ----
 const { data: pays, error: pe } = await admin
@@ -103,7 +109,7 @@ for (const id of businessIds) {
     const t = ledgerTotals(ledger);
     const e = earningsSums(earn);
     const i = invoiceSums(inv);
-    const flag = t.inInr === i.in ? "" : "  ⚠ in≠invoices";
+    const flag = (t.inInr === i.in ? "" : "  ⚠ in≠invoices") + partyGaps(ledger);
     if (flag) diffs++;
     console.log(
       `  ${o.businesses.name.padEnd(20)} ledger in ${inr(t.inInr)} out ${inr(t.outInr)} open ${inr(t.refundsOpenInr)}` +
@@ -127,7 +133,7 @@ for (const uid of payerIds.slice(0, MAX_P)) {
     const t = ledgerTotals(ledger);
     const e = earningsSums(earn);
     const i = invoiceSums(inv);
-    const flag = t.outInr >= i.out ? "" : "  ⚠ out<invoices";
+    const flag = (t.outInr >= i.out ? "" : "  ⚠ out<invoices") + partyGaps(ledger);
     if (flag) diffs++;
     console.log(
       `  ${uid.slice(0, 8)}  ledger in ${inr(t.inInr)} out ${inr(t.outInr)} open ${inr(t.refundsOpenInr)}` +

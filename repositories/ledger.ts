@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RefundStatus } from "@/types/refund";
-import { findBusinessLedger, findMyLedger, type InvoiceRow } from "./invoices";
+import { findBusinessLedger, findMyLedger, type InvoiceRow, type LedgerParty } from "./invoices";
+
+export type { LedgerParty };
 import { findMyRefunds, findRefundsByBusiness, type RefundLedgerRow } from "./refunds";
 
 /** THE ONE MONEY LIST (4 Dec 2026, the money re-cut, part 1a — CLAUDE.md row 0d2).
@@ -46,6 +48,8 @@ export interface LedgerEntry {
   refundProcessing: boolean;
   /** a refund's reason, or the studio's note on its decision */
   note: string | null;
+  /** who the money was with, by id (part 4) — null for DanceOS */
+  party: LedgerParty | null;
 }
 
 function fromInvoice(r: InvoiceRow): LedgerEntry {
@@ -65,6 +69,7 @@ function fromInvoice(r: InvoiceRow): LedgerEntry {
     href: r.href,
     refundProcessing: r.refundProcessing ?? false,
     note: null,
+    party: r.party ?? null,
   };
 }
 
@@ -92,6 +97,7 @@ function fromRefund(r: RefundLedgerRow, side: "payer" | "business"): LedgerEntry
     href: r.classShareSlug ? `/c/${r.classShareSlug}` : null,
     refundProcessing: r.status === "pending" && r.hasRailReference,
     note: r.decisionNote ?? r.reason,
+    party: side === "payer" ? (r.businessId ? { kind: "business", id: r.businessId } : null) : { kind: "person", id: r.userId },
   };
 }
 
@@ -119,6 +125,7 @@ const PAID_STATUS: Record<string, InvoiceRow["status"]> = { done: "paid", in_tra
 
 type PayoutMadeRow = {
   id: string;
+  user_id: string;
   amount_inr: number;
   status: string;
   method: string | null;
@@ -133,7 +140,7 @@ async function findPayoutsMade(supabase: SupabaseClient, businessId: string): Pr
   const { data, error } = await supabase
     .from("payouts")
     .select(
-      "id, amount_inr, status, method, paid_on, profiles (full_name), payout_lines (deleted_at), payout_enquiry_lines (deleted_at)",
+      "id, user_id, amount_inr, status, method, paid_on, profiles (full_name), payout_lines (deleted_at), payout_enquiry_lines (deleted_at)",
     )
     .eq("business_id", businessId)
     .in("status", ["done", "in_transit", "on_hold"])
@@ -167,6 +174,7 @@ async function findPayoutsMade(supabase: SupabaseClient, businessId: string): Pr
       href: null,
       refundProcessing: false,
       note: null,
+      party: { kind: "person", id: p.user_id } as LedgerParty,
     };
   });
 }
@@ -217,6 +225,7 @@ async function findSubscriptionPaymentsMade(supabase: SupabaseClient, businessId
       refundProcessing:
         p.status === "captured" && (p.subscription_refunds ?? []).some((r) => !r.deleted_at && r.status === "pending"),
       note: null,
+      party: null,
     };
   });
 }
@@ -236,6 +245,11 @@ export async function findBusinessMoneyLedger(supabase: SupabaseClient, business
     ...payouts,
     ...subscriptions,
   ].sort(newestFirst);
+}
+
+/** "YOU & {name}" (part 4): the list narrowed to one counterparty */
+export function entriesWith(entries: LedgerEntry[], party: LedgerParty): LedgerEntry[] {
+  return entries.filter((e) => e.party?.kind === party.kind && e.party.id === party.id);
 }
 
 /** totals off the list — what part 1c checks against today's screens */

@@ -66,10 +66,18 @@ export interface InvoiceRow {
   /** a first-month refund Cashfree has accepted and not yet paid out (10 Oct
    *  2026) — the receipt stays PAID until Cashfree says the money moved */
   refundProcessing?: boolean;
+  /** WHO THE MONEY WAS WITH (money re-cut part 4, 6 Dec 2026) — the person or the
+   *  business on the other side, by id, so "You & {name}" can filter the list to
+   *  one counterparty. Null for DanceOS (a subscription). */
+  party?: LedgerParty | null;
 }
+
+/** the other side of an entry: a person (a profile id) or a business (its id) */
+export type LedgerParty = { kind: "person" | "business"; id: string };
 
 interface OrderPaymentRow {
   id: string;
+  user_id: string;
   amount_inr: number;
   method: string | null;
   status: "captured" | "failed" | "refunded";
@@ -77,6 +85,7 @@ interface OrderPaymentRow {
   refunds?: Array<{ amount_inr: number; status: string; deleted_at: string | null }> | null;
   profiles: { full_name: string } | null;
   orders: {
+    business_id?: string | null;
     classes: { style: string; level: string; share_slug: string } | null;
     events: { title: string; share_slug: string } | null;
     businesses: { name: string } | null;
@@ -101,7 +110,7 @@ interface SubscriptionPaymentRow {
 }
 
 const ORDER_SELECT =
-  "id, amount_inr, method, status, created_at, refunds (amount_inr, status, deleted_at), profiles (full_name), orders!inner (enquiry_part, enquiry_quote_id, classes (style, level, share_slug), events (title, share_slug), businesses (name), memberships (name), enquiry_quotes (enquiry_id, enquiries (type_key)))";
+  "id, user_id, amount_inr, method, status, created_at, refunds (amount_inr, status, deleted_at), profiles (full_name), orders!inner (business_id, enquiry_part, enquiry_quote_id, classes (style, level, share_slug), events (title, share_slug), businesses (name), memberships (name), enquiry_quotes (enquiry_id, enquiries (type_key)))";
 const SUBSCRIPTION_SELECT =
   "id, amount_inr, method, status, created_at, kind, subscriptions (kind, businesses (name)), subscription_refunds (status, deleted_at)";
 
@@ -122,6 +131,8 @@ const toOrderRow = (r: OrderPaymentRow, side: "mine" | "business"): InvoiceRow =
   const cls = r.orders?.classes ?? null;
   const ev = r.orders?.events ?? null;
   const enq = r.orders?.enquiry_quotes ?? null;
+  const bid = r.orders?.business_id ?? null;
+  const party: LedgerParty | null = side === "mine" ? (bid ? { kind: "business", id: bid } : null) : { kind: "person", id: r.user_id };
   if (enq) {
     const part = r.orders?.enquiry_part;
     return {
@@ -136,6 +147,7 @@ const toOrderRow = (r: OrderPaymentRow, side: "mine" | "business"): InvoiceRow =
       paidAt: r.created_at,
       kind: "enquiry",
       href: `/inbox/enquiries/${enq.enquiry_id}`,
+      party,
     };
   }
   const pass = r.orders?.memberships ?? null;
@@ -156,6 +168,7 @@ const toOrderRow = (r: OrderPaymentRow, side: "mine" | "business"): InvoiceRow =
     /* ⚠ an event row has no door since 29 Sep 2026 — see the note at the top;
        a pass opens the holder's own Memberships desk */
     href: cls ? `/c/${cls.share_slug}` : pass && side === "mine" ? "/memberships" : null,
+    party,
   };
 };
 
@@ -279,6 +292,7 @@ interface PayoutRecordRow {
   status: PayoutStatus;
   method: string | null;
   paid_on: string;
+  business_id: string;
   businesses: unknown;
   payout_lines: Array<{ id: string; deleted_at: string | null }> | null;
   payout_enquiry_lines: Array<{ id: string; deleted_at: string | null }> | null;
@@ -288,7 +302,7 @@ interface PayoutRecordRow {
 export async function findMyPaymentRecords(supabase: SupabaseClient, userId: string): Promise<InvoiceRow[]> {
   const { data, error } = await supabase
     .from("payouts")
-    .select("id, amount_inr, status, method, paid_on, businesses (name), payout_lines (id, deleted_at), payout_enquiry_lines (id, deleted_at)")
+    .select("id, amount_inr, status, method, paid_on, business_id, businesses (name), payout_lines (id, deleted_at), payout_enquiry_lines (id, deleted_at)")
     .eq("user_id", userId)
     .in("status", ["done", "in_transit", "on_hold"])
     .is("deleted_at", null)
@@ -319,6 +333,7 @@ export async function findMyPaymentRecords(supabase: SupabaseClient, userId: str
       paidAt: at,
       kind: "payout",
       href: null,
+      party: { kind: "business", id: r.business_id },
     });
   }
   return out;
@@ -354,6 +369,7 @@ export async function findBusinessRentRecords(supabase: SupabaseClient, business
         paidAt: at,
         kind: "rent",
         href: null,
+        party: { kind: "business", id: direction === "out" ? p.venueBusinessId : p.payerBusinessId },
       });
     }
   }
@@ -378,7 +394,7 @@ interface QuoteTakingRow {
 async function findEnquiryHandTakings(supabase: SupabaseClient, businessId: string, paidOnline: ReadonlySet<string>): Promise<InvoiceRow[]> {
   const { data, error } = await supabase
     .from("enquiry_quotes")
-    .select("id, enquiry_id, kind, n, cost_inr, advance_inr, advance_paid_at, full_paid_at, balance_paid_inr, enquiries (type_key, profiles (full_name))")
+    .select("id, enquiry_id, kind, n, cost_inr, advance_inr, advance_paid_at, full_paid_at, balance_paid_inr, enquiries (type_key, from_user_id, profiles (full_name))")
     .eq("business_id", businessId)
     .is("deleted_at", null)
     .limit(2000);
@@ -387,7 +403,9 @@ async function findEnquiryHandTakings(supabase: SupabaseClient, businessId: stri
   }
   const out: InvoiceRow[] = [];
   for (const q of (data ?? []) as unknown as QuoteTakingRow[]) {
-    const e = single(q.enquiries as { type_key: string; profiles: unknown } | Array<{ type_key: string; profiles: unknown }> | null);
+    const e = single(
+      q.enquiries as { type_key: string; from_user_id: string | null; profiles: unknown } | Array<{ type_key: string; from_user_id: string | null; profiles: unknown }> | null
+    );
     const label = enquiryTypeOf(e?.type_key ?? "")?.label ?? "Enquiry";
     const who = single(e?.profiles as { full_name: string | null } | Array<{ full_name: string | null }> | null)?.full_name ?? "Someone";
     const take = (part: "advance" | "rest" | "addition", at: string, amountInr: number, words: string) => {
@@ -405,6 +423,7 @@ async function findEnquiryHandTakings(supabase: SupabaseClient, businessId: stri
         paidAt: at,
         kind: "enquiry",
         href: `/inbox/enquiries/${q.enquiry_id}`,
+        party: e?.from_user_id ? { kind: "person", id: e.from_user_id } : null,
       });
     };
     if (q.kind === "addition") {

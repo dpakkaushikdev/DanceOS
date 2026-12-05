@@ -11,6 +11,7 @@ import { findMyMemberships, findBusinessTeam, runsTheBusiness } from "@/reposito
 import { findPrincipalOwner } from "@/repositories/invites";
 import { findUpiForPaying } from "@/repositories/profiles";
 import { findBusinessGuests, findPayeeRates } from "@/repositories/payeeRates";
+import { YouAndLink } from "@/features/money/components/YouAndLink";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -118,6 +119,8 @@ export default async function TeamMemberRoute({
      `?show=settle&pay=1` keeps opening the pay sheet: To pay is in Money. */
   const show: TeamMemberShow = asked === "stats" || asked === "performance" ? "stats" : asked === "classes" ? "classes" : "money";
   return (
+    <>
+    <YouAndLink href={`/with/person/${userId}?as=${businessId}`} label={`${seat.business.name} & ${member.name} — all money`} />
     <TeamMemberPage
       businessId={businessId}
       businessName={seat.business.name}
@@ -135,5 +138,6 @@ export default async function TeamMemberRoute({
       principalOwnerId={principalOwnerId}
       disputes={disputes}
     />
+    </>
   );
 }

@@ -8,11 +8,12 @@ Approved 4 Dec 2026. **One part per chat.** Each part ends: typecheck 0 · lint 
 
 ## Parts
 
-- [x] **1** One money list, data only — `repositories/ledger.ts` (`findPersonLedger`, `findBusinessMoneyLedger`, `ledgerTotals`); `scripts/ledger-check.mjs` read-only on production. ⚠ Known gap: Earnings counts ₹800 more expenses (assets/rent/hand-backs not yet in the ledger).
+- [x] **1** One money list, data only — `repositories/ledger.ts` (`findPersonLedger`, `findBusinessMoneyLedger`, `ledgerTotals`); `scripts/ledger-check.mjs` read-only on production. ⚠ Studio "11ft down": Earnings counts ₹800 more expenses (assets/rent/hand-backs not yet in the ledger).
 - [x] **2** One `ReceiptSheet` + Activity — both Invoices pages read the ledger, filters In · Out · Refunds · Rent · Team, year CSV. Probe 69/69.
 - [x] **3a** One `RefundRow`, drawn by the class page's Refunds tab (`59ea4e09`).
 - [x] **3b** The refunds ledger (`RefundsLedger`) draws `RefundRow` (`03e234a6`).
-- [ ] **4** "You & {name}", read-only — one route for person / studio / artist page / crew counterparties; Member Detail (`/business/{id}/people/{user}`), Other Teams Detail (`/team/other/…`) and the renter page (`/business/{id}/renters/{payer}`) forward to it with a 307 (Rule 14). Split into 4a (route + read) / 4b (forwards) if large.
+- [x] **4a** "You & {name}", read-only — `/with/{person|business|crew}/{id}[?as={businessId}]` (`app/(app)/with/[kind]/[id]/page.tsx`, `features/money/components/YouAndScreen.tsx`). Every `LedgerEntry` now names its counterparty (`party`, filled in `invoices.ts` + `ledger.ts`; `entriesWith`). Invoices and this page draw one `LedgerRow`. Person detail, renter page and Other Teams › studio carry a "You & {name} — all money" link (`YouAndLink`). `ledger-check.mjs` also flags any entry without a party: 9 businesses + 15 people, 0 gaps.
+- [ ] **4b** The forwards — Person detail (`/business/{id}/people/{user}`), Other Teams Detail (`/team/other/…`) and the renter page (`/business/{id}/renters/{payer}`) 307 to `/with/…` (Rule 14). ⚠ **Do it with/after part 5**: those pages still hold Pay, the classes and the stats; forwarding them before "You & {name}" holds Pay would take Pay away. Then delete `YouAndLink`.
 - [ ] **5** One Pay sheet — team pay, guest pay and rent: tick lines (rate prefilled) or a lump sum, total, method, record; a Dispute control on every history line. Replaces `SettleSheet`, `TeamPaySheet`, `RentPanel`'s flow.
 - [ ] **6** Team desk re-cut — five roles unchanged; guests automatic; every card opens its "You & {name}"; no rupees on cards. Shrink `StaffDesk.tsx`.
 - [ ] **7** The other side — Team › Studios / Crews show "owed to you", "rent you owe", refunds coming to you, through the same page.

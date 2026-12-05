@@ -12,6 +12,7 @@ import { findDisputesFor, latestByTarget } from "@/repositories/disputes";
 import { teamSeatOf } from "@/features/inbox/inviteRows";
 import { publicProfilePath } from "@/lib/routes/publicProfile";
 import type { MyEarnings } from "@/types/payout";
+import { YouAndLink } from "@/features/money/components/YouAndLink";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -116,6 +117,8 @@ export default async function OtherBusinessRoute({
   const show: OtherBusinessShow = ["classes", "paid", "stats", "rent"].includes(wants) ? wants : seat ? "classes" : "rent";
 
   return (
+    <>
+    <YouAndLink href={`/with/business/${businessId}`} label={`You & ${name} — all money`} />
     <OtherBusinessDetail
       businessId={businessId}
       kind={kind}
@@ -128,5 +131,6 @@ export default async function OtherBusinessRoute({
       rent={venue && myPage ? <RentToPay payerBusinessId={myPage.id} venues={[venue]} disputes={rentDisputes} openOnLoad={show === "rent" && pay === "1"} /> : undefined}
       show={show}
     />
+    </>
   );
 }

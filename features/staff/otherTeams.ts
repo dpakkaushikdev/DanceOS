@@ -40,6 +40,11 @@ export interface OtherTeamsData {
   /** every invitation already answered — studio, artist and crew — one sheet */
   answered: AnsweredInviteRow[];
   inboxOff: AskKind[];
+  /** THE OTHER SIDE (money re-cut part 7, 6 Dec 2026) — per business id, what is
+   *  between you, as COUNTS (a card shows words, never rupees — C177): the classes
+   *  and enquiries it has not paid you for yet, and the refunds on their way to you.
+   *  Rent you owe is read off the rent venues the column already gets. */
+  money: Record<string, { owedToYou: number; refundsComing: number }>;
 }
 
 /** how many things are in the column — the pill's count */

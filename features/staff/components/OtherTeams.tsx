@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ToolActions, ToolCard, ToolChip, ToolHead, toolBtn } from "@/components/ui/ToolCard";
+import { ToolActions, ToolBody, ToolCard, ToolChip, ToolHead, toolBtn } from "@/components/ui/ToolCard";
 import { CrewInvites, TeamInvites } from "@/features/inbox/components/JoinInvites";
 import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
 import { VerifiedTick } from "@/features/settings/components/settings-kit";
@@ -20,9 +20,32 @@ const head: React.CSSProperties = { fontSize: 9.5, fontWeight: 900, letterSpacin
  *  card's stretched link (the team's profile) keeps its name and its press. */
 function DetailLink({ href, name, tint }: { href: string; name: string; tint: string }) {
   return (
-    <Link href={href} data-testid="other-team-detail" aria-label={`Your work with ${name}`} style={toolBtn("tinted", tint)}>
+    <Link href={href} data-testid="other-team-detail" aria-label={`You & ${name} — money and work`} style={toolBtn("tinted", tint)}>
       Detail ›
     </Link>
+  );
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** WHAT IS BETWEEN YOU, IN WORDS (money re-cut part 7, 6 Dec 2026) — the other
+ *  side of the Team desk's "Something to settle": what this studio or artist still
+ *  owes you, the rent you owe it, and refunds on their way to you. COUNTS, never
+ *  rupees (C177); the figures are its "You & {name}", which Detail opens. */
+function MoneyWords({ owedToYou, rentDue, refundsComing }: { owedToYou: number; rentDue: number; refundsComing: number }) {
+  const lines: Array<[string, string, string]> = [];
+  if (owedToYou > 0) lines.push(["other-team-owed", `Owes you for ${plural(owedToYou, "class or enquiry", "classes and enquiries")}`, "#D97706"]);
+  if (rentDue > 0) lines.push(["other-team-rent-due", `Rent to pay for ${plural(rentDue, "class", "classes")}`, "#DC2626"]);
+  if (refundsComing > 0) lines.push(["other-team-refunds", `${plural(refundsComing, "refund", "refunds")} on the way to you`, "#0EA5E9"]);
+  if (lines.length === 0) return null;
+  return (
+    <ToolBody>
+      {lines.map(([id, words, ink]) => (
+        <div key={id} data-testid={id} style={{ fontSize: 11, fontWeight: 800, color: ink, marginTop: 2 }}>
+          {words}
+        </div>
+      ))}
+    </ToolBody>
   );
 }
 
@@ -72,6 +95,10 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
   const rentTint = DOS_TOOLS.rooms.c;
   /* the studios with a class in their rooms still to pay rent for */
   const owesRent = new Set(rentVenues.filter((v) => v.unpaid.length > 0).map((v) => v.venueBusinessId));
+  /* part 7: the classes ALREADY HELD with no rent paid — what is due, said in words */
+  const rentDueOf = (id: string) => rentVenues.find((v) => v.venueBusinessId === id)?.unpaid.filter((s) => s.ended).length ?? 0;
+  const money = data.money ?? {};
+  const words = (id: string) => <MoneyWords owedToYou={money[id]?.owedToYou ?? 0} rentDue={rentDueOf(id)} refundsComing={money[id]?.refundsComing ?? 0} />;
   const studioCount = studioInvites.length + artistInvites.length + studioTeams.length + artistTeams.length + rentOnly.length;
   const crewCount = crewAsks.length + crews.length;
   /* ⚠ ONE COLUMN EACH SINCE 4 Dec 2026 (the user: "other team split for studios
@@ -112,6 +139,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
                   sub={[t.business.area, t.business.city].filter(Boolean).join(", ") || undefined}
                   right={<ToolChip word={t.seatWord} fg={t.seatColour} bg={`${t.seatColour}1f`} />}
                 />
+                {words(t.business.id)}
                 <ToolActions>
                   {owesRent.has(t.business.id) ? <PayRentLink venueId={t.business.id} name={t.business.name} tint={rentTint} /> : null}
                   <DetailLink href={`/with/business/${t.business.id}`} name={t.business.name} tint={studioTint} />
@@ -137,6 +165,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
                   sub={t.city ?? undefined}
                   right={<ToolChip word={t.seatWord} fg={t.seatColour} bg={`${t.seatColour}1f`} />}
                 />
+                {words(t.businessId)}
                 <ToolActions>
                   <DetailLink href={`/with/business/${t.businessId}`} name={t.name} tint={tint} />
                   <LeaveTeamButton businessId={t.businessId} name={t.name} />
@@ -164,9 +193,11 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
                     eyebrow="Studio · You rent here"
                     sub={`${classes} ${classes === 1 ? "class" : "classes"} in its rooms`}
                   />
+                  {words(v.venueBusinessId)}
                   <ToolActions>
                     {owesRent.has(v.venueBusinessId) ? <PayRentLink venueId={v.venueBusinessId} name={v.venueName} tint={rentTint} /> : null}
-                    <DetailLink href={`/with/business/${v.venueBusinessId}?show=rent`} name={v.venueName} tint={rentTint} />
+                    {/* part 7: Detail opens "You & {name}" — the rent is in its money and its Rent tab */}
+                    <DetailLink href={`/with/business/${v.venueBusinessId}`} name={v.venueName} tint={rentTint} />
                   </ToolActions>
                 </ToolCard>
               </div>

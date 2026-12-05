@@ -5,6 +5,8 @@ import { findMyAnsweredCrewAsks, findMyMemberCrews, findMyPendingCrewAsks } from
 import { findMyInboxOff } from "@/repositories/askSettings";
 import { crewAnsweredRow, isArtistTeam, teamAnsweredRow, teamSeatOf } from "@/features/inbox/inviteRows";
 import type { AskKind } from "@/repositories/askSettings";
+import { findMyEarnings } from "@/repositories/payouts";
+import { findMyRefunds } from "@/repositories/refunds";
 import type { OtherTeamsData } from "@/features/staff/otherTeams";
 
 /** WHAT THE OTHER TEAMS COLUMN READS (18 Oct 2026, the user: "crew team and
@@ -18,7 +20,7 @@ import type { OtherTeamsData } from "@/features/staff/otherTeams";
  *  empty rather than throwing: a Team page must not break over the column a
  *  person may never open. */
 export async function loadOtherTeams(supabase: SupabaseClient, userId: string): Promise<OtherTeamsData> {
-  const [pending, answeredAll, memberships, inboxOff, crews, asks, answeredCrew] = await Promise.all([
+  const [pending, answeredAll, memberships, inboxOff, crews, asks, answeredCrew, earnings, refunds] = await Promise.all([
     findMyPendingInvites(supabase).catch(() => []),
     findMyAnsweredInvites(supabase).catch(() => []),
     findMyMemberships(supabase).catch(() => []),
@@ -26,7 +28,15 @@ export async function loadOtherTeams(supabase: SupabaseClient, userId: string): 
     findMyMemberCrews(supabase).catch(() => []),
     findMyPendingCrewAsks(supabase, ["asked"]).catch(() => []),
     findMyAnsweredCrewAsks(supabase).catch(() => []),
+    /* part 7: what each business still owes you, and refunds coming to you —
+       the same RLS-bounded reads "You & {name}" and Earnings make; fail soft */
+    findMyEarnings(supabase, userId, new Date().toISOString()).catch(() => null),
+    findMyRefunds(supabase).catch(() => []),
   ]);
+  const money: OtherTeamsData["money"] = {};
+  const slot = (id: string) => (money[id] ??= { owedToYou: 0, refundsComing: 0 });
+  for (const s of earnings?.studios ?? []) if (s.unsettled > 0) slot(s.businessId).owedToYou += s.unsettled;
+  for (const r of refunds) if (r.businessId && (r.status === "requested" || r.status === "pending")) slot(r.businessId).refundsComing += 1;
   /* the artist teams this person is ON — never their own page */
   const artistSeats = memberships.filter((m) => m.business.type === "artist_page" && m.memberRole !== "owner");
   const studioSeats = memberships.filter((m) => m.business.type === "studio" && m.memberRole !== "owner");
@@ -65,6 +75,7 @@ export async function loadOtherTeams(supabase: SupabaseClient, userId: string): 
     crews,
     answered,
     inboxOff,
+    money,
   };
 }
 

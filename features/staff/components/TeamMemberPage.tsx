@@ -47,6 +47,8 @@ const panel: CSSProperties = { background: "var(--card)", border: "1.5px solid v
 const head: CSSProperties = { fontSize: 10, fontWeight: 900, letterSpacing: 1, color: MUTED };
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+/** a tab's address under a base that may already carry a query (`/with/…?as=…`) */
+export const withShow = (base: string, show: string) => `${base}${base.includes("?") ? "&" : "?"}show=${show}`;
 const pct = (a: number, b: number): number | null => (b > 0 ? Math.round((a / b) * 100) : null);
 const pctTint = (p: number | null, good = 75, ok = 50) => (p == null ? undefined : p >= good ? "#22C55E" : p >= ok ? "#F59E0B" : "#F87171");
 const hoursWords = (min: number) => {
@@ -279,7 +281,8 @@ function EarningsPanel({
             return (
               <Link
                 key={p}
-                href={p === "all" ? `${base}?show=money` : `${base}?show=money&period=${p}`}
+                /* `show=payments` — the money COLUMN; `show=money` is "You & {name}" since part 6 */
+                href={p === "all" ? withShow(base, "payments") : `${withShow(base, "payments")}&period=${p}`}
                 replace
                 scroll={false}
                 aria-current={on ? "true" : undefined}
@@ -514,7 +517,10 @@ export function TeamMemberPage({
   principalOwnerId,
   disputes = {},
   guestWord = null,
+  base: baseHref,
 }: {
+  /** where the tabs point — "You & {name}" (money re-cut part 6) */
+  base?: string;
   /** PERSON DETAIL (30 Nov 2026): somebody with work here who holds no seat — a
    *  guest artist, an outside assistant, the enquiry team. Their word replaces
    *  the role on the eyebrow and there is no seat to manage. */
@@ -545,7 +551,7 @@ export function TeamMemberPage({
      member cards and member detail pages should have Team member color theme
      cards and buttons") — the role keeps its own colour on the eyebrow alone */
   const tint = DOS_TOOLS.team.c;
-  const base = `/business/${businessId}/people/${member.userId}`;
+  const base = baseHref ?? `/with/person/${member.userId}?as=${businessId}`;
   /* THE TEAM MEMBER'S OWN CARD, OPENED — the same three bands as their card on
      the Team desk, so the press and the page read as one object */
   const top = (
@@ -605,9 +611,12 @@ export function TeamMemberPage({
            are sections of the Money column, in that order. The page opens on
            Money (the route's default). */
         segments={[
-          { key: "money", href: `${base}?show=money`, label: "Money", aria: `${member.name}'s money here` },
-          { key: "classes", href: `${base}?show=classes`, label: "Classes", aria: `${member.name}'s classes here` },
-          { key: "stats", href: `${base}?show=stats`, label: "Stats", aria: `${member.name}'s stats here` },
+          /* "Pay & records" since part 6: the tabs switch in place, so this one must
+             name the column it shows — "You & {name}" (the money view) is the link
+             above the page, and the Team card's own door */
+          { key: "money", href: withShow(base, "payments"), label: "Pay & records", aria: `${member.name}'s pay and payment records here` },
+          { key: "classes", href: withShow(base, "classes"), label: "Classes", aria: `${member.name}'s classes here` },
+          { key: "stats", href: withShow(base, "stats"), label: "Stats", aria: `${member.name}'s stats here` },
         ]}
         panels={[
           {

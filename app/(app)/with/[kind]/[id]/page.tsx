@@ -1,15 +1,19 @@
 import { notFound, redirect } from "next/navigation";
 import { YouAndScreen } from "@/features/money/components/YouAndScreen";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { findArtistPageOwners, findMyMemberships } from "@/repositories/businesses";
-import { findMyMemberCrews } from "@/repositories/crews";
+import { findArtistPageOwners, findBusinessTeam, findMyMemberships } from "@/repositories/businesses";
+import { YouAndLink } from "@/features/money/components/YouAndLink";
+import { PersonDetail } from "@/features/money/server/PersonDetail";
+import { RenterDetail } from "@/features/money/server/RenterDetail";
+import { OtherBusinessDetailServer } from "@/features/money/server/OtherBusinessDetailServer";
+import { OtherCrewDetailServer } from "@/features/money/server/OtherCrewDetailServer";
 import { entriesWith, findBusinessMoneyLedger, findPersonLedger, ledgerTotals, type LedgerEntry, type LedgerParty } from "@/repositories/ledger";
 import { findBusinessPayLedger, findMyEarnings } from "@/repositories/payouts";
 import { findProfileById } from "@/repositories/profiles";
 import { findPublicBusiness } from "@/repositories/publicProfile";
 import { findRentVenues } from "@/repositories/rent";
 import { publicProfilePath } from "@/lib/routes/publicProfile";
-import { findPayeeRates } from "@/repositories/payeeRates";
+import { findBusinessGuests, findPayeeRates } from "@/repositories/payeeRates";
 import { findUpiForPaying } from "@/repositories/profiles";
 import { findDisputesFor, latestByTarget, type DisputeKind } from "@/repositories/disputes";
 import type { PayTo } from "@/features/money/components/PaySheet";
@@ -38,9 +42,9 @@ export default async function YouAndRoute({
   searchParams,
 }: {
   params: Promise<{ kind: string; id: string }>;
-  searchParams: Promise<{ as?: string }>;
+  searchParams: Promise<{ as?: string; show?: string; period?: string; pay?: string }>;
 }) {
-  const [{ kind, id }, { as }] = await Promise.all([params, searchParams]);
+  const [{ kind, id }, { as, show, period, pay: searchPay }] = await Promise.all([params, searchParams]);
   if ((kind !== "person" && kind !== "business" && kind !== "crew") || !UUID_RE.test(id) || (as !== undefined && !UUID_RE.test(as))) {
     notFound();
   }
@@ -51,28 +55,44 @@ export default async function YouAndRoute({
   if (!user) {
     redirect("/login");
   }
+
+  /* ── PART 6: ONE PAGE PER COUNTERPARTY. Money (this page's own) is the default;
+     the views that were their own routes until 6 Dec 2026 are its `?show=` tabs,
+     each re-checking its own seat exactly as it did as a route. A crew has no
+     money, so it IS its practices and stats. ── */
+  if (kind === "crew") {
+    return <OtherCrewDetailServer crewId={id} asked={show} />;
+  }
+  const moneyHref = as ? `/with/${kind}/${id}?as=${as}` : `/with/${kind}/${id}`;
+  if (show && show !== "money") {
+    const back = <YouAndLink href={moneyHref} label="All money between you" />;
+    if (kind === "person" && as) {
+      return (
+        <>
+          {back}
+          <PersonDetail businessId={as} userId={id} asked={show} askedPeriod={period} base={moneyHref} />
+        </>
+      );
+    }
+    if (kind === "business" && as) {
+      return (
+        <>
+          {back}
+          <RenterDetail businessId={as} payerBusinessId={id} />
+        </>
+      );
+    }
+    if (kind === "business") {
+      return (
+        <>
+          {back}
+          <OtherBusinessDetailServer businessId={id} asked={show} pay={searchPay} />
+        </>
+      );
+    }
+  }
   const memberships = await findMyMemberships(supabase);
   const now = stampNow();
-
-  /* ── a crew: no money moves through a crew in DanceOS yet ── */
-  if (kind === "crew") {
-    const crew = (await findMyMemberCrews(supabase).catch(() => [])).find((c) => c.id === id);
-    if (!crew) {
-      redirect("/team?show=crews");
-    }
-    return (
-      <YouAndScreen
-        name={crew.name}
-        youWord="You"
-        eyebrow="CREW"
-        entries={[]}
-        totals={{ inInr: 0, outInr: 0, refundsOpenInr: 0 }}
-        owed={[]}
-        doors={[{ href: `/team/other/crew/${id}`, label: "Practices and stats" }]}
-        emptyWords="A crew's practices and battles carry no payments here."
-      />
-    );
-  }
 
   const party: LedgerParty = { kind, id };
 
@@ -143,9 +163,22 @@ export default async function YouAndRoute({
     if (row || entries.length > 0) {
       pay = { kind: "person", businessId: seat.business.id, userId: id, name, avatarPath, rateInr: rates.get(id) ?? 0, unpaid: row?.unpaid ?? [], unpaidEnquiries: row?.unpaidEnquiries ?? [], upi };
     }
-    doors.push({ href: `/business/${seat.business.id}/people/${id}`, label: "Classes, stats and Pay" });
+    /* the tabs exist only for somebody on the team or a guest with work here —
+       the person page answers 404 for anybody else (somebody paid once and since
+       gone), and a door to a 404 is the broken-APK look Rule 14 guards against */
+    const team = await findBusinessTeam(supabase, seat.business.id).catch(() => []);
+    const onTeam = team.some((m) => m.userId === id);
+    const guest = onTeam
+      ? false
+      : (await findBusinessGuests(supabase, seat.business.id, team.map((m) => m.userId)).catch(() => [])).some((g) => g.userId === id);
+    if (onTeam || guest) {
+      doors.push(
+        { href: `${moneyHref}&show=classes`, label: onTeam ? "Classes, stats and Manage" : "Classes and stats" },
+        { href: `${moneyHref}&show=payments`, label: "Rate, payment records and rent" }
+      );
+    }
   } else if (seat && kind === "business") {
-    if (seat.business.type === "studio") doors.push({ href: `/business/${seat.business.id}/renters/${id}`, label: "Classes they hold here" });
+    if (seat.business.type === "studio") doors.push({ href: `${moneyHref}&show=classes`, label: "Classes they hold here" });
   } else if (!seat && kind === "business") {
     const [earnings, venues] = await Promise.all([
       findMyEarnings(supabase, user.id, now.toISOString()).catch(() => null),
@@ -158,7 +191,7 @@ export default async function YouAndRoute({
     if (rentDue > 0) owed.push(`Rent still to pay for ${plural(rentDue, "class", "classes")}`);
     if (venue && myPage) pay = { kind: "rent", payerBusinessId: myPage.id, venueBusinessId: id, venueName: name, unpaid: venue.unpaid };
     if (studio || venue || memberships.some((m) => m.business.id === id)) {
-      doors.push({ href: `/team/other/business/${id}`, label: venue ? "Your work there, rent and Pay" : "Your work there" });
+      doors.push({ href: `${moneyHref}?show=${studio || memberships.some((m) => m.business.id === id) ? "classes" : "rent"}`, label: venue ? "Your work there and rent" : "Your work there" });
     }
     doors.push({ href: publicProfilePath({ id, type: artistPage ? "artist_page" : "studio" }), label: artistPage ? "Their page" : "Their studio page" });
   } else if (!seat && kind === "person") {
@@ -188,6 +221,7 @@ export default async function YouAndRoute({
   return (
     <YouAndScreen
       pay={pay}
+      openPayOnLoad={pay !== null && searchPay === "1"}
       disputes={disputes}
       name={name}
       youWord={seat ? seat.business.name : "You"}

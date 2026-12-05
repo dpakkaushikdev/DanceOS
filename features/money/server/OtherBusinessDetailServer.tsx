@@ -12,8 +12,6 @@ import { findDisputesFor, latestByTarget } from "@/repositories/disputes";
 import { teamSeatOf } from "@/features/inbox/inviteRows";
 import { publicProfilePath } from "@/lib/routes/publicProfile";
 import type { MyEarnings } from "@/types/payout";
-import { YouAndLink } from "@/features/money/components/YouAndLink";
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /* the clock, stamped once outside render (react-hooks/purity) */
@@ -27,14 +25,9 @@ const stampNow = (): Date => new Date();
  *  authority. A seat on this team that is not the owner's, or a studio this
  *  person's artist page holds classes in; neither → back to Other Teams. No
  *  `loading.tsx`: a redirect inside a streamed boundary goes out as a 200. */
-export default async function OtherBusinessRoute({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ businessId: string }>;
-  searchParams: Promise<{ show?: string; pay?: string }>;
-}) {
-  const [{ businessId }, { show: asked, pay }] = await Promise.all([params, searchParams]);
+/* ⚠ part 6: not a route — `/team/other/business/{id}` 307s to `/with/business/{id}`,
+   which draws this for Classes · Paid · Stats · Rent (its own money is "You & {name}") */
+export async function OtherBusinessDetailServer({ businessId, asked, pay }: { businessId: string; asked?: string; pay?: string }) {
   if (!UUID_RE.test(businessId)) {
     notFound();
   }
@@ -117,8 +110,6 @@ export default async function OtherBusinessRoute({
   const show: OtherBusinessShow = ["classes", "paid", "stats", "rent"].includes(wants) ? wants : seat ? "classes" : "rent";
 
   return (
-    <>
-    <YouAndLink href={`/with/business/${businessId}`} label={`You & ${name} — all money`} />
     <OtherBusinessDetail
       businessId={businessId}
       kind={kind}
@@ -131,6 +122,5 @@ export default async function OtherBusinessRoute({
       rent={venue && myPage ? <RentToPay payerBusinessId={myPage.id} venues={[venue]} disputes={rentDisputes} openOnLoad={show === "rent" && pay === "1"} /> : undefined}
       show={show}
     />
-    </>
   );
 }

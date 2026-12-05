@@ -44,7 +44,7 @@ function GroupHead({ word, n, tint }: { word: string; n: number; tint: string })
  *  ⚠ No rupees on the card (C177): the button names the act, not the amount. */
 function PayRentLink({ venueId, name, tint }: { venueId: string; name: string; tint: string }) {
   return (
-    <Link href={`/team/other/business/${venueId}?show=rent&pay=1`} data-testid="other-team-pay-rent" aria-label={`Pay rent to ${name} — open the studio's detail`} style={toolBtn("primary", tint)}>
+    <Link href={`/with/business/${venueId}?show=rent&pay=1`} data-testid="other-team-pay-rent" aria-label={`Pay rent to ${name} — open the studio's detail`} style={toolBtn("primary", tint)}>
       Pay rent
     </Link>
   );
@@ -114,7 +114,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
                 />
                 <ToolActions>
                   {owesRent.has(t.business.id) ? <PayRentLink venueId={t.business.id} name={t.business.name} tint={rentTint} /> : null}
-                  <DetailLink href={`/team/other/business/${t.business.id}`} name={t.business.name} tint={studioTint} />
+                  <DetailLink href={`/with/business/${t.business.id}`} name={t.business.name} tint={studioTint} />
                   <LeaveTeamButton businessId={t.business.id} name={t.business.name} />
                 </ToolActions>
               </ToolCard>
@@ -138,7 +138,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
                   right={<ToolChip word={t.seatWord} fg={t.seatColour} bg={`${t.seatColour}1f`} />}
                 />
                 <ToolActions>
-                  <DetailLink href={`/team/other/business/${t.businessId}`} name={t.name} tint={tint} />
+                  <DetailLink href={`/with/business/${t.businessId}`} name={t.name} tint={tint} />
                   <LeaveTeamButton businessId={t.businessId} name={t.name} />
                 </ToolActions>
               </ToolCard>
@@ -166,7 +166,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
                   />
                   <ToolActions>
                     {owesRent.has(v.venueBusinessId) ? <PayRentLink venueId={v.venueBusinessId} name={v.venueName} tint={rentTint} /> : null}
-                    <DetailLink href={`/team/other/business/${v.venueBusinessId}?show=rent`} name={v.venueName} tint={rentTint} />
+                    <DetailLink href={`/with/business/${v.venueBusinessId}?show=rent`} name={v.venueName} tint={rentTint} />
                   </ToolActions>
                 </ToolCard>
               </div>
@@ -185,7 +185,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
         <div data-testid="member-crews">
           <div style={head}>Crews you are in · {crews.length}</div>
           {crews.map((c) => (
-            <CrewCard key={c.id} crew={c} own={false} since={c.since} foundedByMe={c.foundedByMe} detailHref={`/team/other/crew/${c.id}`} leaveMemberId={c.memberId} />
+            <CrewCard key={c.id} crew={c} own={false} since={c.since} foundedByMe={c.foundedByMe} detailHref={`/with/crew/${c.id}`} leaveMemberId={c.memberId} />
           ))}
         </div>
       ) : null}

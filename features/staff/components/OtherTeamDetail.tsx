@@ -96,7 +96,8 @@ export function OtherBusinessDetail({
   show: OtherBusinessShow;
 }) {
   const tint = kind === "studio" ? DOS_TOOLS.studios.c : DOS_TOOLS.team.c;
-  const base = `/team/other/business/${businessId}`;
+  /* "You & {name}" draws this since the money re-cut part 6 */
+  const base = `/with/business/${businessId}`;
 
   const top = (
     <>
@@ -247,7 +248,7 @@ export function OtherCrewDetail({
   show: OtherCrewShow;
 }) {
   const tint = CREW_TINT;
-  const base = `/team/other/crew/${crew.id}`;
+  const base = `/with/crew/${crew.id}`;
   const inSet = checkedIn instanceof Set ? checkedIn : new Set(checkedIn);
   const { coming, over } = splitPractices(practices, now);
   const held = over.filter((p) => p.status !== "cancelled");

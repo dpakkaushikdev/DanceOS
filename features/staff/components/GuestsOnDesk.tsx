@@ -54,7 +54,7 @@ export function GuestsOnDesk({
         figure={<span style={{ fontSize: 10.5, fontWeight: 800, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{guests.length}</span>}
       />
       {guests.map((g) => (
-        <ToolCard key={g.userId} href={`/business/${businessId}/people/${g.userId}`} hrefLabel={`Person Detail — ${g.name}`}>
+        <ToolCard key={g.userId} href={`/with/person/${g.userId}?as=${businessId}`} hrefLabel={`You & ${g.name}`}>
           <ToolHead tint={TINT} name={g.name} photoPath={g.avatarPath} eyebrow={g.word.toUpperCase()} sub={g.city} />
           {/* WHAT THEY DID HERE (4 Dec 2026) — counts, never rupees (C177) */}
           <ToolBody>
@@ -81,7 +81,7 @@ export function GuestsOnDesk({
               />
             ) : null}
             <Link
-              href={`/business/${businessId}/people/${g.userId}?show=settle&pay=1`}
+              href={`/with/person/${g.userId}?as=${businessId}&pay=1`}
               aria-label={`Pay ${g.name}`}
               data-testid="guest-card-pay"
               style={{ ...toolBtn("primary", TINT), textDecoration: "none", pointerEvents: "auto" }}

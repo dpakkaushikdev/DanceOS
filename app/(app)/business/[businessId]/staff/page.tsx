@@ -112,7 +112,7 @@ export default async function BusinessStaffPage({
       ownerName: r.ownerName,
       photoPath: r.photoPath,
       classes: r.classes,
-      href: `/business/${businessId}/renters/${r.payerBusinessId}`,
+      href: `/with/business/${r.payerBusinessId}?as=${businessId}`,
     });
   }
   /* `?show=artists` is the column's name before 18 Oct 2026 — Rule 14 */

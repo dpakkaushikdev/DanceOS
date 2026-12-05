@@ -8,8 +8,6 @@ import { findMyMemberships } from "@/repositories/businesses";
 import { findClassesHeldByRenter, findRenters, findRentReceivedByPerson } from "@/repositories/rent";
 import { findDisputesFor, latestByTarget } from "@/repositories/disputes";
 import { DOS_UI, INK, LILAC } from "@/lib/design/tokens";
-import { YouAndLink } from "@/features/money/components/YouAndLink";
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /* the clock, stamped once outside render (react-hooks/purity) */
@@ -22,8 +20,9 @@ const stampNowIso = (): string => new Date().toISOString();
  *
  *  ⚠ THE OWNER'S ALONE, re-checked here (money is the owner's — R79). No
  *  `loading.tsx`: a redirect inside a streamed boundary goes out as a 200. */
-export default async function RenterRoute({ params }: { params: Promise<{ businessId: string; payerBusinessId: string }> }) {
-  const { businessId, payerBusinessId } = await params;
+/* ⚠ part 6: not a route — `/business/{id}/renters/{payer}` 307s to
+   `/with/business/{payer}?as={id}`, which draws this as `?show=classes` */
+export async function RenterDetail({ businessId, payerBusinessId }: { businessId: string; payerBusinessId: string }) {
   if (!UUID_RE.test(businessId) || !UUID_RE.test(payerBusinessId)) {
     notFound();
   }
@@ -51,8 +50,6 @@ export default async function RenterRoute({ params }: { params: Promise<{ busine
   const disputes = Object.fromEntries(latestByTarget(await findDisputesFor(supabase, { rentPaymentIds: payments.map((p) => p.id) })));
 
   return (
-    <>
-    <YouAndLink href={`/with/business/${payerBusinessId}?as=${businessId}`} label={`${seat.business.name} & ${renter?.ownerName ?? payerName} — all money`} />
     <div data-testid="renter-detail" style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", padding: "12px var(--dos-gutter) 40px", boxSizing: "border-box" }}>
       {/* ⚠ THE HEADING SITS IN ITS DESKTOP (28 Oct 2026). It stood bare on the
           page, and the hue heading's own -14px margins — written to reach a
@@ -77,6 +74,5 @@ export default async function RenterRoute({ params }: { params: Promise<{ busine
         <RentReceivedList payments={payments} payerName={payerName} disputes={disputes} classes={classes} venueBusinessId={businessId} />
       </DeskBody>
     </div>
-    </>
   );
 }

@@ -37,6 +37,8 @@ export interface YouAndProps {
   pay?: PayTo | null;
   /** part 5: the Dispute control under every payment and rent line, by entry id */
   disputes?: Record<string, { kind: DisputeKind; targetId: string; side: "paid" | "payer"; dispute: PaymentDispute | null }>;
+  /** part 6: arrived from a desk card's Pay (`pay=1`) — open the sheet at once */
+  openPayOnLoad?: boolean;
 }
 
 const PAY_TINT = "#7C3AED";
@@ -50,10 +52,23 @@ function Tile({ label, value, testId }: { label: string; value: string; testId: 
   );
 }
 
-export function YouAndScreen({ name, youWord, eyebrow, entries, totals, owed, doors, emptyWords, pay = null, disputes = {} }: YouAndProps) {
+export function YouAndScreen({ name, youWord, eyebrow, entries, totals, owed, doors, emptyWords, pay = null, disputes = {}, openPayOnLoad = false }: YouAndProps) {
   const router = useRouter();
   const [open, setOpen] = useState<LedgerEntry | null>(null);
-  const [paying, setPaying] = useState(false);
+  /* part 6: a desk card's Pay lands here with pay=1 and the sheet is already up */
+  const [paying, setPayingState] = useState(openPayOnLoad);
+  const setPaying = (on: boolean) => {
+    setPayingState(on);
+    if (on) return;
+    /* take pay=1 back off the address, so a reload does not re-open it — a plain
+       replaceState, never a router hop (C178's rule) */
+    setTimeout(() => {
+      const u = new URL(window.location.href);
+      if (!u.searchParams.has("pay")) return;
+      u.searchParams.delete("pay");
+      window.history.replaceState(window.history.state, "", `${u.pathname}${u.search}`);
+    }, 0);
+  };
   return (
     <BizPage
       title={`${youWord} & ${name}`}

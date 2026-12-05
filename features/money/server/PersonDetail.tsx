@@ -11,8 +11,6 @@ import { findMyMemberships, findBusinessTeam, runsTheBusiness } from "@/reposito
 import { findPrincipalOwner } from "@/repositories/invites";
 import { findUpiForPaying } from "@/repositories/profiles";
 import { findBusinessGuests, findPayeeRates } from "@/repositories/payeeRates";
-import { YouAndLink } from "@/features/money/components/YouAndLink";
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** PERSON DETAIL (30 Nov 2026; was Member Detail at `/staff/{user}`, which
@@ -25,14 +23,24 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  *  `runsTheBusiness` lets a manager onto the Team desk (28 Sep 2026, R55/R56)
  *  and what somebody is PAID is the owner's. A URL is a request, never an
  *  authority. */
-export default async function TeamMemberRoute({
-  params,
-  searchParams,
+/* ⚠ MONEY RE-CUT PART 6 (6 Dec 2026): no longer a route. `/business/{id}/people/
+   {user}` 307s to `/with/person/{user}?as={id}` (next.config.ts, Rule 14), and
+   "You & {name}" draws this for its Classes and Stats tabs and for the old money
+   column (`?show=payments`, every older money word too). `base` is where the
+   tabs point. */
+export async function PersonDetail({
+  businessId,
+  userId,
+  asked,
+  askedPeriod,
+  base,
 }: {
-  params: Promise<{ businessId: string; userId: string }>;
-  searchParams: Promise<{ show?: string; period?: string }>;
+  businessId: string;
+  userId: string;
+  asked?: string;
+  askedPeriod?: string;
+  base: string;
 }) {
-  const [{ businessId, userId }, { show: asked, period: askedPeriod }] = await Promise.all([params, searchParams]);
   if (!UUID_RE.test(businessId) || !UUID_RE.test(userId)) {
     notFound();
   }
@@ -119,9 +127,8 @@ export default async function TeamMemberRoute({
      `?show=settle&pay=1` keeps opening the pay sheet: To pay is in Money. */
   const show: TeamMemberShow = asked === "stats" || asked === "performance" ? "stats" : asked === "classes" ? "classes" : "money";
   return (
-    <>
-    <YouAndLink href={`/with/person/${userId}?as=${businessId}`} label={`${seat.business.name} & ${member.name} — all money`} />
     <TeamMemberPage
+      base={base}
       businessId={businessId}
       businessName={seat.business.name}
       businessType={seat.business.type}
@@ -138,6 +145,5 @@ export default async function TeamMemberRoute({
       principalOwnerId={principalOwnerId}
       disputes={disputes}
     />
-    </>
   );
 }

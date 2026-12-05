@@ -488,8 +488,9 @@ export function StaffDesk({
                    name the old button's, so the button went */
                 <ToolCard
                   key={m.userId}
-                  href={manageable ? `/business/${businessId}/people/${m.userId}` : undefined}
-                  hrefLabel={manageable ? `Person Detail — ${m.name}` : undefined}
+                  /* part 6 (6 Dec 2026): every card opens its "You & {name}" */
+                  href={manageable ? `/with/person/${m.userId}?as=${businessId}` : undefined}
+                  hrefLabel={manageable ? `You & ${m.name}` : undefined}
                 >
                   <ToolHead
                     tint={TEAM_TINT}
@@ -568,7 +569,7 @@ export function StaffDesk({
                   {isOwner && manageable && !mine ? (
                     <ToolActions>
                       <Link
-                        href={`/business/${businessId}/people/${m.userId}?show=settle&pay=1`}
+                        href={`/with/person/${m.userId}?as=${businessId}&pay=1`}
                         aria-label={`Pay ${m.name}`}
                         data-testid="team-card-pay"
                         style={{ ...toolBtn("primary", TEAM_TINT), textDecoration: "none", pointerEvents: "auto" }}

@@ -14,14 +14,8 @@ const stampNow = (): number => Date.now();
  *  ⚠ A CONFIRMED, NON-LEADING seat is re-checked here — a URL is a request, never
  *  an authority; a crew you lead is your own desk, not "somebody else's team".
  *  No `loading.tsx`: a redirect inside a streamed boundary goes out as a 200. */
-export default async function OtherCrewRoute({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ crewId: string }>;
-  searchParams: Promise<{ show?: string }>;
-}) {
-  const [{ crewId }, { show: asked }] = await Promise.all([params, searchParams]);
+/* ⚠ part 6: not a route — `/team/other/crew/{id}` 307s to `/with/crew/{id}`, which draws this */
+export async function OtherCrewDetailServer({ crewId, asked }: { crewId: string; asked?: string }) {
   if (!UUID_RE.test(crewId)) {
     notFound();
   }

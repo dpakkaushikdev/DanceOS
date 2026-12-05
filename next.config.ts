@@ -91,7 +91,16 @@ const nextConfig: NextConfig = {
       /* MEMBER DETAIL IS PERSON DETAIL (30 Nov 2026): one page for anybody with
          work here — the team, a guest artist, an outside assistant. The query
          (`?show=settle&pay=1`) rides along: Next carries it on a redirect. */
-      { source: "/business/:businessId/staff/:userId", destination: "/business/:businessId/people/:userId", permanent: false },
+      /* ⚠ straight to "You & {name}" since 6 Dec 2026 — one hop, not two */
+      { source: "/business/:businessId/staff/:userId", destination: "/with/person/:userId?as=:businessId", permanent: false },
+      /* "YOU & {name}" (money re-cut part 6, 6 Dec 2026): one page per counterparty.
+         Person detail, the renter page and Other Teams' detail pages are its tabs
+         now (`?show=classes|stats|payments|paid|rent|practices`); the query rides
+         along, so `?show=settle&pay=1` still opens the old money column's Pay. */
+      { source: "/business/:businessId/people/:userId", destination: "/with/person/:userId?as=:businessId", permanent: false },
+      { source: "/business/:businessId/renters/:payerBusinessId", destination: "/with/business/:payerBusinessId?as=:businessId", permanent: false },
+      { source: "/team/other/business/:businessId", destination: "/with/business/:businessId", permanent: false },
+      { source: "/team/other/crew/:crewId", destination: "/with/crew/:crewId", permanent: false },
       /* the crew's battle record */
       { source: "/crews/:crewId/manage/events", destination: "/crews/:crewId/manage", permanent: false },
 

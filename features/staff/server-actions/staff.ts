@@ -218,7 +218,7 @@ export async function setPayeeRateAction(input: {
   const error = await setPayeeRate(supabase, parsed.data.businessId, parsed.data.userId, parsed.data.rateInr);
   if (error) return { error: message(new Error(error), "Could not save the rate") };
   revalidateDesk(parsed.data.businessId);
-  revalidatePath(`/business/${parsed.data.businessId}/people/${parsed.data.userId}`);
+  revalidatePath("/with/[kind]/[id]", "page");
   return { error: null };
 }
 

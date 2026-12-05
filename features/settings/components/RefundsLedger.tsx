@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { decideRefundAction, sendRefundToRailAction, settleRefundOfflineAction } from "@/features/payments/server-actions/refunds";
+import { decideRefundAction } from "@/features/payments/server-actions/refunds";
+import { RefundRow } from "@/features/payments/components/RefundRow";
 import type { RefundLedgerRow } from "@/repositories/refunds";
-import { REFUND_WORD, type RefundStatus } from "@/types/refund";
+import type { RefundStatus } from "@/types/refund";
 import { columnTab, columnTrack } from "@/components/ui/ColumnTabs";
-import { BizPage, bizCard, dayWords, ghostBtn, rupees } from "./settings-kit";
+import { BizPage, bizCard, ghostBtn, rupees } from "./settings-kit";
 import { toast } from "@/components/ui/Toast";
 
 /** S_refunds (16621-16690): the refunds ledger — the hero's "₹X refunded · ₹Y
@@ -15,10 +15,9 @@ import { toast } from "@/components/ui/Toast";
  *  the state chips, and a card per refund: who, what, the id · date · rail, the
  *  amount in its state's colour, the learner's reason, Approve / Decline on a
  *  request, Download receipt on a paid one. A business's ledger settles
- *  (Step 13b's RPCs decide who may); a person's ledger reads their own. */
-
-const TONE: Record<RefundStatus, string> = { processed: "#22C55E", pending: "#F59E0B", requested: "#3B82F6", declined: "#F87171", failed: "#F87171" };
-const WORD: Record<RefundStatus, string> = { ...REFUND_WORD, failed: "FAILED" };
+ *  (Step 13b's RPCs decide who may); a person's ledger reads their own.
+ *  Each card is `RefundRow`, the same row the class page's Refunds tab draws
+ *  (money re-cut part 3b, 6 Dec 2026). */
 
 export function RefundsLedger({ rows, side, canSettle = false, focusClassId = null }: { rows: RefundLedgerRow[]; side: "mine" | "business"; canSettle?: boolean; focusClassId?: string | null }) {
   const router = useRouter();
@@ -33,13 +32,6 @@ export function RefundsLedger({ rows, side, canSettle = false, focusClassId = nu
   const focusTitle = focusClassId ? rows.find((r) => r.classId === focusClassId)?.classTitle ?? "this class" : null;
   const openInFocus = rows.filter((r) => r.status === "requested" && inScope(r));
 
-  const decide = (id: string, decision: "approve" | "decline", said: string) =>
-    start(async () => {
-      const out = await decideRefundAction({ refundId: id, decision });
-      if (out.error) return toast.error(out.error);
-      fire(out.message ?? said);
-      router.refresh();
-    });
   const approveAll = () =>
     start(async () => {
       let n = 0;
@@ -119,94 +111,11 @@ export function RefundsLedger({ rows, side, canSettle = false, focusClassId = nu
           Refund all {openInFocus.length} · {rupees(openInFocus.reduce((a, r) => a + r.amountInr, 0))}
         </button>
       ) : null}
-      {list.map((r) => (
-        <div key={r.id} style={{ ...bizCard, borderLeft: `4px solid ${TONE[r.status]}`, padding: "12px 13px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 900 }}>{side === "mine" ? r.businessName : r.learnerName}</div>
-              <div style={{ fontSize: 10.5, color: "var(--sub)", marginTop: 1 }}>
-                {/* ⚠ the event arm went with events (29 Sep 2026) — a ticket's
-                    refund still names what it was for and opens nothing */}
-                {r.classShareSlug ? (
-                  <Link href={`/c/${r.classShareSlug}`} style={{ color: "var(--sub)", textDecoration: "none" }}>
-                    {r.classStyle} · {r.classTitle}
-                  </Link>
-                ) : (
-                  `${r.classStyle} · ${r.classTitle}`
-                )}
-              </div>
-              <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 1 }}>
-                {/* ⚠ "NOT YET WITH CASHFREE" IS A DIFFERENT FACT FROM "WITH CASHFREE"
-                    (30 Sep 2026): a pending row with no reference was filed and never
-                    SENT — which every call-off refund was until today — and the
-                    two used to read alike. */}
-                RF-{r.id.slice(0, 4).toUpperCase()} · {dayWords(r.createdAt)} · {r.settledOffline ? "paid back in person" : r.hasRailReference ? "sent online" : r.status === "pending" ? "not sent yet" : "waiting for a decision"}
-              </div>
-            </div>
-            <div style={{ textAlign: "right", flexShrink: 0 }}>
-              <div style={{ fontSize: 14.5, fontWeight: 900, color: TONE[r.status] }}>{rupees(r.amountInr)}</div>
-              <div style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: 0.4, color: TONE[r.status] }}>{WORD[r.status]}</div>
-            </div>
-          </div>
-          {r.reason || r.decisionNote ? <div style={{ fontSize: 10.5, color: "var(--sub)", marginTop: 8, paddingTop: 8, borderTop: "1.5px solid var(--el)" }}>{r.reason ?? r.decisionNote}</div> : null}
-          {canSettle && r.status === "requested" ? (
-            <div style={{ display: "flex", gap: 7, marginTop: 9 }}>
-              <button type="button" disabled={pending} onClick={() => decide(r.id, "approve", "Approved — processing")} style={{ flex: 1, textAlign: "center", fontSize: 11, fontWeight: 800, padding: 9, borderRadius: 999, cursor: "pointer", background: "#22C55E22", color: "#22C55E", border: "none", fontFamily: "inherit" }}>
-                Approve
-              </button>
-              <button type="button" disabled={pending} onClick={() => decide(r.id, "decline", "Declined")} style={{ flex: 1, textAlign: "center", fontSize: 11, fontWeight: 800, padding: 9, borderRadius: 999, cursor: "pointer", background: "#F8717122", color: "#F87171", border: "none", fontFamily: "inherit" }}>
-                Decline
-              </button>
-            </div>
-          ) : null}
-          {canSettle && r.status === "pending" && !r.hasRailReference ? (
-            <div style={{ display: "flex", gap: 7, marginTop: 9 }}>
-              {/* ⚠ SEND IT THROUGH THE RAIL FIRST (30 Sep 2026). Until today the only
-                  exit from "pending, never sent" was the desk settlement — the studio
-                  paying back by hand money Cashfree was never asked for. Offered only
-                  when the payment actually went through Cashfree; a row that never
-                  reached the rail (a legacy or planted order) has nothing to send. */}
-              {r.provider === "cashfree" && r.providerOrderId ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() =>
-                    start(async () => {
-                      const out = await sendRefundToRailAction({ refundId: r.id });
-                      if (out.error) return toast.error(out.error);
-                      fire(out.message ?? "Sent");
-                      router.refresh();
-                    })
-                  }
-                  style={{ flex: 1.3, textAlign: "center", fontSize: 11, fontWeight: 800, padding: 9, borderRadius: 999, background: "var(--text)", color: "var(--solid)", cursor: "pointer", border: "none", fontFamily: "inherit" }}
-                >
-                  Send through Cashfree
-                </button>
-              ) : null}
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() =>
-                  start(async () => {
-                    const out = await settleRefundOfflineAction({ refundId: r.id });
-                    if (out.error) return toast.error(out.error);
-                    fire(out.message ?? "Marked refunded");
-                    router.refresh();
-                  })
-                }
-                style={{ flex: 1, textAlign: "center", fontSize: 11, fontWeight: 800, padding: 9, borderRadius: 999, background: "var(--el)", color: "var(--text)", cursor: "pointer", border: "none", fontFamily: "inherit" }}
-              >
-                Mark refunded at the desk
-              </button>
-            </div>
-          ) : null}
-          {r.status === "processed" && r.classShareSlug ? (
-            <Link href={`/c/${r.classShareSlug}`} style={{ display: "block", marginTop: 9, textAlign: "center", fontSize: 11, fontWeight: 800, padding: 9, borderRadius: 999, background: "var(--el)", color: "var(--text)", textDecoration: "none" }}>
-              Receipt on the class page ›
-            </Link>
-          ) : null}
-        </div>
-      ))}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {list.map((r) => (
+          <RefundRow key={r.id} refund={r} canSettle={canSettle} side={side} />
+        ))}
+      </div>
       {list.length === 0 ? (
         <div style={{ ...bizCard, textAlign: "center", border: "1.5px dashed var(--el)", padding: "22px 16px" }}>
           <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 5 }}>{rows.length === 0 ? "No refunds yet" : "Nothing in that state"}</div>

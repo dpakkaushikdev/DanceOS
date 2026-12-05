@@ -1,3 +1,5 @@
+/* Money re-cut part 8 (6 Dec 2026): no longer a route — a tab of the Money page
+   (`/money` or `/business/{id}/money`); its old address 307s there (Rule 14). */
 import { redirect } from "next/navigation";
 import { EarningsDesk } from "@/features/payouts/components/EarningsDesk";
 import { EarningsScreen } from "@/features/payouts/components/EarningsScreen";
@@ -14,7 +16,7 @@ import { OpenDisputes } from "@/features/payouts/components/OpenDisputes";
    call during render (react-hooks/purity), even in a server component */
 const stampNowIso = (): string => new Date().toISOString();
 
-export default async function BusinessEarningsPage({
+export async function BusinessEarningsPage({
   params,
   searchParams,
 }: {
@@ -72,7 +74,7 @@ export default async function BusinessEarningsPage({
       report={report}
       title="Earnings"
       sub={`${business.name} · ${business.type === "artist_page" ? "Artist" : "Studio"}`}
-      basePath={`/business/${businessId}/earnings`}
+      basePath={`/business/${businessId}/money?show=earnings`}
       lead={<OpenDisputes rows={disputes} />}
     >
       <EarningsDesk businessName={business.name} income={income} />

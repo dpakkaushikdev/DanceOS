@@ -1,14 +1,13 @@
-import type { Metadata } from "next";
+/* Money re-cut part 8 (6 Dec 2026): no longer a route — a tab of the Money page
+   (`/money` or `/business/{id}/money`); its old address 307s there (Rule 14). */
 import { redirect } from "next/navigation";
 import { InvoicesScreen } from "@/features/settings/components/InvoicesScreen";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findPersonLedger } from "@/repositories/ledger";
 import { reconcileSubscriptionRefunds } from "@/services/subscriptionRefundRail";
 
-export const metadata: Metadata = { title: "Invoices — DanceOS" };
-
 /** /invoices — my own payments, as the prototype's S_invoices lists them */
-export default async function InvoicesPage() {
+export async function InvoicesPage() {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },

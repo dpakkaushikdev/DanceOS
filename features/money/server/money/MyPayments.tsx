@@ -1,16 +1,15 @@
-import type { Metadata } from "next";
+/* Money re-cut part 8 (6 Dec 2026): no longer a route — a tab of the Money page
+   (`/money` or `/business/{id}/money`); its old address 307s there (Rule 14). */
 import { redirect } from "next/navigation";
 import { PaymentsScreen } from "@/features/settings/components/PaymentsScreen";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findMyInvoices, methodUsesOf } from "@/repositories/invoices";
 import { findUpiForPaying } from "@/repositories/profiles";
 
-export const metadata: Metadata = { title: "Payments — DanceOS" };
-
 /** /payments — a person's Payments (S_payments 16531, the dancer's dress: no
  *  Verification tab). YOUR METHODS is how they actually paid, off their own
  *  payments (`user_id = auth.uid()` out loud). */
-export default async function PaymentsPage() {
+export async function PaymentsPage() {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },

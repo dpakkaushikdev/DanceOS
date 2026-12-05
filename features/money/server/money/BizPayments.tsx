@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+/* Money re-cut part 8 (6 Dec 2026): no longer a route — a tab of the Money page
+   (`/money` or `/business/{id}/money`); its old address 307s there (Rule 14). */
 import { redirect } from "next/navigation";
 import { PaymentsScreen } from "@/features/settings/components/PaymentsScreen";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -7,15 +8,13 @@ import { findMyMemberships, runsTheBusiness } from "@/repositories/businesses";
 import { findUpiForPaying } from "@/repositories/profiles";
 import { findRefundWindowHours } from "@/repositories/refundWindow";
 
-export const metadata: Metadata = { title: "Payments — DanceOS" };
-
 /** /business/{id}/payments — Payments (S_payments 16531): how students paid
  *  and the ACCEPTED FROM STUDENTS switches (the owner's to flip, through the
  *  one owner-only door). Members read it; the switches move for the owner alone.
  *  ⚠ NO VERIFICATION TAB (28 Oct 2026): a studio's verification is its own page,
  *  the Settings tile's. An address asking for the old tab (`?tab=` / `?show=`
  *  verification) lands there for a studio (Rule 14), and on this page otherwise. */
-export default async function BusinessPaymentsPage({
+export async function BusinessPaymentsPage({
   params,
   searchParams,
 }: {
@@ -36,7 +35,7 @@ export default async function BusinessPaymentsPage({
   if (!seat || !runsTheBusiness(seat.memberRole)) redirect("/business");
   const { business, memberRole: role } = seat;
   if (wantsVerification) {
-    redirect(business.type === "studio" && role === "owner" ? `/business/${businessId}/verification` : `/business/${businessId}/payments`);
+    redirect(business.type === "studio" && role === "owner" ? `/business/${businessId}/verification` : `/business/${businessId}/money?show=methods`);
   }
   /* the studio's own refund window (11 Oct 2026) rides beside the ledger read —
      it answers 12 on any failure, so it can never take the page down */

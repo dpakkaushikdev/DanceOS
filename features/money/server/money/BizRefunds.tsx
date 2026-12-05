@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+/* Money re-cut part 8 (6 Dec 2026): no longer a route — a tab of the Money page
+   (`/money` or `/business/{id}/money`); its old address 307s there (Rule 14). */
 import { redirect } from "next/navigation";
 import { RefundsLedger } from "@/features/settings/components/RefundsLedger";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -6,15 +7,13 @@ import { findRefundsByBusiness } from "@/repositories/refunds";
 import { findMyMemberships, runsTheBusiness } from "@/repositories/businesses";
 import { reconcileRailRefunds } from "@/services/refundRail";
 
-export const metadata: Metadata = { title: "Refunds — DanceOS" };
-
 /** /business/{id}/refunds — the business's refund ledger (S_refunds 16621). Every
  *  member reads it (Step 9's RLS); WHO MAY SETTLE is the owner, or a confirmed
  *  classPerson holding the refunds job — the RPCs decide per class, so the buttons are
  *  drawn for the owner and every refusal comes back in the RPC's own words.
  *  `?class=` scopes it to one class, the way deleting a published class lands
  *  here in the prototype (15102). */
-export default async function BusinessRefundsPage({ params, searchParams }: { params: Promise<{ businessId: string }>; searchParams: Promise<{ class?: string }> }) {
+export async function BusinessRefundsPage({ params, searchParams }: { params: Promise<{ businessId: string }>; searchParams: Promise<{ class?: string }> }) {
   const [{ businessId }, { class: focus }] = await Promise.all([params, searchParams]);
   const supabase = await createSupabaseServerClient();
   const {

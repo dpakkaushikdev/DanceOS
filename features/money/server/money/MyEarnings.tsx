@@ -1,3 +1,5 @@
+/* Money re-cut part 8 (6 Dec 2026): no longer a route — a tab of the Money page
+   (`/money` or `/business/{id}/money`); its old address 307s there (Rule 14). */
 import { redirect } from "next/navigation";
 import { EarningsScreen } from "@/features/payouts/components/EarningsScreen";
 import { asRange } from "@/features/payouts/earningsRange";
@@ -19,7 +21,7 @@ const stampNowIso = (): string => new Date().toISOString();
  *  "due" in rupees. What is not settled yet is in Team › Other Teams.
  *
  *  ⚠ A PERSON HAS NO EXPENSES, so "what is left" is what came in. */
-export default async function MyEarningsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+export async function MyEarningsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const period = asPeriod(sp.period);
   const range = asRange(sp.from, sp.to);
@@ -38,5 +40,5 @@ export default async function MyEarningsPage({ searchParams }: { searchParams: P
     .map((m) => m.business.id);
   const [report, disputes] = await Promise.all([findPersonEarnings(supabase, user.id, period, now, owned, range), findMyOpenDisputes(supabase, user.id)]);
 
-  return <EarningsScreen report={report} title="Earnings" sub="What studios have paid you" basePath="/earnings" noExpenses lead={<OpenDisputes rows={disputes} />} />;
+  return <EarningsScreen report={report} title="Earnings" sub="What studios have paid you" basePath="/money?show=earnings" noExpenses lead={<OpenDisputes rows={disputes} />} />;
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { InvoicesScreen } from "@/features/settings/components/InvoicesScreen";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { findBusinessLedger } from "@/repositories/invoices";
+import { findBusinessMoneyLedger } from "@/repositories/ledger";
 import { findMyMemberships, runsTheBusiness } from "@/repositories/businesses";
 
 export const metadata: Metadata = { title: "Invoices — DanceOS" };
@@ -21,6 +21,6 @@ export default async function BusinessInvoicesPage({ params }: { params: Promise
   const seat = (await findMyMemberships(supabase)).find((m) => m.business.id === businessId);
   if (!seat || !runsTheBusiness(seat.memberRole)) redirect("/business");
   /* online takings, rent both ways, and enquiry money recorded by hand (29 Nov 2026) */
-  const rows = await findBusinessLedger(supabase, businessId);
+  const rows = await findBusinessMoneyLedger(supabase, businessId);
   return <InvoicesScreen rows={rows} side="business" />;
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ColumnCount, columnTab, columnTrack } from "@/components/ui/ColumnTabs";
 import { Pick } from "@/components/ui/PickSheet";
+import { BTN_RESET_BLOCK } from "@/components/ui/buttonReset";
 import { dateWords, methodWord, rupees, statusWord } from "@/lib/format/money";
-import type { InvoiceKind, InvoiceRow } from "@/repositories/invoices";
+import type { LedgerEntry, LedgerKind } from "@/repositories/ledger";
+import { ReceiptSheet } from "./ReceiptSheet";
 import { BizPage, bizCard, ghostBtn } from "./settings-kit";
 
 /** S_invoices (16691-16720): the ledger — a filter row, a card per invoice with
@@ -22,36 +23,48 @@ import { BizPage, bizCard, ghostBtn } from "./settings-kit";
  *  how much (`covers`). A second chip row narrows by KIND, every chip drawn even
  *  at 0; the export takes ONE YEAR, chosen from the years that have rows. */
 
-const TONE: Record<string, string> = { paid: "#22C55E", refunded: "#F59E0B", in_transit: "#0EA5E9", on_hold: "#A855F7" };
-const partly = (r: InvoiceRow) => r.status === "paid" && r.refundedInr > 0;
+const TONE: Record<string, string> = {
+  paid: "#22C55E",
+  processed: "#22C55E",
+  refunded: "#F59E0B",
+  requested: "#F59E0B",
+  in_transit: "#0EA5E9",
+  pending: "#0EA5E9",
+  on_hold: "#A855F7",
+  failed: "#EF4444",
+  declined: "#EF4444",
+};
+const toneOf = (s: string) => TONE[s] ?? "var(--muted)";
+const partly = (r: LedgerEntry) => r.status === "paid" && r.refundedInr > 0;
 
-type KindFilter = "all" | "classes" | "memberships" | "rent" | "payouts" | "enquiries";
-/** ⚠ an event ticket rides under Classes — it is a seat at something you dance;
- *  a subscription has no chip of its own and shows under All */
-const KIND_OF: Record<Exclude<KindFilter, "all">, readonly InvoiceKind[]> = {
-  classes: ["class", "event"],
-  memberships: ["membership"],
-  rent: ["rent"],
-  payouts: ["payout"],
-  enquiries: ["enquiry"],
+/** money re-cut part 2c (5 Dec 2026): the filters are the ledger's own —
+ *  which way the money went, refunds, rent, and pay to your team */
+type KindFilter = "all" | "in" | "out" | "refunds" | "rent" | "team";
+const KIND_TEST: Record<Exclude<KindFilter, "all">, (r: LedgerEntry) => boolean> = {
+  in: (r) => r.direction === "in",
+  out: (r) => r.direction === "out",
+  refunds: (r) => r.kind === ("refund" satisfies LedgerKind),
+  rent: (r) => r.kind === ("rent" satisfies LedgerKind),
+  team: (r) => r.kind === ("payout" satisfies LedgerKind),
 };
 const KIND_CHIPS: Array<[KindFilter, string]> = [
   ["all", "All"],
-  ["classes", "Classes"],
-  ["memberships", "Memberships"],
+  ["in", "In"],
+  ["out", "Out"],
+  ["refunds", "Refunds"],
   ["rent", "Rent"],
-  ["payouts", "Payments to you"],
-  ["enquiries", "Enquiries"],
+  ["team", "Team"],
 ];
-const kindMatches = (k: KindFilter, r: InvoiceRow) => k === "all" || KIND_OF[k].includes(r.kind);
+const kindMatches = (k: KindFilter, r: LedgerEntry) => k === "all" || KIND_TEST[k](r);
 
 /** the year a row belongs to, in India time */
 const yearOf = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", year: "numeric" });
 
-export function InvoicesScreen({ rows, side }: { rows: InvoiceRow[]; side: "mine" | "business" }) {
+export function InvoicesScreen({ rows, side }: { rows: LedgerEntry[]; side: "mine" | "business" }) {
   const [f, setF] = useState<"all" | "paid" | "refunded">("all");
   const [k, setK] = useState<KindFilter>("all");
-  const years = useMemo(() => [...new Set(rows.map((r) => yearOf(r.paidAt)))].sort((a, b) => Number(b) - Number(a)), [rows]);
+  const [open, setOpen] = useState<LedgerEntry | null>(null);
+  const years = useMemo(() => [...new Set(rows.map((r) => yearOf(r.at)))].sort((a, b) => Number(b) - Number(a)), [rows]);
   const thisYear = yearOf(new Date().toISOString());
   const [yearPick, setYear] = useState<string | null>(null);
   /* the year asked for, else this year if it has rows, else the newest that does */
@@ -60,12 +73,12 @@ export function InvoicesScreen({ rows, side }: { rows: InvoiceRow[]; side: "mine
   const byStatus = f === "all" ? rows : rows.filter((r) => r.status === f);
   const shown = byStatus.filter((r) => kindMatches(k, r));
   const csv = () => {
-    const inYear = rows.filter((r) => yearOf(r.paidAt) === year);
-    const head = ["number", "kind", "direction", "who", "what", "covers", "amount_inr", "refunded_inr", "method", "status", "paid_at"];
+    const inYear = rows.filter((r) => yearOf(r.at) === year);
+    const head = ["number", "kind", "direction", "who", "what", "covers", "amount_inr", "refunded_inr", "method", "status", "note", "paid_at"];
     const lines = [
       head.join(","),
       ...inYear.map((r) =>
-        [r.number, r.kind, r.direction, r.who, r.what, r.covers ?? "", Math.round(r.amountInr), Math.round(r.refundedInr), r.method ?? "", r.status, r.paidAt]
+        [r.number, r.kind, r.direction, r.who, r.what, r.covers ?? "", Math.round(r.amountInr), Math.round(r.refundedInr), r.method ?? "", r.status, r.note ?? "", r.at]
           .map((v) => `"${String(v).replace(/"/g, '""')}"`)
           .join(",")
       ),
@@ -132,7 +145,7 @@ export function InvoicesScreen({ rows, side }: { rows: InvoiceRow[]; side: "mine
               <div style={{ fontSize: 12.5, fontWeight: 900, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.who}</div>
               <div style={{ fontSize: 10.5, color: "var(--sub)", marginTop: 1, minWidth: 0, overflowWrap: "anywhere" }}>{r.what}</div>
               <div style={{ fontSize: 9.5, color: "var(--muted)", marginTop: 2, minWidth: 0, overflowWrap: "anywhere" }}>
-                {r.number} · {dateWords(r.paidAt)}
+                {r.number} · {dateWords(r.at)}
                 {r.method ? ` · ${methodWord(r.method)}` : ""}
                 {r.covers ? <span data-testid="invoice-covers">{` · ${r.covers}`}</span> : null}
               </div>
@@ -156,22 +169,26 @@ export function InvoicesScreen({ rows, side }: { rows: InvoiceRow[]; side: "mine
                   <div data-testid="refund-processing" style={{ fontSize: 9.5, color: "var(--sub)", marginTop: 1 }}>Refund processing</div>
                 </>
               ) : (
-                <div style={{ fontSize: 9, fontWeight: 900, color: TONE[r.status], textTransform: "uppercase" }}>{statusWord(r.status)}</div>
+                <div style={{ fontSize: 9, fontWeight: 900, color: toneOf(r.status), textTransform: "uppercase" }}>{statusWord(r.status)}</div>
               )}
             </div>
           </>
         );
-        const style = { ...bizCard, borderLeft: `4px solid ${TONE[r.status]}`, display: "flex", alignItems: "center", gap: 11, padding: "12px 13px", color: "var(--text)", textDecoration: "none" } as const;
-        return r.href ? (
-          <Link key={r.id} href={r.href} aria-label={`Open ${r.number}`} style={style}>
+        /* every row opens ONE receipt sheet (money re-cut part 2b); the sheet holds the door */
+        return (
+          <button
+            type="button"
+            key={r.id}
+            data-testid="invoice-row"
+            aria-label={`Open ${r.number}`}
+            onClick={() => setOpen(r)}
+            style={{ ...BTN_RESET_BLOCK, ...bizCard, borderLeft: `4px solid ${toneOf(r.status)}`, display: "flex", alignItems: "center", gap: 11, padding: "12px 13px", color: "var(--text)", textAlign: "left" }}
+          >
             {body}
-          </Link>
-        ) : (
-          <div key={r.id} style={style}>
-            {body}
-          </div>
+          </button>
         );
       })}
+      {open ? <ReceiptSheet entry={open} onClose={() => setOpen(null)} /> : null}
       {shown.length === 0 ? (
         <div style={{ ...bizCard, textAlign: "center", border: "1.5px dashed var(--el)", padding: "22px 16px" }}>
           <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 5 }}>{rows.length === 0 ? (side === "mine" ? "No invoices yet" : "Nothing collected yet") : "Nothing in that state"}</div>

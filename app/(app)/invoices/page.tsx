@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { InvoicesScreen } from "@/features/settings/components/InvoicesScreen";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { findMyLedger } from "@/repositories/invoices";
+import { findPersonLedger } from "@/repositories/ledger";
 import { reconcileSubscriptionRefunds } from "@/services/subscriptionRefundRail";
 
 export const metadata: Metadata = { title: "Invoices — DanceOS" };
@@ -17,6 +17,6 @@ export default async function InvoicesPage() {
   /* a first-month refund lands when Cashfree says so — asked when this opens */
   await reconcileSubscriptionRefunds({ mine: user.id });
   /* what I paid, and — since 29 Nov 2026 — what businesses paid me */
-  const rows = await findMyLedger(supabase);
+  const rows = await findPersonLedger(supabase);
   return <InvoicesScreen rows={rows} side="mine" />;
 }

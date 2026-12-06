@@ -28,7 +28,7 @@ import { EarningsBreakup, parseEarnPeriod } from "@/features/staff/components/Ea
 import { PayHistoryExport } from "@/features/staff/components/PayHistoryExport";
 import { PaidCovers } from "@/features/payouts/components/PaidCovers";
 import { RentReceivedList, type HeldClass } from "@/features/staff/components/RentReceivedList";
-import { CrewPracticesPanel, CrewStatsPanel, OtherBusinessClassesPanel, OtherBusinessStatsPanel } from "@/features/staff/components/OtherTeamDetail";
+import { CrewPracticesPanel, CrewStatsPanel, OtherBusinessClassesPanel, OtherBusinessStatsPanel } from "@/features/staff/components/TeamWorkPanels";
 import { CrewI } from "@/features/crews/components/crew-kit";
 import { teamSeatOf } from "@/features/inbox/inviteRows";
 import { SUB } from "@/lib/design/tokens";
@@ -191,7 +191,9 @@ export default async function PartyRoute({
     const row = ledger?.people.find((p) => p.userId === id);
     if (row && row.unsettledCount > 0) owed.push(`${plural(row.unsettledCount, "class or enquiry", "classes and enquiries")} still to pay them for`);
     /* Somebody with no work here and no payment yet is not somebody this business pays. */
-    if (row || entries.length > 0) {
+    /* …but anybody on the team or a guest always has it (the old person page's Pay
+       was always there — a salary is paid before any session) */
+    if (member || row || entries.length > 0) {
       pay = { kind: "person", businessId, userId: id, name, avatarPath, rateInr: rates.get(id) ?? 0, unpaid: row?.unpaid ?? [], unpaidEnquiries: row?.unpaidEnquiries ?? [], upi };
     }
     card = {

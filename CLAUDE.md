@@ -20,7 +20,7 @@ Keys for all of these are in `.env.local` (gitignored). Any older record below t
 **Where things stand**
 * Live: https://danceos-sigma.vercel.app, `main` on `origin` (`dpakkaushikdev/DanceOS`). Nothing is pending in the database.
 * **The money re-cut is the current work.** Its whole plan and status is **`docs/MONEY-RECUT.md`** — **all nine parts are live — the re-cut is complete** (6 Dec 2026). Every money screen reads the one list; "You & {name}" (`/with/…`) is the page per counterparty; Settings has one Money tile (`/money`, `/business/{id}/money`). The e2e suite is green except the phone-number webhook spec below.
-* **The team re-cut is the current work** (asked 6 Dec 2026): one page per relationship, one card, one Pay, in the Team desk's theme. Plan and status: **`docs/TEAM-RECUT.md`**. T1 (the shell, `PartyPage`), T2 (Money is one column, `MoneyPanel`) and T3 (one card, `TeamCard`) are live. **Next: team part T4** (clean-up, e2e re-cut, whole suite). ⚠ e2e `member-pay` / `openPersonDetail` are stale until T4 re-cuts them.
+* **The team re-cut is complete** (6 Dec 2026): one relationship page (`/with/…`, `PartyPage`), Money one column (`MoneyPanel`), one card (`TeamCard`). Record: **`docs/TEAM-RECUT.md`**. Whole e2e suite 62/64 — the 2 failures are the phone-number webhook specs below. Nothing is queued next; ask the user. ⚠ e2e `member-pay` / `openPersonDetail` are stale until T4 re-cuts them.
 
 **How to work (so chats do not break)**
 * **One part per chat.** Read only `docs/MONEY-RECUT.md` and the files that part names. Edit → `npm run typecheck` → `npm run lint` → `npm run build` (stop the :3100 server first) → commit → push → tick the part in `docs/MONEY-RECUT.md` in the same push.

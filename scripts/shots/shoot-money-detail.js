@@ -1,10 +1,12 @@
 /**
  * MONEY ON THE DETAIL PAGES (19 Oct 2026) — the four things no test drove.
  *
- *   1. A team card's Pay goes INSIDE first: it opens Member Detail with the pay
- *      sheet already up (`?show=settle&pay=1`), never a sheet on the card.
- *   2. Other Teams Detail opens for somebody who is BOTH on a studio's team and
- *      rents its rooms from their own artist page — Paid and Rent columns.
+ *   (Re-cut for the team re-cut, 6 Dec 2026: every page here is the relationship
+ *   page `/with/…` — Money holds every payment and its Dispute.)
+ *   1. A team card's Pay goes INSIDE first: it opens the relationship page with
+ *      the pay sheet already up (`pay=1`), never a sheet on the card.
+ *   2. The relationship page opens for somebody who is BOTH on a studio's team and
+ *      rents its rooms from their own artist page — Money and Rent columns.
  *   3. Rent payments FOLD there: the list is closed, and each payment opens onto
  *      what it covered.
  *   4. A dispute, end to end: the person paid raises one on a lump sum, the owner
@@ -127,22 +129,24 @@ const iso = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
     const oCtx = await browser.newContext({ viewport: { width: 430, height: 932 } });
     const op = await signIn(oCtx, owner.email);
     op.on("pageerror", (e) => errs.push(`${op.url()} ${e}`));
+    /* team re-cut (6 Dec 2026): the whole card opens the relationship page; Pay is
+       on the card only when something is owed, and goes in with `pay=1` */
     await op.goto(`${BASE}/business/${studio.id}/staff`, { waitUntil: "networkidle" });
-    const payLink = op.getByTestId("team-card-pay").and(op.getByRole("link", { name: `Pay ${artist.name}` }));
-    check((await payLink.count()) === 1, "the team card carries a Pay button");
-    check((await payLink.getAttribute("href")) === `/business/${studio.id}/people/${artist.id}?show=settle&pay=1`, "…which is a door to Member Detail, To settle, with the pay sheet asked for");
+    const cardLink = op.getByRole("link", { name: `You & ${artist.name}`, exact: true });
+    check((await cardLink.getAttribute("href")) === `/with/person/${artist.id}?as=${studio.id}`, "the team card is a door to the relationship page");
+    check((await op.getByTestId("team-card-pay").count()) === 0, "…with no Pay on it while nothing is owed");
     check(!/₹\s?1,000/.test(await op.locator("body").innerText()), "…and the desk prints no rupees — the ₹1,000 paid is not on it");
-    await payLink.click();
-    await op.waitForURL((u) => u.pathname === `/business/${studio.id}/people/${artist.id}`, { timeout: 20000 });
+    await op.goto(`${BASE}/with/person/${artist.id}?as=${studio.id}&pay=1`, { waitUntil: "networkidle" });
     await op.getByRole("dialog").first().waitFor({ timeout: 15000 }).catch(() => {});
-    check((await op.getByRole("dialog").count()) >= 1, "pressing it lands on Member Detail with the pay sheet already open");
+    check((await op.getByRole("dialog").count()) >= 1, "`pay=1` lands on Money with the one pay sheet already open");
 
     /* ══ 2 + 3 · OTHER TEAMS DETAIL, AND RENT THAT FOLDS ══ */
     const aCtx = await browser.newContext({ viewport: { width: 430, height: 932 } });
     const ap = await signIn(aCtx, artist.email);
     ap.on("pageerror", (e) => errs.push(`${ap.url()} ${e}`));
-    await ap.goto(`${BASE}/team/other/business/${studio.id}?show=rent`, { waitUntil: "networkidle" });
-    check(new URL(ap.url()).pathname === `/team/other/business/${studio.id}`, "Other Teams Detail opens for a teammate who also rents the rooms");
+    await ap.goto(`${BASE}/with/business/${studio.id}?show=rent`, { waitUntil: "networkidle" });
+    check((await ap.getByTestId("party-page").count()) === 1, "the relationship page opens for a teammate who also rents the rooms");
+    check((await ap.getByRole("button", { name: "Pay rent" }).count()) === 0, "…and its Rent column has no Pay rent of its own (the one Pay is Money's)");
     const list = ap.getByTestId("rent-payments");
     check((await list.count()) === 1, "the Rent column draws the payments as one fold");
     check((await list.getAttribute("open")) === null, "…closed at first");
@@ -155,13 +159,11 @@ const iso = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
     check((await pay.getAttribute("open")) !== null, "…opening onto what it covered");
 
     /* ══ 4 · A DISPUTE, RAISED BY THE PERSON PAID ══ */
-    await ap.goto(`${BASE}/team/other/business/${studio.id}?show=paid`, { waitUntil: "networkidle" });
-    await ap.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
-    const studioCard = ap.getByTestId("paid-studio").first();
-    check((await studioCard.count()) === 1, "the Paid column lists what this studio paid");
-    await studioCard.locator('button[aria-expanded="false"]').first().click().catch(() => {});
-    const raise = ap.getByRole("button", { name: "Dispute Lump sum" });
-    check((await raise.count()) >= 1, "the payee is offered Dispute on the lump sum in the Paid column");
+    /* `?show=paid` lands on Money (Rule 14): the payout is a row, Dispute under it */
+    await ap.goto(`${BASE}/with/business/${studio.id}?show=paid`, { waitUntil: "networkidle" });
+    check((await ap.getByTestId("party-money").getByTestId("party-entry").count()) >= 1, "the Money column lists what this studio paid");
+    const raise = ap.getByRole("button", { name: /^Dispute Payment record/ });
+    check((await raise.count()) >= 1, "the payee is offered Dispute under the payment's row");
     await raise.first().click();
     await ap.getByLabel("What it should have been").fill("1500");
     check(/₹500/.test(await ap.getByTestId("dispute-total-figure").innerText()), "the sheet totals what is disputed — ₹500");
@@ -172,10 +174,9 @@ const iso = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
     check(d1 && d1.status === "open" && d1.amount_inr === 1000 && d1.claimed_inr === 1500, `the dispute is open in the database at ₹1,000 → ₹1,500 (${d1 ? d1.status : "none"})`);
 
     /* ══ 4b · THE OWNER ACCEPTS ON MEMBER DETAIL AND RECORDS THE DIFFERENCE ══ */
-    await op.goto(`${BASE}/business/${studio.id}/people/${artist.id}?show=earnings`, { waitUntil: "networkidle" });
-    await op.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
-    const answer = op.getByRole("button", { name: "Answer the dispute on Lump sum" });
-    check((await answer.count()) >= 1, "the owner is offered Answer on the same entry, inside Member Detail");
+    await op.goto(`${BASE}/with/person/${artist.id}?as=${studio.id}`, { waitUntil: "networkidle" });
+    const answer = op.getByRole("button", { name: /^Answer the dispute on Payment made/ });
+    check((await answer.count()) >= 1, "the owner is offered Answer under the same payment, in their Money column");
     await answer.first().click();
     await op.getByRole("radio", { name: "Accept" }).click();
     check((await op.getByTestId("dispute-settle").count()) === 1, "accepting an underpayment offers to record the ₹500 difference");

@@ -198,13 +198,13 @@ async function fillBusinessContact(page: Page, email: string) {
  *  because a press before hydration is not a press — and hands it back. A tile
  *  pressed in it navigates, which closes it; `closeTools` is for the checks that
  *  only read it and then carry on with the page underneath. */
-/* "YOU & {name}" (the money re-cut, parts 4-6, 6 Dec 2026): a Team card opens
-   /with/person/{id}?as={business}; the person page — Classes, Stats, Manage, and
-   the old money column — is its `?show=` tab. This opens the card and lands there. */
+/* THE RELATIONSHIP PAGE (team re-cut, 6 Dec 2026): a Team card opens
+   /with/person/{id}?as={business} — Money · Classes · Stats, Manage in their header.
+   This opens the card and lands on the column asked for (Money is the default). */
 async function openPersonDetail(page: Page, name: string, show = "classes"): Promise<void> {
   await page.getByRole("link", { name: `You & ${name}`, exact: true }).click();
   await page.waitForURL(/\/with\/person\/[0-9a-f-]+\?as=[0-9a-f-]+$/, { timeout: 20_000 });
-  await page.goto(`${page.url()}&show=${show}`);
+  if (show !== "money") await page.goto(`${page.url()}&show=${show}`);
 }
 
 async function tools(page: Page): Promise<Locator> {
@@ -1027,7 +1027,8 @@ test.describe.serial("DanceOS, end to end", () => {
     await teamInvite.getByTestId("team-invite-join").click();
     // joining stays on Other Teams — the invitation goes and the studio is listed under it
     await expect(trainer.getByTestId("team-invite").filter({ hasText: studioName })).toHaveCount(0, { timeout: 15_000 });
-    await expect(trainer.getByRole("link", { name: `${studioName} — open the profile` }).first()).toBeVisible({ timeout: 15_000 });
+    /* team re-cut T3: the whole card opens the relationship page */
+    await expect(trainer.getByRole("link", { name: `You & ${studioName}`, exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
     // ---- NO PER-SESSION RATE ANYWHERE (19 Oct 2026) ---------------------------
     // The seat's "What a session pays" field is gone with the rate itself: what a
@@ -1816,7 +1817,8 @@ test.describe.serial("DanceOS, end to end", () => {
     /* the answered invitation leaves the card list (the hub draws only what
        still waits), and the crew is in the Member column below it */
     await expect(trainer.getByTestId("crew-invite").filter({ hasText: crewName })).toHaveCount(0, { timeout: 15_000 });
-    await expect(trainer.getByRole("link", { name: `${crewName} — open the profile` })).toBeVisible({ timeout: 15_000 });
+    /* team re-cut T3: a crew you are in opens its relationship page (Practices · Stats) */
+    await expect(trainer.getByRole("link", { name: `You & ${crewName}`, exact: true })).toBeVisible({ timeout: 15_000 });
     // and the pointer is gone from the Inbox, because nothing waits any more
     await trainer.goto("/inbox");
     await expect(trainer.getByTestId("crew-invites-pointer")).toHaveCount(0);
@@ -1862,7 +1864,7 @@ test.describe.serial("DanceOS, end to end", () => {
     await trainer.waitForURL(/(\/team|\/staff)(\?|$)/, { timeout: 20_000 });
     await trainer.getByTestId("team-col-crews").click();
     await expect(trainer.getByTestId("member-crews")).toBeVisible({ timeout: 15_000 });
-    await expect(trainer.getByRole("link", { name: `${crewName} — open the profile` })).toBeVisible();
+    await expect(trainer.getByRole("link", { name: `You & ${crewName}`, exact: true })).toBeVisible();
     /* ⚠ Discover has no Crews tab since 18 Oct 2026 — `?tab=crews` lands on Classes */
     await trainer.goto("/discover?city=Pune&tab=crews");
     await expect(trainer.getByRole("link", { name: `${crewName} — Crew` })).toHaveCount(0);
@@ -3359,9 +3361,9 @@ test.describe.serial("DanceOS, end to end", () => {
        settle column, and the card shows no rupees at all */
     await expect(owner.getByRole("button", { name: `Pay ${learnerName}` })).toHaveCount(0);
     await expect(owner.getByText("Nothing paid yet")).toHaveCount(0);
-    await openPersonDetail(owner, learnerName);
-    await owner.goto(owner.url().replace("show=classes", "show=settle"));
-    await owner.getByTestId("member-pay").click();
+    /* team re-cut T2: the one Pay is the Money column's, on the relationship page */
+    await openPersonDetail(owner, learnerName, "money");
+    await owner.getByTestId("youand-pay").click();
     /* ⚠ THE SETTLE SHEET (19 Oct 2026): no per-session rate — a payment is either
        lines ticked with their own ₹ ("Per class"), or one figure ("Lump sum"). The
        learner has taught nothing here yet, so it is the lump sum; the TOTAL and
@@ -3390,8 +3392,10 @@ test.describe.serial("DanceOS, end to end", () => {
     /* ⚠ AND THE MANAGE SHEET CARRIES NEITHER (3 Oct 2026, the user: *"manage page
        for team without option to see history and record payment in it"*) — the
        history is the card's own History button, paying its Pay button */
-    /* the old money column — "Pay & records", `?show=payments` (money re-cut part 6) */
-    await openPersonDetail(owner, learnerName, "payments");
+    /* ⚠ THE RELATIONSHIP PAGE (team re-cut, 6 Dec 2026): Money · Classes · Stats,
+       Manage the pill in their header. The Manage sheet carries neither the
+       history nor a Pay (3 Oct 2026, the user) — both are the page's. */
+    await openPersonDetail(owner, learnerName, "money");
     await owner.getByRole("button", { name: `Manage ${learnerName}` }).click();
     await expect(memberSheet.getByText("September")).toHaveCount(0);
     await expect(memberSheet.getByRole("link", { name: /history|member detail/i })).toHaveCount(0);
@@ -3399,67 +3403,29 @@ test.describe.serial("DanceOS, end to end", () => {
     await owner.reload();
     /* the page is headed by the PERSON's name (28 Oct 2026), not the tool word */
     await expect(owner.getByRole("heading", { level: 1, name: learnerName })).toBeVisible();
-    await expect(owner.getByText(learnerName).first()).toBeVisible();
-    await expect(owner.getByText("₹2,500").first()).toBeVisible();
-    /* ⚠ EVERY SECTION IS FOLDED ONTO ITS ENTRIES, CLOSED (4 Oct 2026, the user:
-       "Earnings all section I mentioned should be collapsible with entries for
-       it") — the payment's note is behind PAID TO THEM until it is opened */
+    /* ⚠ MONEY IS ONE COLUMN (T2): the payment is a row of the one list, its
+       actions under it — Delete here; "Didn't go through" only while in transit */
+    const paidRow = owner.getByTestId("party-entry").filter({ hasText: "2,500" });
+    await expect(paidRow).toHaveCount(1, { timeout: 15_000 });
+    await expect(paidRow.getByTestId("team-payment-void")).toHaveCount(1);
+    /* what it covered folds under the row, closed. ⚠ `record_team_payment` writes
+       a payout with NO session lines ON PURPOSE (19 Sep 2026, R35) — a salary, not
+       a bill for sessions — so the fold says that, with the payment's note. */
+    const covered = paidRow.getByTestId("party-entry-covered");
     await expect(owner.getByText("September")).toBeHidden();
-    await expect(owner.getByTestId("team-fold-paid")).not.toHaveAttribute("open", "");
-    await owner.getByTestId("team-fold-paid").locator("summary").click();
-    await expect(owner.getByTestId("team-fold-paid")).toHaveAttribute("open", "");
-    await expect(owner.getByTestId("team-payment")).toHaveCount(1);
-    await expect(owner.getByText("September")).toBeVisible();
-    /* ⚠ `record_team_payment` writes a payout with NO session lines ON PURPOSE
-       (19 Sep 2026, R35) — it is a salary, not a bill for sessions — so the page
-       says that rather than drawing an empty list under it. */
-    await expect(owner.getByText("Not against sessions.")).toBeVisible();
-    await owner.getByTestId("team-fold-revenue").locator("summary").click();
-    await expect(owner.getByTestId("team-fold-revenue")).toContainText("Memberships not included");
-    /* ⚠ "STILL OWED" IS GONE (19 Oct 2026): with no per-session rate nothing can
-       be priced as owed — what is not paid yet is NOT SETTLED YET, a count of
-       sessions with no amount, and the total is revenue − paid. The learner has
-       taught nothing here, so the fold is empty and the figure is 0. */
-    await expect(owner.getByTestId("team-fold-owed")).toHaveCount(0);
-    await expect(owner.getByTestId("team-to-settle")).toContainText("0");
-    await owner.getByTestId("team-fold-to-settle").locator("summary").click();
-    await expect(owner.getByTestId("team-fold-to-settle")).toHaveAttribute("open", "");
-    await expect(owner.getByTestId("team-to-settle-entry")).toHaveCount(0);
-    /* ⚠ THE COLUMN IS EARNINGS (4 Oct 2026, the user: "payment section should be
-       renamed as Earnings … revenue … what was paid to them … still owed …
-       whatever left is the Total earnings") — the ₹2,500 salary is money paid to
-       them, so it comes off revenue in the statement */
-    /* ⚠ MONEY · CLASSES · STATS (28 Oct 2026, batch 4) — To pay, Paid and Rent
-       are sections of the one Money column */
-    /* the tab is "Pay & records" since the money re-cut part 6 (6 Dec 2026) */
-    await expect(owner.getByRole("link", { name: `${learnerName}'s pay and payment records here`, exact: true })).toHaveCount(1);
-    await expect(owner.getByRole("link", { name: /earns the team/ })).toHaveCount(0);
-    await expect(owner.getByRole("link", { name: /has been paid/ })).toHaveCount(0);
-    await expect(owner.getByTestId("team-paid")).toContainText("₹2,500");
-    await expect(owner.getByTestId("team-earnings-breakup")).toContainText("EARNED FOR THE TEAM");
-    await expect(owner.getByTestId("team-earnings-breakup")).toContainText("PAID TO THEM");
-    await expect(owner.getByTestId("team-earnings-breakup")).toContainText("NOT PAID YET");
-    await expect(owner.getByTestId("team-earnings-breakup")).not.toContainText("STILL OWED");
-    await expect(owner.getByTestId("team-total-line")).toContainText("STUDIO KEEPS");
-    /* ⚠ EVERY SECTION OF EARNINGS FOLDS (4 Oct 2026, the user: "all sections in
-       earnings should be collapsible") — key stats open, the total shut onto its sum */
-    await expect(owner.getByTestId("team-fold-stats")).toHaveAttribute("open", "");
-    /* ⚠ A PERIOD ABOVE THE BOXES, INSIDE KEY STATS (4 Oct 2026) — All by default */
-    await expect(owner.getByTestId("team-fold-stats").getByTestId("team-period")).toBeVisible();
-    await expect(owner.getByTestId("team-period").getByRole("link", { name: "All", exact: true })).toHaveAttribute("aria-current", "true");
-    await expect(owner.getByTestId("team-total-line")).not.toHaveAttribute("open", "");
-    await owner.getByTestId("team-total-line").locator("summary").click();
-    await expect(owner.getByTestId("team-total-line")).toContainText("Paid to them");
-    /* ⚠ NO PROFILE / BACK TO THE TEAM BUTTONS, AND STATS · CLASSES (4 Oct 2026, the
-       user: "remove profile and back to team button. stats and performance merged
-       into one section called Stats. New section for Classes") */
+    await covered.locator("summary").click();
+    await expect(covered).toContainText("Not against sessions.");
+    await expect(covered).toContainText("September");
+    /* the column is "Money"; the old "Pay & records" tab is gone */
+    await expect(owner.getByRole("link", { name: `Money between you and ${learnerName}`, exact: true })).toHaveCount(1);
+    await expect(owner.getByRole("link", { name: `${learnerName}'s pay and payment records here` })).toHaveCount(0);
+    /* ⚠ NO PROFILE / BACK TO THE TEAM BUTTONS (4 Oct 2026, the user) */
     await expect(owner.getByRole("link", { name: "Back to the team" })).toHaveCount(0);
     await expect(owner.getByRole("link", { name: "Profile", exact: true })).toHaveCount(0);
     await expect(owner.getByRole("link", { name: /how .* classes went/i })).toHaveCount(0);
     /* ⚠ NO COUNTERS ON THE COLUMNS (4 Oct 2026, the user) — the accessible name
-       is the sentence alone now */
+       is the sentence alone */
     await owner.getByRole("link", { name: `${learnerName}'s classes here`, exact: true }).click();
-    /* `&show=` under "You & {name}" (`/with/person/{id}?as={biz}&show=classes`) */
     await expect(owner).toHaveURL(/[?&]show=classes$/, { timeout: 15_000 });
     /* THE CLASSES REHAUL: three ways in, the one pressed solid — or, for somebody
        on no class here yet, the sentence that says so */
@@ -3469,8 +3435,25 @@ test.describe.serial("DanceOS, end to end", () => {
       await owner.getByTestId("team-class-by-style").click();
       await expect(owner.getByTestId("team-class-by-style")).toHaveAttribute("aria-pressed", "true");
     }
+    /* ⚠ STATS HOLDS THE STATEMENT (T2): earned for the team − paid to them = what
+       the studio keeps, folded, with the period above it (All by default). It
+       lists no payment — those are Money's rows. */
     await owner.getByRole("link", { name: `${learnerName}'s stats here`, exact: true }).click();
-    await expect(owner.getByTestId("team-dancers")).toBeVisible({ timeout: 15_000 });
+    const breakup = owner.getByTestId("team-earnings-breakup");
+    await expect(breakup).toContainText("EARNED FOR THE TEAM", { timeout: 15_000 });
+    await expect(breakup).toContainText("PAID TO THEM");
+    await expect(breakup).not.toContainText("STILL OWED");
+    await expect(breakup).not.toContainText("NOT PAID YET");
+    await expect(breakup.getByTestId("team-period").getByRole("link", { name: "All", exact: true })).toHaveAttribute("aria-current", "true");
+    await owner.getByTestId("team-fold-paid").locator("summary").click();
+    await expect(owner.getByTestId("team-fold-paid")).toContainText("2,500");
+    await owner.getByTestId("team-fold-revenue").locator("summary").click();
+    await expect(owner.getByTestId("team-fold-revenue")).toContainText("Memberships not included");
+    await expect(owner.getByTestId("team-total-line")).toContainText("STUDIO KEEPS");
+    await expect(owner.getByTestId("team-total-line")).not.toHaveAttribute("open", "");
+    await owner.getByTestId("team-total-line").locator("summary").click();
+    await expect(owner.getByTestId("team-total-line")).toContainText("Paid to them");
+    await expect(owner.getByTestId("team-dancers")).toBeVisible();
     /* first class and last class lead the stats' top section, as boxes */
     await expect(owner.getByTestId("team-first-class")).toBeVisible();
     await expect(owner.getByTestId("team-last-class")).toBeVisible();
@@ -3558,9 +3541,8 @@ test.describe.serial("DanceOS, end to end", () => {
        18 Oct is gone. The learner said a UPI id in the contact sheet earlier in
        this run (N8), so the owner's sheet draws "Pay ₹500 by UPI". */
     await owner.goto(`/business/${businessId}/staff`);
-    await openPersonDetail(owner, learnerName);
-    await owner.goto(owner.url().replace("show=classes", "show=settle"));
-    await owner.getByTestId("member-pay").click();
+    await openPersonDetail(owner, learnerName, "money");
+    await owner.getByTestId("youand-pay").click();
     const upiSheet = owner.getByRole("dialog", { name: `Pay ${learnerName}` });
     await expect(upiSheet.getByText(/Pay through Cashfree/)).toHaveCount(0);
     await upiSheet.getByRole("tab", { name: "Lump sum" }).click();
@@ -3578,17 +3560,15 @@ test.describe.serial("DanceOS, end to end", () => {
     await expect(upiSheet).toHaveCount(0);
     await expect(owner.getByRole("status")).toContainText("500", { timeout: 20_000 });
 
-    /* ⚠ THE LEARNER CLOSES THE LOOP on the Other Teams page that lists what this
-       business paid them — in transit until they tap Received, done after */
-    /* ⚠ the Paid COLUMN — the page opens on Classes, and `SegmentedPanels`
-       mounts only the shown panel (3 Dec 2026) */
+    /* ⚠ THE LEARNER CLOSES THE LOOP on their relationship page with this business —
+       the payout is a row of the Money column (`?show=paid` lands there, Rule 14),
+       in transit until they tap Received under it (team re-cut T4) */
     await learner.goto(`/with/business/${businessId}?show=paid`);
-    await learner.getByTestId("paid-studio").first().getByRole("button").first().click();
-    const hist = learner.getByTestId("paid-history");
-    await expect(hist).toContainText("in transit", { timeout: 15_000 });
-    await hist.getByTestId("payout-received").click();
-    await expect(hist.getByTestId("payout-received")).toHaveCount(0, { timeout: 15_000 });
-    await expect(hist).not.toContainText("in transit");
+    const money = learner.getByTestId("party-money");
+    const received = money.getByTestId("payout-received");
+    await expect(received).toHaveCount(1, { timeout: 15_000 });
+    await received.click();
+    await expect(money.getByTestId("payout-received")).toHaveCount(0, { timeout: 15_000 });
 
     /* and the owner is told, by name and figure */
     await owner.goto("/notifications");

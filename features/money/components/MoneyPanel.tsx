@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui/Toast";
 import { ToolFacts, toolBtn } from "@/components/ui/ToolCard";
 import { DisputeControl } from "@/features/payouts/components/DisputeControl";
+import { ReceivedButton } from "@/features/payouts/components/ReceivedButton";
 import { MarkFailed, VoidPayment, VoidRent } from "@/features/staff/components/MemberMoney";
 import { PayeeRateEditor } from "@/features/staff/components/PayeeRateEditor";
 import { rupees } from "@/lib/format/money";
@@ -107,17 +108,22 @@ export function MoneyPanel({ entries, totals, owed, emptyWords, pay = null, disp
       {entries.map((r) => {
         const d = disputes[r.id];
         const mine = recordedId(r);
-        const failable = mine?.kind === "payout" && (r.status === "in_transit" || r.status === "on_hold");
+        const inTransit = r.status === "in_transit" || r.status === "on_hold";
+        const failable = mine?.kind === "payout" && inTransit;
+        /* paid TO you and not landed yet: only the person paid can say it arrived
+           (the old Paid column's button, here since T4) */
+        const receivable = r.kind === "payout" && r.direction === "in" && inTransit ? (r.id.startsWith("payout:") ? r.id.slice(7) : r.id) : null;
         return (
           <div key={r.id} data-testid="party-entry">
             <LedgerRow entry={r} onOpen={setOpen} />
-            {d || mine ? (
+            {d || mine || receivable ? (
               <div data-testid="party-entry-actions" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, margin: "-4px 0 10px 8px" }}>
                 {d ? (
                   <span data-testid="youand-dispute" style={{ flex: "1 1 auto", minWidth: 0 }}>
                     <DisputeControl kind={d.kind} targetId={d.targetId} label={`${r.what} · ${r.number}`} paidInr={r.amountInr} dispute={d.dispute} side={d.side} />
                   </span>
                 ) : null}
+                {receivable ? <ReceivedButton payoutId={receivable} /> : null}
                 {failable && mine ? <MarkFailed payoutId={mine.id} /> : null}
                 {mine?.kind === "payout" ? <VoidPayment payoutId={mine.id} amountWords={rupees(r.amountInr)} /> : null}
                 {mine?.kind === "rent" ? <VoidRent rentPaymentId={mine.id} amountWords={rupees(r.amountInr)} /> : null}

@@ -10,6 +10,9 @@ import { enquiryTypeOf, type EnquiryJobAsk } from "@/types/enquiry";
 import type { TeamMemberWork } from "@/repositories/teamMemberWork";
 import type { CrewPractice } from "@/types/crewPractice";
 
+/* TEAM RE-CUT T4 (6 Dec 2026): was `OtherTeamDetail.tsx`; its pages are gone and
+   these are the relationship page's (`PartyPage`) Classes / Stats / Practices
+   columns for a team or crew somebody else runs. */
 /** YOUR OWN WORK WITH A TEAM SOMEBODY ELSE RUNS (19 Oct 2026, the user: "other
  *  team cards in team should also have a detail page which shows work done for
  *  that particular crew, artist and studio", then "handle team detail pages better

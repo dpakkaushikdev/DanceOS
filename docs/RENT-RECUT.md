@@ -19,7 +19,7 @@ All five parts shipped in one approved go-live. Migration `20261206090000` dry-r
 
 ## Parts
 - [x] **R1 — the database** (one migration, Rule 9: money + RLS): `payouts` refuses a payout to the person recording it (trigger); `class_people` refuses a teacher on an artist page's class who is not its owner (trigger); `rooms.rent_inr`; a class accepted into a room takes the room's rent when none is given (trigger); `rent_lines` refuses a session not yet held, a class with no rent agreed, and a price other than the agreed one (trigger). Dry-run with `scripts/dry-run-migration.js`; applied only after the user approves the list.
-- [x] **R — nobody pays themselves, in the app**: `/with/person/{you}?as=…` → your business's money; your own team card opens your money; To do / pay ledgers leave you out.
-- [x] **R — the artist takes the class**: the class form has no "Who takes it" on an artist page; the server refuses another teacher there.
-- [x] **R — the price is agreed with the room**: rent per session on each room (Rooms); the room list in the class form shows it; the studio's Accept asks the price (prefilled from the room).
-- [x] **R — one place for rent**: the Pay sheet's rent lines are the held sessions at the agreed price (fixed), lump sum kept; the studio's "Renting your rooms" lists every artist page that rents, team members too, and the person page no longer carries rent; Team › Studios says "Rents rooms" on the one card.
+- [x] **R2 — nobody pays themselves, in the app**: `/with/person/{you}?as=…` → your business's money; your own team card opens your money; To do / pay ledgers leave you out.
+- [x] **R3 — the artist takes the class**: the class form has no "Who takes it" on an artist page; the server refuses another teacher there.
+- [x] **R4 — the price is agreed with the room**: rent per session on each room (Rooms); the room list in the class form shows it; the studio's Accept asks the price (prefilled from the room).
+- [x] **R5 — one place for rent**: the Pay sheet's rent lines are the held sessions at the agreed price (fixed), lump sum kept; the studio's "Renting your rooms" lists every artist page that rents, team members too, and the person page no longer carries rent; Team › Studios says "Rents rooms" on the one card.

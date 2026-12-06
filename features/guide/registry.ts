@@ -160,7 +160,7 @@ const ROUTES: Route[] = [
               { label: "Classes", href: `/business/${m[1]}/classes` },
               { label: "Team", href: `/business/${m[1]}/staff` },
               { label: "Rooms", href: `/business/${m[1]}/rooms` },
-              { label: "Earnings", href: `/business/${m[1]}/money?show=earnings` },
+              { label: "Money", href: `/business/${m[1]}/money` },
             ],
             steps: [
               { css: '[data-testid="hero-corner"]', text: "The pencil turns edit mode on." },
@@ -179,10 +179,11 @@ const ROUTES: Route[] = [
             key: "crew-home",
             title: "Your crew",
             description: "The crew's page, with the roster and your editors on it.",
-            startHere: "Start here: open the drawer for the crew's Team, Practice and Calendar.",
+            startHere: "Start here: open the drawer for the crew's Team, Practice and Routines.",
             actions: [
               { label: "Team", href: `/crews/${m[1]}/manage/team` },
               { label: "Practice", href: `/crews/${m[1]}/manage/practice` },
+              { label: "Routines", href: `/crews/${m[1]}/manage/routines` },
               { label: "Crews", href: "/crews" },
             ],
             steps: [{ css: '[data-testid="hero-corner"]', text: "The pencil turns edit mode on." }, SWITCHER, HELP],
@@ -265,14 +266,25 @@ const ROUTES: Route[] = [
   },
   {
     pattern: /^\/business\/([^/]+)\/staff\/?$/,
-    build: (m) => ({
+    /* ⚠ WHOSE TEAM (6 Dec 2026, the user: "guide can be made better") — an
+       artist's own Team desk read "this studio's team"; and Earnings is Money now */
+    build: (m, ctx) => ({
       key: "business-team",
       title: "Team",
-      description: "The people on this studio's team, their roles and their pay.",
-      startHere: "Start here: Add Team Members — they are asked, and join when they say yes.",
+      description:
+        ctx.role === "studio"
+          ? "Your team, guest artists and renters — press a card for its money and work."
+          : "Your team, the studios you teach at and your crews — press a card for its money and work.",
+      startHere: "Start here: Add Team Members — they join when they say yes.",
       actions: [
         { label: "Add Team Members", href: `/business/${m[1]}/staff` },
-        { label: "Earnings", href: `/business/${m[1]}/money?show=earnings` },
+        ...(ctx.role === "studio"
+          ? []
+          : [
+              { label: "Studios", href: `/business/${m[1]}/staff?show=studios` },
+              { label: "Crews", href: `/business/${m[1]}/staff?show=crews` },
+            ]),
+        { label: "Money", href: `/business/${m[1]}/money` },
       ],
       steps: [DESK_TOP, DESK_ADD, DESK_BODY, HELP],
     }),
@@ -311,14 +323,87 @@ const ROUTES: Route[] = [
     build: (m) => ({
       key: "business-earnings",
       title: "Money",
-      description: "To do, every payment in and out, earnings by period, refunds, and how you are paid — one place.",
-      startHere: "Start here: To do shows what is waiting; Earnings picks a period at the top.",
+      description: "Everything paid in and out, in four tabs: To do · Activity · Earnings · Settings.",
+      startHere: "Start here: To do — refunds to decide and people to pay.",
       actions: [
-        { label: "Refunds", href: `/business/${m[1]}/money?show=refunds` },
+        { label: "To do", href: `/business/${m[1]}/money?show=todo` },
         { label: "Activity", href: `/business/${m[1]}/money?show=activity` },
-        { label: "Team", href: `/business/${m[1]}/staff` },
+        { label: "Earnings", href: `/business/${m[1]}/money?show=earnings` },
+        { label: "Settings", href: `/business/${m[1]}/money?show=settings` },
       ],
       steps: [DESK_TOP, { css: '[data-testid="earn-trend"]', text: "The shape of it — press a column to read that day." }, { css: '[data-testid="earn-line"]', text: "Every line opens onto the rows behind it." }, HELP],
+    }),
+  },
+  {
+    /* your own Money (6 Dec 2026) — it had no entry, so the ? drew the generic sheet */
+    pattern: /^\/money\/?$/,
+    build: () => ({
+      key: "money",
+      title: "Money",
+      description: "What you paid, were paid and are owed — To do · Activity · Earnings · Settings.",
+      startHere: "Start here: To do — anything waiting on you.",
+      actions: [
+        { label: "To do", href: "/money?show=todo" },
+        { label: "Activity", href: "/money?show=activity" },
+        { label: "Earnings", href: "/money?show=earnings" },
+        { label: "Settings", href: "/money?show=settings" },
+      ],
+      steps: [DESK_TOP, DESK_BODY, HELP],
+    }),
+  },
+  {
+    /* "You & {name}" — one page per person, studio or crew (6 Dec 2026) */
+    pattern: /^\/with\/(person|business|crew)\/([^/]+)\/?$/,
+    build: (m) => ({
+      key: "with",
+      title: "You & them",
+      description:
+        m[1] === "crew"
+          ? "One crew you are in — its practices and how you stand."
+          : "Everything between you and them — money, classes and rent, in tabs.",
+      startHere: m[1] === "crew" ? "Start here: Practices — what is coming." : "Start here: Money — what is owed either way, and Pay.",
+      actions: [
+        { label: "Team", href: "/team" },
+        { label: "Money", href: "/money" },
+      ],
+      steps: [DESK_TOP, DESK_BODY, HELP],
+    }),
+  },
+  {
+    /* one routine (6 Dec 2026) */
+    pattern: /^\/routines\/([^/]+)\/?$/,
+    build: () => ({
+      key: "routine",
+      title: "A routine",
+      description: "One routine — its song and video, the classes it is on and who learned it.",
+      startHere: "Start here: Song and Video play it; put it on a class from the class page.",
+      actions: [
+        { label: "All routines", href: "/routines" },
+        { label: "Your classes", href: "/my-classes" },
+      ],
+      steps: [DESK_TOP, DESK_BODY, HELP],
+    }),
+  },
+  {
+    /* a crew leader's desks (6 Dec 2026) — Team, Practice, Routines */
+    pattern: /^\/crews\/([^/]+)\/manage\/(team|practice|routines)\/?$/,
+    build: (m) => ({
+      key: `crew-${m[2]}`,
+      title: m[2] === "team" ? "Crew team" : m[2] === "practice" ? "Crew practice" : "Crew routines",
+      description:
+        m[2] === "team"
+          ? "Who is in the crew, and who you have asked."
+          : m[2] === "practice"
+            ? "The crew's practices — arrange one and the crew is told."
+            : "The crew's routines — live ones show on the crew's page.",
+      startHere: m[2] === "team" ? "Start here: ask people onto the crew." : m[2] === "practice" ? "Start here: add a practice." : "Start here: Add Routine.",
+      actions: [
+        { label: "Team", href: `/crews/${m[1]}/manage/team` },
+        { label: "Practice", href: `/crews/${m[1]}/manage/practice` },
+        { label: "Routines", href: `/crews/${m[1]}/manage/routines` },
+        { label: "Crew page", href: `/crew/${m[1]}` },
+      ],
+      steps: [DESK_TOP, DESK_ADD, DESK_BODY, HELP],
     }),
   },
   {
@@ -401,9 +486,13 @@ const ROUTES: Route[] = [
     build: () => ({
       key: "teams",
       title: "Team",
-      description: "The studios and crews you are on, and invitations to join one.",
+      description: "The studios you are on or teach at, your crews, and invitations to join one.",
       startHere: "Start here: answer an invitation with Join or Decline.",
-      actions: [{ label: "Your classes", href: "/my-classes" }],
+      actions: [
+        { label: "Studios", href: "/team?show=studios" },
+        { label: "Crews", href: "/team?show=crews" },
+        { label: "Your classes", href: "/my-classes" },
+      ],
       steps: [DESK_TOP, DESK_BODY, HELP],
     }),
   },
@@ -525,4 +614,10 @@ export const GUIDE_PAGE_KEYS = [
   "teams",
   "notifications",
   "class-page",
+  "money",
+  "with",
+  "routine",
+  "crew-team",
+  "crew-practice",
+  "crew-routines",
 ] as const;

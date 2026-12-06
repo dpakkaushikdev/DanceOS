@@ -21,5 +21,12 @@ Asked 6 Dec 2026: "routines for crews and visible on their profiles. can we make
 - [ ] **R2 — routine cards and the desks**: one routine card (the reel and the desk), the crew desk's Routines tile + page (leader), `RoutineForm` in crew mode.
 - [ ] **R3 — the profiles**: crew profile Routines section; person profile shows live routines; the routine page opens for anybody who may read it.
 
+## Follow-up fixes (6 Dec 2026, the user: "fix delete buttons everywhere, routine song and video buttons, better team studios section in artist/user, rent tab in teams member detail, guide can be made better")
+- [x] **Delete at the bottom** (the user chose "move to the bottom"): `DeleteIcon` is `toolBtn("danger")` — the shape of every other row button; the routine page, the membership page and the class page lost their head/poster Delete for a last row; a class's routine Remove asks first (`DeleteIconButton`) and is that card's last row; a practice's call-off box lost its sentence. Inline removes inside editors (a style chip, a link, a photo) stay small.
+- [x] **Song / Video**: `toolBtn("tinted")` instead of two filled pink buttons; the in-app Video no longer loses its size to a `font: inherit`.
+- [x] **Studios tab**: "Where you teach as a guest" — every business you teach a published class at without a seat (`findPersonTeachesAt` → `guestStudios`), each opening "You & {studio}"; counted on the pill.
+- [x] **Rent tab** (`RentLedger`): Received · Due · Sessions paid; one box per class with its price as a chip; one-line empty states.
+- [x] **Guide**: no more "Start here · Start here:", the right words for an artist's Team, Money not Earnings, doors as a 2-column grid, "Show me around · n steps"; new entries for `/money`, `/with/…`, `/routines/{id}` and the crew desks.
+
 ## Everything else
 - ~~**P — less text, better layouts on the main pages**~~ — **DROPPED by the user (6 Dec 2026)** after seeing the list of 20 cuts (class-card labels, Discover tagline, membership sub-words, Team count tiles, role kind words, own-page Enquiry, routine-tile badges…). Nothing was cut. Do not restart it unless asked.

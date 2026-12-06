@@ -553,6 +553,7 @@ export function EnquiryFilesPanel({
                   body={`${f.label} — the other end will no longer see it.`}
                   goWord="Remove"
                   word="Remove"
+                  style={{ flex: "0 0 auto", minHeight: 36 }}
                   onConfirm={async () => {
                     const r = await removeEnquiryFileAction({ enquiryId, fileId: f.id });
                     if (r.error) return r.error;

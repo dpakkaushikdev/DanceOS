@@ -84,6 +84,12 @@ const PRIMARY: React.CSSProperties = {
   fontFamily: "inherit",
 };
 
+/** a tip without its own "Start here:" — the box's label already says it */
+function tipWords(text: string): string {
+  const t = text.replace(/^start here:\s*/i, "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 /* ---- the "On this page" sheet ------------------------------------------- */
 
 function HelpSheet({
@@ -104,23 +110,27 @@ function HelpSheet({
         <div role="dialog" aria-modal="true" aria-label="On this page" data-testid="guide-sheet" style={PANEL} onClick={(e) => e.stopPropagation()}>
           {HANDLE}
           <div style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: 1, color: "var(--muted)", textTransform: "uppercase" }}>On this page</div>
-          <h2 data-testid="guide-sheet-title" style={{ ...FORM_TITLE, margin: "4px 0 8px", overflowWrap: "anywhere" }}>{entry.title}</h2>
+          <h2 data-testid="guide-sheet-title" style={{ ...FORM_TITLE, margin: "4px 0 4px", overflowWrap: "anywhere" }}>{entry.title}</h2>
+          {/* ⚠ WHAT IT IS, THEN WHERE TO START (6 Dec 2026, the user: "guide can be
+              made better") — the description under the title, the tip in its own
+              box with START HERE as its label (it used to read "Start here · Start
+              here: …"), the doors as a two-column grid */}
+          <p data-testid="guide-description" style={{ fontSize: 13.5, lineHeight: 1.45, color: "var(--sub)", margin: "0 0 12px", overflowWrap: "anywhere" }}>
+            {entry.description}
+          </p>
           {entry.startHere ? (
             <div
               data-testid="guide-start-here"
-              style={{ border: `1.5px solid ${SKY}`, background: "rgba(90,200,250,.12)", borderRadius: 14, padding: "10px 12px", fontSize: 13.5, fontWeight: 700, lineHeight: 1.4, marginBottom: 10, overflowWrap: "anywhere" }}
+              style={{ border: `1.5px solid ${SKY}`, background: "rgba(90,200,250,.12)", borderRadius: 14, padding: "10px 12px", marginBottom: 14, overflowWrap: "anywhere" }}
             >
-              <span style={{ fontWeight: 900 }}>Start here · </span>
-              {entry.startHere}
+              <div style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: 1, color: SKY, marginBottom: 3 }}>START HERE</div>
+              <div style={{ fontSize: 13.5, fontWeight: 700, lineHeight: 1.4 }}>{tipWords(entry.startHere)}</div>
             </div>
           ) : null}
-          <p data-testid="guide-description" style={{ fontSize: 14, lineHeight: 1.45, color: "var(--sub)", margin: "0 0 14px", overflowWrap: "anywhere" }}>
-            {entry.description}
-          </p>
           {entry.actions.length > 0 ? (
             <>
-              <div style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: 1, color: "var(--muted)", textTransform: "uppercase", marginBottom: 8 }}>What you can do</div>
-              <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
+              <div style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: 1, color: "var(--muted)", textTransform: "uppercase", marginBottom: 8 }}>Go to</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginBottom: 14 }}>
                 {entry.actions.map((a) => {
                   const href = a.href.startsWith("?") ? `${pathname}${a.href}` : a.href;
                   return (
@@ -135,7 +145,7 @@ function HelpSheet({
           ) : null}
           {entry.steps.length > 0 ? (
             <button type="button" data-testid="guide-show-me" onClick={onShowMe} style={PRIMARY}>
-              Show me
+              Show me around · {entry.steps.length} {entry.steps.length === 1 ? "step" : "steps"}
             </button>
           ) : null}
         </div>
@@ -229,7 +239,7 @@ function FirstVisitCard({ entry, onShowMe, onDismiss }: { entry: GuideEntry; onS
       >
         <div style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: 1, color: "var(--muted)", textTransform: "uppercase" }}>New here?</div>
         <div style={{ fontSize: 15, fontWeight: 900, marginTop: 2, overflowWrap: "anywhere" }}>{entry.title}</div>
-        <div style={{ fontSize: 13, lineHeight: 1.4, color: "var(--sub)", marginTop: 3, overflowWrap: "anywhere" }}>{entry.startHere ?? entry.description}</div>
+        <div style={{ fontSize: 13, lineHeight: 1.4, color: "var(--sub)", marginTop: 3, overflowWrap: "anywhere" }}>{entry.startHere ? tipWords(entry.startHere) : entry.description}</div>
         <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button
             type="button"

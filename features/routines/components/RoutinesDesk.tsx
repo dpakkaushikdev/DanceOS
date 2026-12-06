@@ -24,7 +24,7 @@ import { DeskBody, DeskTop } from "@/components/ui/DeskSections";
  *  mean. */
 
 /** the head's two small media buttons (11 Oct 2026) */
-const HEAD_MEDIA: CSSProperties = { padding: "6px 9px", fontSize: 11.5, gap: 5, flex: "0 0 auto", width: "100%", minWidth: 0, boxSizing: "border-box", justifyContent: "center" };
+const HEAD_MEDIA: CSSProperties = { padding: "6px 9px", minHeight: 34, fontSize: 11.5, gap: 5, flex: "0 0 auto", width: "100%", minWidth: 0, boxSizing: "border-box", justifyContent: "center" };
 
 const card: CSSProperties = { background: "var(--card)", border: "1.5px solid var(--el)", borderRadius: 16, padding: "13px 14px", marginBottom: 10 };
 

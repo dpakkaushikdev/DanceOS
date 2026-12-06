@@ -799,14 +799,13 @@ export function ClassDetail({
           "class detail share button should be on the top right besides the
           poster") — published only, for the reason on `shareLink`; the owner's
           Delete beside it. */}
-      {!isDraft || (runs && !done) ? (
+      {/* ⚠ DELETE LEFT THE POSTER (6 Dec 2026, the user: "fix delete buttons
+          everywhere" → "move to the bottom") — it is the page's last row now */}
+      {!isDraft ? (
         /* ⚠ inside the poster's squircle, clear of the top bar's curved edge (12
            Oct 2026, the user: "delete button also getting cut") */
         <div style={{ position: "absolute", top: 20, right: 24, zIndex: 3, display: "flex", alignItems: "center", gap: 8 }}>
-          {!isDraft ? <ClassShareButtons link={shareLink} title={c.title} col={col} fire={fire} /> : null}
-          {runs && !done ? (
-            <ClassDeleteChip classId={c.id} businessId={c.businessId} title={c.title} isDraft={isDraft} enrolled={filled} priceInr={c.priceInr} paidSeats={paidUserIds.length} />
-          ) : null}
+          <ClassShareButtons link={shareLink} title={c.title} col={col} fire={fire} />
         </div>
       ) : null}
 
@@ -2233,6 +2232,15 @@ export function ClassDetail({
           )}
         </div>
       )}
+
+      {/* ── DELETE, THE PAGE'S LAST ROW (6 Dec 2026) — the owner's alone, and never
+          once the class is over: calling off a finished class would refund every
+          paid seat for a class that already happened ── */}
+      {runs && !done ? (
+        <div data-testid="class-delete-row" style={{ display: "flex", margin: "18px 0 0" }}>
+          <ClassDeleteChip classId={c.id} businessId={c.businessId} title={c.title} isDraft={isDraft} enrolled={filled} priceInr={c.priceInr} paidSeats={paidUserIds.length} />
+        </div>
+      ) : null}
 
       {/* the register's scanner — the sheet resolves the code and shows WHO it
           found, and `scanCheckIn` decides what that person is to this class.

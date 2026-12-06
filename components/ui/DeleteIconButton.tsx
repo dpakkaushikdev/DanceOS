@@ -3,6 +3,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DELETE_RED } from "@/components/ui/trash";
+import { toolBtn } from "@/components/ui/ToolCard";
 
 /** ONE DELETE, EVERYWHERE (12 Oct 2026, the user: "these types of delete in
  *  sections should look similar and should just be an icon and ask before
@@ -58,30 +59,15 @@ export function DeleteIcon({
         e.stopPropagation();
         onClick();
       }}
-      style={{
-        flex: "0 0 auto",
-        height: DELETE_SIZE,
-        padding: "0 14px",
-        borderRadius: 999,
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        /* a solid ground, so the word reads on a poster as well as on a card */
-        background: `linear-gradient(${DELETE_RED}1f, ${DELETE_RED}1f), var(--solid)`,
-        border: "1.5px solid #DC262688",
-        boxShadow: "0 2px 8px rgba(0,0,0,.14)",
-        /* #DC2626 clears ~4.5:1 on both the light and the dark ground; the lighter
-           DELETE_RED was ~2.8:1 on white */
-        color: "#DC2626",
-        fontFamily: "inherit",
-        fontSize: 12,
-        fontWeight: 900,
-        letterSpacing: 0.1,
-        whiteSpace: "nowrap",
+      style={toolBtn("danger", DELETE_RED, {
+        /* ⚠ AT THE BOTTOM, THE SHAPE OF EVERY OTHER BUTTON (6 Dec 2026, the user:
+           "fix delete buttons everywhere" → "move to the bottom"): it shares the
+           card's action row and grows like its neighbours, never a pill in a head */
+        minHeight: DELETE_SIZE + 4,
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled ? 0.5 : 1,
         ...style,
-      }}
+      })}
     >
       {word}
     </button>

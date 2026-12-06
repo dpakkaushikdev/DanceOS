@@ -83,19 +83,22 @@ export function RentLedger({
   return (
     <div style={panel} data-testid="rent-ledger" data-side={side}>
       <FigureHead margin="0 0 10px" title={<span style={head}>{venue ? "RENT FROM" : "RENT TO"} {otherName.toUpperCase()}</span>} />
+      {/* ⚠ THREE SHORT FIGURES (6 Dec 2026, the user: "rent tab in teams member
+          detail") — "Classes paid for" was cut off at 390px, and "Payments" was
+          the list below counted twice; what is DUE is the figure that matters */}
       <ToolFacts
         tint={TINT}
         items={[
           { label: venue ? "Received" : "Paid", value: rupees(total), testId: "rent-from-total" },
-          { label: payments.length === 1 ? "Payment" : "Payments", value: payments.length },
-          { label: linesPaid === 1 ? "Class paid for" : "Classes paid for", value: linesPaid },
+          { label: "Due", value: rupees(dueInr), testId: "rent-due-figure" },
+          { label: "Sessions paid", value: linesPaid },
         ]}
       />
       {pending > 0 || disputed > 0 || dueInr > 0 ? (
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", fontSize: 11.5, fontWeight: 800, margin: "8px 0 0" }}>
           {dueInr > 0 ? (
             <span data-testid="rent-from-due" style={{ color: "#DC2626" }}>
-              {rupees(dueInr)} due
+              {rupees(dueInr)} due{venue ? "" : " — Pay is on Money"}
             </span>
           ) : null}
           {pending > 0 ? <span style={{ color: "#F59E0B" }}>{rupees(pending)} on its way</span> : null}
@@ -109,28 +112,36 @@ export function RentLedger({
 
       {classes ? (
         <div data-testid="renter-classes" style={{ marginTop: 14 }}>
-          <div style={{ ...head, marginBottom: 4 }}>{venue ? "CLASSES IN YOUR ROOMS" : "CLASSES IN THEIR ROOMS"} · {classes.length}</div>
+          <div style={{ ...head, marginBottom: 6 }}>{venue ? "CLASSES IN YOUR ROOMS" : "CLASSES IN THEIR ROOMS"} · {classes.length}</div>
           {classes.length === 0 ? (
-            <div style={{ fontSize: 11.5, color: SUB }}>No class held there now.</div>
+            <div style={{ fontSize: 11.5, color: SUB }}>No class there now.</div>
           ) : (
             classes.map((c) => {
               const due = rentDueOf(c, paidIds);
+              const priced = Boolean(c.rentInr && c.rentInr > 0);
+              /* ⚠ ONE BOX PER CLASS (6 Dec 2026): its name, its price as a chip, when
+                 it runs, and — on the studio's side — the price box under it */
               return (
-                <div key={c.classId} data-testid="renter-class" style={{ padding: "8px 0", borderTop: "1.5px solid var(--el)" }}>
-                  <div style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
-                    <span style={{ flex: "1 1 120px", minWidth: 0, fontSize: 12.5, fontWeight: 900, color: INK, overflowWrap: "anywhere" }}>{c.title}</span>
-                    <span style={{ fontSize: 11, color: SUB, minWidth: 0, overflowWrap: "anywhere" }}>
-                      {c.held} held · {c.upcoming} to come
-                      {c.nextAt ? ` · next ${shortDay(c.nextAt)}` : c.lastAt ? ` · last ${shortDay(c.lastAt)}` : ""}
+                <div key={c.classId} data-testid="renter-class" style={{ border: "1.5px solid var(--el)", borderRadius: 14, padding: "10px 12px", marginBottom: 8 }}>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 900, color: INK, overflowWrap: "anywhere" }}>{c.title}</span>
+                    <span data-testid="renter-class-rent">
+                      <ToolChip
+                        word={priced ? `${rupees(c.rentInr ?? 0)} / SESSION` : "NO RENT SET"}
+                        fg={priced ? TINT : "#D97706"}
+                        bg={priced ? `${TINT}1f` : "#D977061f"}
+                      />
                     </span>
                   </div>
-                  <div style={{ fontSize: 11, fontWeight: 800, marginTop: 3, color: due.inr > 0 ? "#DC2626" : SUB, overflowWrap: "anywhere" }} data-testid="renter-class-rent">
-                    {c.rentInr && c.rentInr > 0
-                      ? `${rupees(c.rentInr)} a session · ${due.inr > 0 ? `${rupees(due.inr)} due for ${due.sessions} ${due.sessions === 1 ? "session" : "sessions"}` : "nothing due"}`
-                      : venue
-                        ? "No rent set — set it below"
-                        : "No rent set yet — the studio sets it"}
+                  <div style={{ fontSize: 11, color: SUB, marginTop: 4, overflowWrap: "anywhere" }}>
+                    {c.held} held · {c.upcoming} to come
+                    {c.nextAt ? ` · next ${shortDay(c.nextAt)}` : c.lastAt ? ` · last ${shortDay(c.lastAt)}` : ""}
                   </div>
+                  {due.inr > 0 ? (
+                    <div style={{ fontSize: 11, fontWeight: 800, marginTop: 3, color: "#DC2626" }}>
+                      {rupees(due.inr)} due · {due.sessions} {due.sessions === 1 ? "session" : "sessions"}
+                    </div>
+                  ) : null}
                   {venue && venueBusinessId ? <VenueRentEditor venueBusinessId={venueBusinessId} classId={c.classId} title={c.title} rentInr={c.rentInr ?? null} tint={TINT} /> : null}
                 </div>
               );
@@ -141,7 +152,7 @@ export function RentLedger({
 
       <div style={{ ...head, margin: "14px 0 2px" }}>PAYMENTS · {payments.length}</div>
       {payments.length === 0 ? (
-        <div style={{ fontSize: 11.5, color: SUB, marginTop: 4 }}>{venue ? "No rent recorded yet — the artist records it when they pay you." : "No rent paid yet — Pay rent is on Money."}</div>
+        <div style={{ fontSize: 11.5, color: SUB, marginTop: 4 }}>No rent paid yet.</div>
       ) : (
         payments.map((p) => {
           const tone = TONE[payoutTone(p.status)];

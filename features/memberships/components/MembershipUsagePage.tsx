@@ -4,7 +4,7 @@ import { DOS_LEVEL_LABEL } from "@/lib/constants/styles";
 import { DOS_UI, INK, LILAC, MUTED, SUB } from "@/lib/design/tokens";
 import { money as rupees } from "@/features/payouts/components/earnings-kit";
 import { DOS_TOOLS, HueHead } from "@/features/businesses/components/biz-kit";
-import { ToolBody, ToolCard, ToolChip, ToolFacts, ToolHead } from "@/components/ui/ToolCard";
+import { ToolActions, ToolBody, ToolCard, ToolChip, ToolFacts, ToolHead } from "@/components/ui/ToolCard";
 import { FigureHead } from "@/components/ui/FigureHead";
 import { SegmentedPanels } from "@/features/shell/components/SegmentedNav";
 import { UNLIMITED_WORD, type MembershipClassUse, type MembershipHolder, type MembershipWithUsage, type PassUse } from "@/repositories/memberships";
@@ -164,15 +164,7 @@ export function MembershipUsagePage({
             hrefLabel={seller ? `${seller.name} — open the page` : undefined}
             eyebrow={seller?.kind === "artist" ? "Your artist page" : "Your studio"}
             size={52}
-            /* ⚠ LIVE, AND DELETE BESIDE IT (4 Oct 2026, the user: "take it off sale
-               to be on top right as a chip and renamed to delete") — the owner's
-               alone, because `delete_membership` refuses anybody else */
-            right={
-              <>
-                {live ? <ToolChip word="LIVE" fg="#22C55E" bg="#22C55E1c" /> : <ToolChip word="DRAFT" fg={SUB} bg="var(--el)" />}
-                {canManage ? <MembershipOffSale membershipId={m.id} name={m.name} active={m.active} backTo={backTo} /> : null}
-              </>
-            }
+            right={live ? <ToolChip word="LIVE" fg="#22C55E" bg="#22C55E1c" /> : <ToolChip word="DRAFT" fg={SUB} bg="var(--el)" />}
           />
           <ToolBody>
             {/* WHAT IT COVERS (30 Nov 2026) — a style list, a teacher list, or any */}
@@ -216,6 +208,14 @@ export function MembershipUsagePage({
               />
             ) : null}
           </ToolBody>
+          {/* ⚠ DELETE IS THE LAST ROW (6 Dec 2026, the user: "move to the bottom";
+              it sat top right beside LIVE since 4 Oct) — the owner's alone, because
+              `delete_membership` refuses anybody else */}
+          {canManage ? (
+            <ToolActions>
+              <MembershipOffSale membershipId={m.id} name={m.name} active={m.active} backTo={backTo} />
+            </ToolActions>
+          ) : null}
           {/* ⚠ NO "Your page" / "All memberships" (4 Oct 2026, the user) — the
               seller's face and name above ARE the door to the page, and back is
               the way to the list */}

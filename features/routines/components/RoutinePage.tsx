@@ -35,8 +35,8 @@ import { RoutineMediaButton } from "./routine-kit";
  *   · STUDENTS — the people CHECKED IN to a session taught from it, never the
  *     people who booked (Step 25's rule).
  *
- *  ⚠ DELETE IS ON THE CARD'S TOP RIGHT, ONE WORD, behind a confirm in danger
- *  ink — still never beside the Song and the Video, which are what you reach for. */
+ *  ⚠ DELETE IS THE CARD'S LAST ROW since 6 Dec 2026 (it was top right), behind a
+ *  confirm — still never beside the Song and the Video, which are what you reach for. */
 
 const panel: CSSProperties = { background: "var(--card)", border: "1.5px solid var(--el)", borderRadius: 18, padding: "13px 14px", marginBottom: 12 };
 const head: CSSProperties = { fontSize: 10, fontWeight: 900, letterSpacing: 1, color: MUTED };
@@ -104,13 +104,7 @@ export function RoutinePage({
           hrefLabel={`${maker.name} — profile`}
           eyebrow="Routine"
           size={46}
-          right={
-            <>
-              <ToolChip word={live ? "LIVE" : "DRAFT"} fg={live ? "#22C55E" : SUB} bg={live ? "#22C55E1c" : "var(--el)"} />
-              {/* ⚠ ONE WORD, TOP RIGHT (4 Oct 2026) — and still behind a confirm */}
-              <DeleteIcon label={`Delete ${routine.title}`} onClick={() => setConfirm(true)} />
-            </>
-          }
+          right={<ToolChip word={live ? "LIVE" : "DRAFT"} fg={live ? "#22C55E" : SUB} bg={live ? "#22C55E1c" : "var(--el)"} />}
         />
         <ToolBody>
           {/* the routine's name is the page heading above the card (28 Oct 2026) */}
@@ -134,6 +128,12 @@ export function RoutinePage({
         <ToolActions>
           <RoutineMediaButton kind="song" href={songHref} word={routine.songIsFile && !routine.songTitle ? "MP3" : "Song"} title={routine.title} />
           <RoutineMediaButton kind="video" href={routine.videoUrl} word="Video" title={routine.title} />
+        </ToolActions>
+        {/* ⚠ DELETE AT THE BOTTOM, ITS OWN ROW (6 Dec 2026, the user: "move to the
+            bottom") — out of the head, where it squeezed the maker's name; still
+            behind the centred confirm */}
+        <ToolActions>
+          <DeleteIcon label={`Delete ${routine.title}`} onClick={() => setConfirm(true)} />
         </ToolActions>
       </ToolCard>
 

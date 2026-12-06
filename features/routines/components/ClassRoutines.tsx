@@ -9,6 +9,7 @@ import { photoUrl } from "@/lib/media/photo";
 import { addClassRoutineAction, removeClassRoutineAction } from "@/features/routines/server-actions/routines";
 import type { Routine } from "@/repositories/routines";
 import { RoutineMediaButton } from "./routine-kit";
+import { DeleteIconButton } from "@/components/ui/DeleteIconButton";
 
 /** THE ROUTINES ON A CLASS (19 Sep 2026, the user: "Artist should be able to add
  *  Routines from the class detail page and should be visible").
@@ -103,16 +104,27 @@ export function ClassRoutines({
                   </span>
                 ) : null}
               </span>
-              {canEdit ? (
-                <button type="button" disabled={pending} aria-label={`Take ${r.title} off this class`} onClick={() => run(() => removeClassRoutineAction({ classId, routineId: r.id, shareSlug }))} style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 800, color: "#F87171", background: "transparent", border: "1.5px solid var(--el)", borderRadius: 999, padding: "5px 10px", cursor: "pointer", fontFamily: "inherit" }}>
-                  Remove
-                </button>
-              ) : null}
             </div>
             {songHref || r.videoUrl ? (
               <div style={{ display: "flex", gap: 8, padding: "9px 12px 11px", borderTop: "1.5px solid var(--el)" }}>
                 {songHref ? <RoutineMediaButton kind="song" href={songHref} word={r.songTitle ?? (r.songIsFile ? "MP3" : "Song")} title={r.title} /> : null}
                 {r.videoUrl ? <RoutineMediaButton kind="video" href={r.videoUrl} word="Video" title={r.title} /> : null}
+              </div>
+            ) : null}
+            {/* ⚠ REMOVE IS THE LAST ROW, THE APP'S ONE DELETE (6 Dec 2026, the user:
+                "fix delete buttons everywhere" → "move to the bottom") — it was a
+                small red pill in the corner that removed without asking */}
+            {canEdit ? (
+              <div style={{ display: "flex", padding: "9px 12px 11px", borderTop: "1.5px solid var(--el)" }}>
+                <DeleteIconButton
+                  label={`Take ${r.title} off this class`}
+                  word="Remove"
+                  title={`Take ${r.title} off this class?`}
+                  body="The routine stays yours; it just comes off this class."
+                  goWord="Remove"
+                  disabled={pending}
+                  onConfirm={() => run(() => removeClassRoutineAction({ classId, routineId: r.id, shareSlug }))}
+                />
               </div>
             ) : null}
           </div>

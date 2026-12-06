@@ -30,12 +30,26 @@ export interface StudioTeamRow {
   seatColour: string;
 }
 
+/** A STUDIO (OR ANOTHER ARTIST'S PAGE) YOU TEACH AT WITHOUT A SEAT (6 Dec 2026,
+ *  the user: "better team studios section in artist/user") — a guest artist's
+ *  classes there; the Studios tab used to say nobody had asked you on */
+export interface GuestStudioRow {
+  businessId: string;
+  name: string;
+  type: "studio" | "artist_page";
+  city: string | null;
+  photoPath: string | null;
+  classes: number;
+}
+
 export interface OtherTeamsData {
   studioInvites: TeamInviteRow[];
   artistInvites: TeamInviteRow[];
   crewAsks: CrewInviteRow[];
   studioTeams: StudioTeamRow[];
   artistTeams: ArtistTeamRow[];
+  /** where you teach as a guest — no seat, a published class there */
+  guestStudios: GuestStudioRow[];
   crews: Array<CrewSummary & { since: string; foundedByMe: boolean; memberId: string }>;
   /** every invitation already answered — studio, artist and crew — one sheet */
   answered: AnsweredInviteRow[];
@@ -50,7 +64,7 @@ export interface OtherTeamsData {
 /* ⚠ TWO COLUMNS, STUDIOS AND CREWS (4 Dec 2026, the user: "other team split for
    studios and crews as two colums with the My team") — each pill counts its own */
 export type OtherTeamsPart = "studios" | "crews";
-export const studioTeamsCount = (d: OtherTeamsData) => d.studioInvites.length + d.artistInvites.length + d.studioTeams.length + d.artistTeams.length;
+export const studioTeamsCount = (d: OtherTeamsData) => d.studioInvites.length + d.artistInvites.length + d.studioTeams.length + d.artistTeams.length + d.guestStudios.length;
 export const studioTeamsWaiting = (d: OtherTeamsData) => d.studioInvites.length + d.artistInvites.length;
 export const crewTeamsCount = (d: OtherTeamsData) => d.crewAsks.length + d.crews.length;
 export const crewTeamsWaiting = (d: OtherTeamsData) => d.crewAsks.length;

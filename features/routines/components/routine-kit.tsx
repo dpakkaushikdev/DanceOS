@@ -50,9 +50,13 @@ export function RoutineMediaButton({
         <path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z" />
       </svg>
     );
+  /* ⚠ TINTED, NOT FILLED (6 Dec 2026, the user: "fix routine song and video
+     buttons") — two solid pink buttons on every card outshouted the routine
+     itself; a soft wash with the word in the colour still says "this opens
+     something", and one without media is a dashed, quiet "No song" */
   const box: CSSProperties = href
-    ? toolBtn("primary", MEDIA_TINT, extra)
-    : toolBtn("secondary", MEDIA_TINT, { color: "var(--muted)", cursor: "default", ...extra });
+    ? toolBtn("tinted", MEDIA_TINT, { minHeight: 38, ...extra })
+    : toolBtn("secondary", MEDIA_TINT, { minHeight: 38, color: "var(--muted)", borderStyle: "dashed", cursor: "default", ...extra });
   // ⚠ A YouTube or Vimeo video plays IN the app (3 Dec 2026); the accessible
   // name is unchanged so every locator still finds the control.
   const video = kind === "video" ? parseVideoUrl(href) : null;
@@ -66,7 +70,10 @@ export function RoutineMediaButton({
             setPlaying(true);
           }}
           aria-label={`Open the ${kind} for ${title}`}
-          style={{ ...box, border: box.border ?? "none", cursor: "pointer", font: "inherit" }}
+          /* ⚠ fontFamily, never the `font` shorthand: `font: inherit` after the
+             box's fontSize/fontWeight reset them, so the in-app Video read
+             smaller and thinner than the Song beside it */
+          style={{ ...box, cursor: "pointer", fontFamily: "inherit" }}
         >
           {icon}
           <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{word}</span>

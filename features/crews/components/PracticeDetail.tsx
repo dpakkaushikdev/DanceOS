@@ -184,10 +184,9 @@ export function PracticeDetail({
         </div>
       ) : null}
       {danger ? (
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, padding: "11px 14px", borderRadius: 18, border: "1.5px dashed color-mix(in srgb, #EF4444 45%, transparent)" }}>
-          <span style={{ flex: 1, fontSize: 12, fontWeight: 800, color: SUB }}>Not happening? Calling it off tells everybody on it.</span>
-          {danger}
-        </div>
+        /* ⚠ ONE ROW, THE SHAPE OF EVERY DELETE (6 Dec 2026) — the box and its
+           sentence went; the confirm says the crew is told */
+        <div style={{ display: "flex", marginTop: 10 }}>{danger}</div>
       ) : null}
 
       {children}

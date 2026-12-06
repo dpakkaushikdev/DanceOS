@@ -7,6 +7,7 @@ import { crewAnsweredRow, isArtistTeam, teamAnsweredRow, teamSeatOf } from "@/fe
 import type { AskKind } from "@/repositories/askSettings";
 import { findMyEarnings } from "@/repositories/payouts";
 import { findMyRefunds } from "@/repositories/refunds";
+import { findPersonTeachesAt } from "@/repositories/publicPerson";
 import type { OtherTeamsData } from "@/features/staff/otherTeams";
 
 /** WHAT THE OTHER TEAMS COLUMN READS (18 Oct 2026, the user: "crew team and
@@ -20,7 +21,7 @@ import type { OtherTeamsData } from "@/features/staff/otherTeams";
  *  empty rather than throwing: a Team page must not break over the column a
  *  person may never open. */
 export async function loadOtherTeams(supabase: SupabaseClient, userId: string): Promise<OtherTeamsData> {
-  const [pending, answeredAll, memberships, inboxOff, crews, asks, answeredCrew, earnings, refunds] = await Promise.all([
+  const [pending, answeredAll, memberships, inboxOff, crews, asks, answeredCrew, earnings, refunds, teachesAt] = await Promise.all([
     findMyPendingInvites(supabase).catch(() => []),
     findMyAnsweredInvites(supabase).catch(() => []),
     findMyMemberships(supabase).catch(() => []),
@@ -32,6 +33,8 @@ export async function loadOtherTeams(supabase: SupabaseClient, userId: string): 
        the same RLS-bounded reads "You & {name}" and Earnings make; fail soft */
     findMyEarnings(supabase, userId, new Date().toISOString()).catch(() => null),
     findMyRefunds(supabase).catch(() => []),
+    /* where you teach — a guest artist's studios (6 Dec 2026) */
+    findPersonTeachesAt(supabase, userId).catch(() => []),
   ]);
   const money: OtherTeamsData["money"] = {};
   const slot = (id: string) => (money[id] ??= { owedToYou: 0, refundsComing: 0 });
@@ -40,9 +43,14 @@ export async function loadOtherTeams(supabase: SupabaseClient, userId: string): 
   /* the artist teams this person is ON — never their own page */
   const artistSeats = memberships.filter((m) => m.business.type === "artist_page" && m.memberRole !== "owner");
   const studioSeats = memberships.filter((m) => m.business.type === "studio" && m.memberRole !== "owner");
+  /* ⚠ A GUEST'S STUDIOS (6 Dec 2026): every business you teach a published class
+     at where you hold NO seat — never one you own (your own artist page), never
+     one already drawn as a team card */
+  const anySeat = new Set(memberships.map((m) => m.business.id));
+  const guests = teachesAt.filter((t) => !anySeat.has(t.businessId));
   const [owners, photos] = await Promise.all([
-    findArtistPageOwners(supabase, artistSeats.map((m) => m.business.id)).catch(() => ({}) as Awaited<ReturnType<typeof findArtistPageOwners>>),
-    findBusinessPhotoPaths(supabase, [...new Set([...pending.map((i) => i.businessId), ...answeredAll.map((i) => i.businessId)])]).catch(() => ({}) as Record<string, string | null>),
+    findArtistPageOwners(supabase, [...artistSeats.map((m) => m.business.id), ...guests.filter((g) => g.businessType === "artist_page").map((g) => g.businessId)]).catch(() => ({}) as Awaited<ReturnType<typeof findArtistPageOwners>>),
+    findBusinessPhotoPaths(supabase, [...new Set([...pending.map((i) => i.businessId), ...answeredAll.map((i) => i.businessId), ...guests.map((g) => g.businessId)])]).catch(() => ({}) as Record<string, string | null>),
   ]);
   const face = (i: (typeof pending)[number]) => ({ ...i, photoPath: i.businessPhotoPath ?? photos[i.businessId] ?? null });
   const answered = [
@@ -70,6 +78,19 @@ export async function loadOtherTeams(supabase: SupabaseClient, userId: string): 
           city: m.business.city ?? null,
           seatWord: seat.word,
           seatColour: seat.colour,
+        };
+      }),
+    guestStudios: guests
+      .filter((g) => g.businessType === "studio" || owners[g.businessId]?.userId !== userId)
+      .map((g) => {
+        const o = g.businessType === "artist_page" ? owners[g.businessId] : undefined;
+        return {
+          businessId: g.businessId,
+          name: o?.name ?? g.businessName,
+          type: g.businessType,
+          city: g.city,
+          photoPath: o?.photoPath ?? photos[g.businessId] ?? null,
+          classes: g.classes,
         };
       }),
     crews,

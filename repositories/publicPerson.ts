@@ -32,6 +32,24 @@ export interface PersonTeachesAt {
   kinds: string;
 }
 
+/** WHERE THIS PERSON TEACHES — the same `person_teaches_at` read their profile's
+ *  Connections draw (published classes, by business). The Team desk's Studios tab
+ *  reads it too (6 Dec 2026) so a guest artist sees the studios they teach at. */
+export async function findPersonTeachesAt(supabase: SupabaseClient, userId: string): Promise<PersonTeachesAt[]> {
+  const { data, error } = await supabase.rpc("person_teaches_at", { p_user_id: userId });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return ((data ?? []) as Array<{ business_id: string; business_name: string; business_type: "studio" | "artist_page"; city: string | null; classes: number; kinds: string }>).map((r) => ({
+    businessId: r.business_id,
+    businessName: r.business_name,
+    businessType: r.business_type,
+    city: r.city,
+    classes: Number(r.classes),
+    kinds: r.kinds,
+  }));
+}
+
 /** A SEAT THIS PERSON HOLDS (20 Sep 2026, the user's list E): where they are on
  *  a team, from the business's side — which is a different fact from
  *  `teachesAt`, that counts PUBLISHED CLASSES. Somebody asked onto a studio's

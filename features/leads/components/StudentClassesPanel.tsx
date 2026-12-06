@@ -245,8 +245,8 @@ export function StudentClassesPanel({ classes, tint, studentName }: { classes: S
                             return (
                               <div key={rt.routineId} data-testid="student-class-routine" style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 0", borderTop: "1px dashed var(--el)" }}>
                                 <span style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rt.title}</span>
-                                <RoutineMediaButton kind="song" href={songHref} word={rt.songIsFile && !rt.songTitle ? "MP3" : "Song"} title={rt.title} extra={{ flex: "none", padding: "5px 10px", fontSize: 10.5 }} />
-                                <RoutineMediaButton kind="video" href={rt.videoUrl} word="Video" title={rt.title} extra={{ flex: "none", padding: "5px 10px", fontSize: 10.5 }} />
+                                <RoutineMediaButton kind="song" href={songHref} word={rt.songIsFile && !rt.songTitle ? "MP3" : "Song"} title={rt.title} extra={{ flex: "none", padding: "5px 10px", minHeight: 30, fontSize: 10.5 }} />
+                                <RoutineMediaButton kind="video" href={rt.videoUrl} word="Video" title={rt.title} extra={{ flex: "none", padding: "5px 10px", minHeight: 30, fontSize: 10.5 }} />
                               </div>
                             );
                           })}

@@ -307,6 +307,7 @@ export function PhotoPicker({
         {hasPhoto ? (
           <DeleteIconButton
             label="Remove the photo"
+            style={{ flex: "0 0 auto", minHeight: 36 }}
             title="Remove this photo?"
             goWord="Delete"
             disabled={busy}

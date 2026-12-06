@@ -78,7 +78,12 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
   const rentDueOf = (id: string) => rentVenues.find((v) => v.venueBusinessId === id)?.unpaid.filter((s) => s.ended).length ?? 0;
   const money = data.money ?? {};
   const words = (id: string) => moneyWords(money[id]?.owedToYou ?? 0, rentDueOf(id), money[id]?.refundsComing ?? 0);
-  const studioCount = studioInvites.length + artistInvites.length + studioTeams.length + artistTeams.length + rentOnly.length;
+  /* ⚠ A GUEST'S STUDIOS (6 Dec 2026, the user: "better team studios section in
+     artist/user") — where you teach without a seat; a studio you also rent from is
+     its rent card, not a second one */
+  const rentIds = new Set(rentOnly.map((v) => v.venueBusinessId));
+  const guestStudios = (data.guestStudios ?? []).filter((g) => !rentIds.has(g.businessId));
+  const studioCount = studioInvites.length + artistInvites.length + studioTeams.length + artistTeams.length + rentOnly.length + guestStudios.length;
   const crewCount = crewAsks.length + crews.length;
   /* ⚠ ONE COLUMN EACH SINCE 4 Dec 2026 (the user: "other team split for studios
      and crews as two colums with the My team") — `part` draws one group alone,
@@ -87,7 +92,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
   const showCrews = part !== "studios";
   const empty = (showStudios ? studioCount : 0) + (showCrews ? crewCount : 0) === 0;
   const emptyWords = part === "studios"
-    ? "No studio or artist has asked you onto their team yet."
+    ? "No studios yet — teams you join and studios you teach at show here."
     : part === "crews"
       ? "No crew has asked you to join yet."
       : "No studio, artist or crew has asked you onto their team yet.";
@@ -147,6 +152,28 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
                 right={<ToolChip word={t.seatWord} fg={t.seatColour} bg={`${t.seatColour}1f`} />}
                 words={words(t.businessId)}
                 actions={<LeaveTeamButton businessId={t.businessId} name={t.name} />}
+              />
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {guestStudios.length > 0 ? (
+        <div data-testid="guest-studios">
+          <div style={head}>Where you teach as a guest · {guestStudios.length}</div>
+          {guestStudios.map((g) => (
+            <div key={g.businessId} style={{ marginBottom: 10 }}>
+              <TeamCard
+                testId="guest-studio"
+                href={`/with/business/${g.businessId}`}
+                hrefLabel={`You & ${g.name}`}
+                tint={g.type === "studio" ? studioTint : tint}
+                name={g.name}
+                photoPath={g.photoPath}
+                eyebrow={g.type === "studio" ? "Studio · Guest artist" : "Artist · Guest artist"}
+                sub={g.city ?? undefined}
+                facts={[{ label: g.classes === 1 ? "Class there" : "Classes there", value: g.classes }]}
+                words={words(g.businessId)}
               />
             </div>
           ))}

@@ -51,8 +51,9 @@ import { EARNING_TINT, sumLines, type EarningsReport, type MoneyItem, type Money
  *  rent are ordinary lines. And this screen is DATA: a row is a door only inside
  *  the Details sheet. */
 
-const card: CSSProperties = { background: "var(--card)", border: "1.5px solid var(--el)", borderRadius: 16, padding: "13px 14px", marginBottom: 10 };
-const eyebrow: CSSProperties = { fontSize: 9.5, fontWeight: 900, letterSpacing: 0.9, color: "var(--muted)" };
+/* the Team desk's card and head (M3, 6 Dec 2026): radius 18, heads at 10.5px in --sub */
+const card: CSSProperties = { background: "var(--card)", border: "1.5px solid var(--el)", borderRadius: 18, padding: "13px 14px", marginBottom: 10 };
+const eyebrow: CSSProperties = { fontSize: 10.5, fontWeight: 900, letterSpacing: 0.9, color: SUB };
 const chipBtn: CSSProperties = {
   border: "1.5px solid var(--el)",
   background: "var(--card)",
@@ -316,8 +317,8 @@ export function EarningsScreen({
         ) : null}
 
         {report.complete ? null : (
-          <div role="alert" style={{ ...card, fontSize: 11, color: "#F59E0B", lineHeight: 1.5 }}>
-            Showing recent payments only — older ones aren&apos;t counted in these totals.
+          <div role="alert" style={{ ...card, fontSize: 11.5, fontWeight: 800, color: "#F59E0B" }}>
+            Recent payments only
           </div>
         )}
 
@@ -363,9 +364,10 @@ function Kpi({ label, value, tone, delta, invert = false, onOpen, testId, valueT
       aria-label={`${label} ${money(value)} — details`}
       style={{ ...card, marginBottom: 0, padding: "9px 10px", textAlign: "left", cursor: "pointer", fontFamily: DOS_UI, color: INK, minWidth: 0 }}
     >
-      <div style={eyebrow}>{label}</div>
-      <div data-testid={valueTestId} style={{ fontSize: 15, fontWeight: 900, color: tone, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{money(value)}</div>
-      <div style={{ fontSize: 9.5, fontWeight: 900, color: dTone ?? "var(--muted)", marginTop: 2 }}>{delta ? `${delta.words} vs before` : " "}</div>
+      {/* nothing under 10.5px (M3, 6 Dec 2026); the tile IS the door to the details */}
+      <div style={{ ...eyebrow, fontSize: 10.5, marginBottom: 0 }}>{label}</div>
+      <div data-testid={valueTestId} style={{ fontSize: 16, fontWeight: 900, color: tone, marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{money(value)}</div>
+      <div style={{ fontSize: 10.5, fontWeight: 800, color: dTone ?? "var(--muted)", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{delta ? delta.words : " "}</div>
     </button>
   );
 }
@@ -411,8 +413,9 @@ function Section({
             {money(total)}
           </b>
         </button>
-        <button type="button" onClick={onDive} aria-label={`Details of ${word.toLowerCase()}`} data-testid={`earn-dive-${title.toLowerCase()}`} style={chipBtn}>
-          Details
+        {/* ⚠ a small "›" door, not a second "Details" pill beside the fold (M3) */}
+        <button type="button" onClick={onDive} aria-label={`Details of ${word.toLowerCase()}`} data-testid={`earn-dive-${title.toLowerCase()}`} style={{ ...chipBtn, padding: "6px 11px" }}>
+          ›
         </button>
       </div>
       {open ? lines.map((l) => <BreakupLine key={l.key} line={l} max={max} tone={tone} />) : null}
@@ -449,7 +452,7 @@ function BreakupLine({ line: l, max, tone }: { line: MoneyLine; max: number; ton
           <div style={{ width: `${Math.round((l.amountInr / max) * 100)}%`, height: "100%", borderRadius: 999, background: tint }} />
         </div>
       </button>
-      {l.note ? <div style={{ fontSize: 9.5, color: "var(--muted)", marginTop: 4 }}>{l.note}</div> : null}
+      {l.note ? <div style={{ fontSize: 10.5, color: SUB, marginTop: 4 }}>{l.note}</div> : null}
       {open ? (
         <div data-testid="earn-items" style={{ marginTop: 7, paddingLeft: 9, borderLeft: `2px solid ${tint}` }}>
           {/* ⚠ DATA ONLY HERE (18 Oct 2026, the user: "earnings should just show

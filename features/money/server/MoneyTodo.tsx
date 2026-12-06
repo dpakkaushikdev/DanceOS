@@ -2,7 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { MoneyTodoScreen, type TodoLink } from "@/features/money/components/MoneyTodoScreen";
 import { OpenDisputes } from "@/features/payouts/components/OpenDisputes";
 import type { MyMembership } from "@/repositories/businesses";
-import { findBusinessMoneyLedger, findPersonLedger, type LedgerEntry } from "@/repositories/ledger";
+import { findPersonLedger, type LedgerEntry } from "@/repositories/ledger";
+import { findRefundsByBusiness, type RefundLedgerRow } from "@/repositories/refunds";
+import { reconcileRailRefunds } from "@/services/refundRail";
 import { findBusinessPayLedger, findMyEarnings } from "@/repositories/payouts";
 import { findRentVenues, findUnpricedRentals } from "@/repositories/rent";
 import { findMyOpenDisputes, findOpenDisputesForBusiness } from "@/repositories/disputes";
@@ -66,10 +68,13 @@ export async function PersonMoneyTodo({ supabase, userId, myPage }: { supabase: 
 
 /** a BUSINESS's To do: refunds to decide or send, and — for the owner, whose the
  *  money is (R79) — people to pay, rent an artist page owes, and open disputes */
-export async function BusinessMoneyTodo({ supabase, business, isOwner, base }: { supabase: SupabaseClient; business: MyMembership["business"]; isOwner: boolean; base: string }) {
-  const [me, ledger, pay, rent, disputes] = await Promise.all([
+export async function BusinessMoneyTodo({ supabase, business, isOwner }: { supabase: SupabaseClient; business: MyMembership["business"]; isOwner: boolean; base?: string }) {
+  /* ⚠ M2 (6 Dec 2026): the refunds to decide ARE decided here — the old Refunds
+     tab's own read, rail asked first so "processing" means Cashfree still says so */
+  await reconcileRailRefunds(supabase, { businessId: business.id }).catch(() => undefined);
+  const [me, refundRows, pay, rent, disputes] = await Promise.all([
     supabase.auth.getUser().then((r) => r.data.user?.id ?? null),
-    findBusinessMoneyLedger(supabase, business.id).catch(() => [] as LedgerEntry[]),
+    findRefundsByBusiness(supabase, business.id).catch(() => [] as RefundLedgerRow[]),
     isOwner ? findBusinessPayLedger(supabase, business.id, new Date().toISOString()).catch(() => null) : Promise.resolve(null),
     /* rent your artist page owes; or, for a studio, the prices still to set */
     isOwner && business.type === "artist_page"
@@ -93,9 +98,11 @@ export async function BusinessMoneyTodo({ supabase, business, isOwner, base }: {
   return (
     <MoneyTodoScreen
       sub={business.name}
-      refunds={ledger.filter(isOpenRefund)}
-      refundsWord="Refunds to decide or send"
-      refundsHref={`${base}?show=refunds`}
+      refunds={[]}
+      refundsWord="Refunds to decide"
+      /* waiting on this business: asked for, or approved and not yet sent */
+      refundRows={refundRows.filter((r) => r.status === "requested" || (r.status === "pending" && !r.hasRailReference))}
+      canSettle={isOwner}
       links={[...people, ...rent]}
       disputes={disputes.length ? <OpenDisputes rows={disputes} /> : undefined}
     />

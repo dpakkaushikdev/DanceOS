@@ -1202,7 +1202,9 @@ test.describe.serial("DanceOS, end to end", () => {
        printed. So the classPerson asserted is the one underneath: a new studio has
        taken nothing, so revenue, expenses and what is left are all ₹0, and the
        four filters are there to choose a window with. */
-    await expect(owner.getByRole("heading", { level: 1, name: "Earnings" })).toBeVisible();
+    /* ⚠ ONE MONEY PAGE (M1, 6 Dec 2026): the heading is "Money", Earnings its tab */
+    await expect(owner.getByRole("heading", { level: 1, name: "Money" })).toBeVisible();
+    await expect(owner.getByTestId("money-tab-earnings")).toHaveAttribute("aria-current", "page");
     await expect(owner.getByTestId("earn-revenue")).toHaveText("₹0");
     await expect(owner.getByTestId("earn-expenses")).toHaveText("₹0");
     await expect(owner.getByTestId("earn-left")).toHaveText("₹0");
@@ -1224,7 +1226,9 @@ test.describe.serial("DanceOS, end to end", () => {
     await expect(owner.getByTestId("earn-dive")).toHaveCount(0);
     await owner.goto(`/business/${businessId}/earnings`);
     /* and the month chips keep their own job — opening a past month's STATEMENT,
-       with its deductions and its CSV, honestly empty for a new studio */
+       with its deductions and its CSV, honestly empty for a new studio. ⚠ Behind
+       one fold since M3 (6 Dec 2026), "Monthly statements & CSV" */
+    await owner.getByTestId("earn-statements").locator("summary").click();
     await owner.getByRole("button", { name: lastMonthName(), exact: true }).click();
     await expect(owner.getByText("WHERE IT CAME FROM")).toBeVisible();
     await expect(owner.getByText("DEDUCTIONS")).toBeVisible();
@@ -1238,7 +1242,8 @@ test.describe.serial("DanceOS, end to end", () => {
        no Expenses block at all: a person employs nobody, so what is left IS what
        came in, and the screen says that rather than drawing an empty half. */
     await trainer.goto("/earnings");
-    await expect(trainer.getByRole("heading", { level: 1, name: "Earnings" })).toBeVisible();
+    await expect(trainer.getByRole("heading", { level: 1, name: "Money" })).toBeVisible();
+    await expect(trainer.getByTestId("money-tab-earnings")).toHaveAttribute("aria-current", "page");
     await expect(trainer.getByTestId("earn-revenue")).toHaveText("₹0");
     await expect(trainer.getByTestId("earn-expenses")).toHaveCount(0);
     /* ⚠ WHAT IS LEFT IS THE FIGURE, NOT A SENTENCE (27 Sep 2026, the user:

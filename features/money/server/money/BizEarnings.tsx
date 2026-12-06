@@ -9,8 +9,6 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findBusinessEarnings } from "@/repositories/earnings";
 import { findBusinessIncome } from "@/repositories/income";
 import { findMyMemberships, runsTheBusiness } from "@/repositories/businesses";
-import { findOpenDisputesForBusiness } from "@/repositories/disputes";
-import { OpenDisputes } from "@/features/payouts/components/OpenDisputes";
 
 /* the clock lives outside the component — this repo's lint refuses an impure
    call during render (react-hooks/purity), even in a server component */
@@ -58,11 +56,7 @@ export async function BusinessEarningsPage({
 
   const now = stampNowIso();
   const range = asRange(sp.from, sp.to);
-  const [report, income, disputes] = await Promise.all([
-    findBusinessEarnings(supabase, [businessId], period, now, range),
-    findBusinessIncome(supabase, businessId, now),
-    findOpenDisputesForBusiness(supabase, businessId),
-  ]);
+  const [report, income] = await Promise.all([findBusinessEarnings(supabase, [businessId], period, now, range), findBusinessIncome(supabase, businessId, now)]);
 
   /* ⚠ NO "OWED" LINE (18 Oct 2026, the user: "remove both of them from
      earnings"): what this business has PAID its people and its studios is in
@@ -75,7 +69,7 @@ export async function BusinessEarningsPage({
       title="Earnings"
       sub={`${business.name} · ${business.type === "artist_page" ? "Artist" : "Studio"}`}
       basePath={`/business/${businessId}/money?show=earnings`}
-      lead={<OpenDisputes rows={disputes} />}
+      /* ⚠ open disputes are To do's alone since M3 (6 Dec 2026) — said once */
     >
       <EarningsDesk businessName={business.name} income={income} />
     </EarningsScreen>

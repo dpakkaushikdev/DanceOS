@@ -1,18 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { rupees } from "@/lib/format/money";
+import { SUB } from "@/lib/design/tokens";
 import type { LedgerEntry } from "@/repositories/ledger";
+import type { RefundLedgerRow } from "@/repositories/refunds";
 import { LedgerRow } from "@/features/settings/components/LedgerRow";
 import { ReceiptSheet } from "@/features/settings/components/ReceiptSheet";
-import { BizPage, bizCard, eyebrow, ghostBtn } from "@/features/settings/components/settings-kit";
+import { RefundRow } from "@/features/payments/components/RefundRow";
+import { BizPage } from "@/features/settings/components/settings-kit";
 
-/** TO DO (money re-cut part 8, 6 Dec 2026) — what is waiting, on one list:
- *  refunds (to decide or send, or coming to you), people to pay, money still owed
- *  to you, rent to pay, and open disputes. Every line goes where it is done:
- *  a refund opens its receipt (and the Refunds tab decides it), a person or a
- *  studio opens its "You & {name}". */
+/** TO DO — the ONE place for what is waiting (money + routines re-cut M2, 6 Dec
+ *  2026): open disputes, refunds to decide (decided right here — Approve ·
+ *  Decline · Send; the Refunds tab is gone), refunds coming to you, people to
+ *  pay, rent, prices to set. Every other line goes where it is done (a person or
+ *  a studio opens its relationship page). In the Team desk's look: one section
+ *  head per group, the waiting lines as rows of ONE card with a dot for their
+ *  kind (no coloured stripes), one line when there is nothing. */
 
 export interface TodoLink {
   href: string;
@@ -23,63 +28,76 @@ export interface TodoLink {
   testId: string;
 }
 
+const panel: CSSProperties = { background: "var(--card)", border: "1.5px solid var(--el)", borderRadius: 18, padding: "4px 14px", marginBottom: 12 };
+const head: CSSProperties = { fontSize: 10.5, fontWeight: 900, letterSpacing: 1, color: SUB, margin: "2px 2px 8px", textTransform: "uppercase" };
+
 export function MoneyTodoScreen({
   sub,
   refunds,
   refundsWord,
-  refundsHref,
+  refundRows = [],
+  canSettle = false,
   links,
   disputes,
 }: {
   sub: string;
-  /** open refunds on this side — to decide/send (a business) or coming to you (a person) */
+  /** open refunds coming to you (a person) — a receipt each */
   refunds: LedgerEntry[];
   refundsWord: string;
-  /** where refunds are decided — the Refunds tab; absent for a person */
+  /** a business's refunds waiting on it — decided right here */
+  refundRows?: RefundLedgerRow[];
+  canSettle?: boolean;
+  /** legacy: where refunds were decided before M2 — no longer drawn */
   refundsHref?: string;
   links: TodoLink[];
-  /** the open disputes row, drawn as the Earnings screen draws it */
+  /** the open disputes row */
   disputes?: ReactNode;
 }) {
   const [open, setOpen] = useState<LedgerEntry | null>(null);
-  const nothing = refunds.length === 0 && links.length === 0 && !disputes;
-  const openInr = refunds.reduce((n, r) => n + r.amountInr, 0);
+  const nothing = refunds.length === 0 && refundRows.length === 0 && links.length === 0 && !disputes;
+  const openInr = refunds.reduce((n, r) => n + r.amountInr, 0) + refundRows.reduce((n, r) => n + r.amountInr, 0);
+  const refundCount = refunds.length + refundRows.length;
   return (
-    <BizPage bare title="To do" sub={sub} grad="linear-gradient(135deg,#F97316,#7C3AED)">
+    <BizPage bare title="To do" sub={sub}>
       {disputes}
-      {refunds.length > 0 ? (
-        <section data-testid="todo-refunds" style={{ marginBottom: 12 }}>
-          <div style={eyebrow}>
-            {refundsWord} · {refunds.length} · {rupees(openInr)}
+      {refundCount > 0 ? (
+        <section data-testid="todo-refunds" style={{ marginBottom: 14 }}>
+          <div style={head}>
+            {refundsWord} · {refundCount} · {rupees(openInr)}
           </div>
+          {refundRows.map((r) => (
+            <RefundRow key={r.id} refund={r} canSettle={canSettle} side="business" />
+          ))}
           {refunds.map((r) => (
             <LedgerRow key={r.id} entry={r} onOpen={setOpen} />
           ))}
-          {refundsHref ? (
-            <Link href={refundsHref} data-testid="todo-refunds-decide" style={{ ...ghostBtn, minHeight: 44, boxSizing: "border-box", marginTop: 2 }}>
-              Decide them in Refunds
-            </Link>
-          ) : null}
         </section>
       ) : null}
-      {links.map((l) => (
-        <Link
-          key={l.href + l.words}
-          href={l.href}
-          data-testid={l.testId}
-          style={{ ...bizCard, display: "flex", alignItems: "center", gap: 10, textDecoration: "none", color: "var(--text)", borderLeft: `4px solid ${l.tone}`, minHeight: 44 }}
-        >
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: "block", fontSize: 12.5, fontWeight: 900, overflowWrap: "anywhere" }}>{l.words}</span>
-            {l.sub ? <span style={{ display: "block", fontSize: 10.5, color: "var(--sub)", marginTop: 2 }}>{l.sub}</span> : null}
-          </span>
-          <span aria-hidden="true" style={{ color: "var(--sub)" }}>›</span>
-        </Link>
-      ))}
+      {links.length > 0 ? (
+        <section data-testid="todo-links">
+          <div style={head}>Waiting on you · {links.length}</div>
+          <div style={panel}>
+            {links.map((l, i) => (
+              <Link
+                key={l.href + l.words}
+                href={l.href}
+                data-testid={l.testId}
+                style={{ display: "flex", alignItems: "center", gap: 11, minHeight: 52, padding: "8px 0", textDecoration: "none", color: "var(--text)", borderTop: i === 0 ? "none" : "1.5px solid var(--el)" }}
+              >
+                <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 999, background: l.tone, flexShrink: 0 }} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 13, fontWeight: 900, overflowWrap: "anywhere" }}>{l.words}</span>
+                  {l.sub ? <span style={{ display: "block", fontSize: 11, color: SUB, marginTop: 2 }}>{l.sub}</span> : null}
+                </span>
+                <span aria-hidden="true" style={{ color: SUB, fontWeight: 900 }}>›</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {nothing ? (
-        <div data-testid="todo-empty" style={{ ...bizCard, textAlign: "center", border: "1.5px dashed var(--el)", padding: "22px 16px" }}>
-          <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 5 }}>Nothing waiting</div>
-          <div style={{ fontSize: 11.5, color: "var(--sub)", lineHeight: 1.5 }}>Refunds to decide, people to pay, money owed to you and open disputes show up here.</div>
+        <div data-testid="todo-empty" style={{ ...panel, padding: "20px 16px", textAlign: "center", border: "1.5px dashed var(--el)", fontSize: 13, fontWeight: 900, color: SUB }}>
+          Nothing waiting on you
         </div>
       ) : null}
       {open ? <ReceiptSheet entry={open} onClose={() => setOpen(null)} /> : null}

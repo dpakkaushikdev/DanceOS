@@ -1,14 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type CSSProperties } from "react";
 import { toast } from "@/components/ui/Toast";
-import { methodWord } from "@/lib/format/money";
 import { setRefundWindowAction, updateBusinessProfileAction } from "@/features/settings/server-actions/plans";
 import type { MethodUse } from "@/repositories/invoices";
 import type { UpiForPaying } from "@/repositories/profiles";
 import type { AcceptedMethods, Business } from "@/types/business";
-import { BizPage, bizBtn, bizCard, dayWords, eyebrow, rupees } from "./settings-kit";
+import { BizPage, bizBtn } from "./settings-kit";
 import { UpiPayoutCard } from "./UpiPayoutCard";
 
 /** S_payments (16531-16620): "Payments" for a person and a business (the
@@ -28,35 +27,9 @@ import { UpiPayoutCard } from "./UpiPayoutCard";
  *  KYC collects; DanceOS holds none of them, and the tick (`verified_at`) is set
  *  when that KYC clears — never by the business itself. */
 
-type Kind = "UPI" | "Card" | "Cash" | "Netbanking";
-const COL: Record<Kind, string> = { UPI: "#22C55E", Card: "#3B82F6", Cash: "#F59E0B", Netbanking: "#8B5CF6" };
-const kindOf = (m: string): Kind => {
-  const s = m.toLowerCase();
-  if (s.includes("upi") || s.includes("qr")) return "UPI";
-  if (s.includes("card")) return "Card";
-  if (s.includes("cash")) return "Cash";
-  return "Netbanking";
-};
-function Icon({ k, color }: { k: Kind; color: string }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {k === "UPI" ? <path d="M5 12h14M12 5v14" /> : null}
-      {k === "Card" ? (
-        <>
-          <rect x="3" y="6" width="18" height="12" rx="2.5" />
-          <path d="M3 10.5h18" />
-        </>
-      ) : null}
-      {k === "Cash" ? (
-        <>
-          <rect x="3" y="7" width="18" height="10" rx="2" />
-          <circle cx="12" cy="12" r="2.4" />
-        </>
-      ) : null}
-      {k === "Netbanking" ? <path d="M4 20h16M5 20V10l7-5 7 5v10" /> : null}
-    </svg>
-  );
-}
+/* the Team desk's card and section head (M4, 6 Dec 2026) */
+const card: CSSProperties = { background: "var(--card)", border: "1.5px solid var(--el)", borderRadius: 18, padding: "13px 14px", marginBottom: 12 };
+const head: CSSProperties = { fontSize: 10.5, fontWeight: 900, letterSpacing: 1, color: "var(--sub)", marginBottom: 8 };
 
 const ACCEPT_ROWS: Array<[keyof AcceptedMethods, string]> = [
   ["upi", "UPI / QR at the studio"],
@@ -67,14 +40,14 @@ const ACCEPT_ROWS: Array<[keyof AcceptedMethods, string]> = [
 
 export function PaymentsScreen({
   side,
-  methods,
   upi = null,
   business = null,
   canEdit = false,
   refundWindowHours = 12,
 }: {
   side: "mine" | "business";
-  methods: MethodUse[];
+  /** ⚠ not drawn since M4 (6 Dec 2026) — Earnings' HOW THEY PAID says it */
+  methods?: MethodUse[];
   /** A PERSON'S UPI ID, with what the bank said about it (6 Nov 2026) — the
    *  GET PAID BY UPI card, first on a person's Payments; a business has none */
   upi?: UpiForPaying | null;
@@ -133,33 +106,13 @@ export function PaymentsScreen({
               is what Settings opens ("i cant see such option in payments"). A
               studio's or a crew's Payments draws none. */}
           {!isBiz || (business?.type === "artist_page" && canEdit) ? <UpiPayoutCard upi={upi} /> : null}
-          <div style={eyebrow}>{isBiz ? "HOW STUDENTS PAID" : "YOUR METHODS"} · {methods.length}</div>
-          {methods.map((m) => {
-            const k = kindOf(m.method);
-            return (
-              <div key={m.method} style={{ ...bizCard, borderLeft: `4px solid ${COL[k]}`, display: "flex", alignItems: "center", gap: 11, padding: "12px 13px" }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: `${COL[k]}1c`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                  <Icon k={k} color={COL[k]} />
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 800 }}>
-                    {methodWord(m.method)}
-                    {methods[0] === m ? <span style={{ marginLeft: 6, fontSize: 8.5, fontWeight: 900, padding: "2px 7px", borderRadius: 999, background: "rgba(34,197,94,.16)", color: "#22C55E" }}>MOST USED</span> : null}
-                  </div>
-                  <div style={{ fontSize: 10.5, color: "var(--sub)", marginTop: 1 }}>
-                    {k} · {m.count} payment{m.count === 1 ? "" : "s"} · {rupees(m.totalInr)} · last {dayWords(m.lastAt)}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-          {methods.length === 0 ? <div style={{ ...bizCard, fontSize: 12, color: "var(--sub)", lineHeight: 1.5 }}>{isBiz ? "Nothing taken yet. The first paid booking shows how it was paid here." : "Nothing paid yet. Your first paid booking shows how you paid here."}</div> : null}
-          {/* ⚠ NO "ADD A METHOD" (19 Oct 2026): it added nothing — a card or UPI id
-              is typed at checkout and DanceOS stores neither */}
+          {/* ⚠ NO "HOW STUDENTS PAID" LIST (M4, 6 Dec 2026): Earnings' HOW THEY PAID
+              report says the same split of the period you picked — Settings is what
+              you SET: how you are paid, what students may pay with, the refund window */}
 
           {isBiz ? (
-            <div style={{ ...bizCard, marginTop: 10 }}>
-              <div style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: 0.8, color: "var(--muted)", marginBottom: 8 }}>ACCEPTED FROM STUDENTS</div>
+            <div style={{ ...card }}>
+              <div style={head}>ACCEPTED FROM STUDENTS</div>
               {ACCEPT_ROWS.map(([k, l]) => {
                 const on = business.accepts[k];
                 return (
@@ -171,15 +124,15 @@ export function PaymentsScreen({
                   </div>
                 );
               })}
-              <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 8, lineHeight: 1.5 }}>What is switched on is shown on your public page.</div>
+              <div style={{ fontSize: 11, color: "var(--sub)", marginTop: 8 }}>Shown on your public page.</div>
             </div>
           ) : null}
 
           {/* ── THE STUDIO'S OWN REFUND WINDOW (11 Oct 2026, `set_refund_window`) —
               the owner's; anybody else running the desk reads the number ── */}
           {isBiz ? (
-            <div style={{ ...bizCard, marginTop: 10 }} data-testid="refund-window">
-              <div style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: 0.8, color: "var(--muted)", marginBottom: 8 }}>REFUND WINDOW</div>
+            <div style={{ ...card }} data-testid="refund-window">
+              <div style={head}>REFUND WINDOW</div>
               {canEdit ? (
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6, border: "1.5px solid var(--el)", borderRadius: 12, padding: "0 12px", background: "var(--card)" }}>
@@ -210,9 +163,7 @@ export function PaymentsScreen({
                   {savedWindow} {savedWindow === 1 ? "hour" : "hours"}
                 </div>
               )}
-              <div style={{ fontSize: 10.5, color: "var(--sub)", marginTop: 8, lineHeight: 1.5 }}>
-                A student who cancels at least this many hours before a class is refunded automatically; later, you decide.
-              </div>
+              <div style={{ fontSize: 11, color: "var(--sub)", marginTop: 8, lineHeight: 1.45 }}>Cancelled earlier than this: refunded automatically. Later: you decide.</div>
             </div>
           ) : null}
       </>

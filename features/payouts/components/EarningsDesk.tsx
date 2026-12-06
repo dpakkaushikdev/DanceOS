@@ -21,8 +21,16 @@ export function EarningsDesk({ businessName, income }: { businessName: string; i
   const [eview, setEview] = useState<"now" | "hist">("now");
   const [eopen, setEopen] = useState<string | null>(null);
 
+  /* ⚠ BEHIND ONE FOLD (M3, 6 Dec 2026): a third time control (month chips) under
+     the period track and the ‹ › was the screen's busiest line — the past months'
+     statements and their CSV are one press away, closed until asked for */
   return (
-    <div style={{ color: INK, fontFamily: DOS_UI, marginTop: 6 }} data-testid="earn-statements">
+    <details className="dos-fold" style={{ color: INK, fontFamily: DOS_UI, marginTop: 6, background: "var(--card)", border: "1.5px solid var(--el)", borderRadius: 18, padding: "4px 14px" }} data-testid="earn-statements">
+      <summary style={{ listStyle: "none", cursor: "pointer", display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, fontWeight: 900 }}>
+        <span style={{ flex: 1 }}>Monthly statements &amp; CSV</span>
+        <span aria-hidden="true" className="dos-fold-chev">▾</span>
+      </summary>
+      <div style={{ paddingBottom: 10 }}>
       <PeriodChips
         months={income.previous}
         view={eview}
@@ -42,6 +50,7 @@ export function EarningsDesk({ businessName, income }: { businessName: string; i
           onDownloaded={(label) => toast(`${label} statement downloaded`)}
         />
       ) : null}
-    </div>
+      </div>
+    </details>
   );
 }

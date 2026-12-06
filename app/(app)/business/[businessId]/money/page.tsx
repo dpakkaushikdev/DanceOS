@@ -4,7 +4,6 @@ import { MoneyShell, flatQuery, moneyTabOf, querySays, type MoneyTab } from "@/f
 import { BusinessMoneyTodo } from "@/features/money/server/MoneyTodo";
 import { BusinessInvoicesPage } from "@/features/money/server/money/BizActivity";
 import { BusinessEarningsPage } from "@/features/money/server/money/BizEarnings";
-import { BusinessRefundsPage } from "@/features/money/server/money/BizRefunds";
 import { BusinessPaymentsPage } from "@/features/money/server/money/BizPayments";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findMyMemberships, runsTheBusiness } from "@/repositories/businesses";
@@ -41,12 +40,12 @@ export default async function BusinessMoneyPage({
   const tabs: MoneyTab[] = isOwner ? ["todo", "activity", "earnings", "settings"] : ["todo", "activity", "settings"];
   const wantsVerification = querySays(raw, ["tab", "show"], ["ver", "verification"]);
   const tab = wantsVerification ? "settings" : moneyTabOf(raw.show, tabs);
-  /* until M2 folds refunds into Activity's list, the refunds screen is Activity's */
+  /* M2: the old Refunds tab is Activity's Refunds filter; refunds to DECIDE are To do's */
   const refunds = tab === "activity" && querySays(raw, ["show"], ["refunds"]);
   const base = `/business/${businessId}/money`;
   const p = Promise.resolve({ businessId });
   let body: React.ReactNode;
-  if (tab === "activity") body = refunds ? <BusinessRefundsPage params={p} searchParams={Promise.resolve({ class: sp.class })} /> : <BusinessInvoicesPage params={p} />;
+  if (tab === "activity") body = <BusinessInvoicesPage params={p} kind={refunds ? "refunds" : "all"} />;
   else if (tab === "earnings") body = <BusinessEarningsPage params={p} searchParams={Promise.resolve(sp)} />;
   else if (tab === "settings") body = <BusinessPaymentsPage params={p} searchParams={Promise.resolve({ show: wantsVerification ? "verification" : undefined })} />;
   else body = <BusinessMoneyTodo supabase={supabase} business={seat.business} isOwner={isOwner} base={base} />;

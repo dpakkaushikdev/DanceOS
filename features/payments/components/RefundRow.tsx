@@ -8,6 +8,11 @@ import type { RefundLedgerRow } from "@/repositories/refunds";
 import { REFUND_WORD, type RefundStatus } from "@/types/refund";
 import { bizCard, dayWords, rupees } from "@/features/settings/components/settings-kit";
 import { toast } from "@/components/ui/Toast";
+import { ToolChip, toolBtn } from "@/components/ui/ToolCard";
+
+const GREEN = "#16A34A";
+const RED = "#DC2626";
+const INK_TINT = "#64748B";
 
 /** ONE REFUND ROW (money re-cut part 3, 5 Dec 2026). The refunds ledger's card
  *  and the class page's Refunds tab drew the same refund two ways with two
@@ -21,8 +26,9 @@ import { toast } from "@/components/ui/Toast";
 const TONE: Record<RefundStatus, string> = { processed: "#22C55E", pending: "#F59E0B", requested: "#3B82F6", declined: "#F87171", failed: "#F87171" };
 const WORD: Record<RefundStatus, string> = { ...REFUND_WORD, failed: "FAILED" };
 
-const pill = (bg: string, colour: string, flex = 1) =>
-  ({ flex, textAlign: "center", fontSize: 11, fontWeight: 800, padding: 9, borderRadius: 999, cursor: "pointer", background: bg, color: colour, border: "none", fontFamily: "inherit" }) as const;
+/* ⚠ THE TEAM DESK'S BUTTONS (money + routines re-cut M2, 6 Dec 2026): `toolBtn`,
+   one shape for every action, not a local pill per colour */
+const pill = (kind: "primary" | "secondary" | "danger", tint: string, flex = 1) => ({ ...toolBtn(kind, tint), flex, minWidth: 0 }) as const;
 
 export function RefundRow({ refund: r, canSettle, side = "business", showClass = true }: { refund: RefundLedgerRow; canSettle: boolean; side?: "mine" | "business"; showClass?: boolean }) {
   const router = useRouter();
@@ -36,7 +42,7 @@ export function RefundRow({ refund: r, canSettle, side = "business", showClass =
     });
 
   return (
-    <div data-testid="refund-row" data-status={r.status} style={{ ...bizCard, borderLeft: `4px solid ${TONE[r.status]}`, padding: "12px 13px" }}>
+    <div data-testid="refund-row" data-status={r.status} style={{ ...bizCard, borderRadius: 18, padding: "12px 14px", marginBottom: 10 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 900, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{side === "mine" ? r.businessName : r.learnerName}</div>
@@ -51,52 +57,47 @@ export function RefundRow({ refund: r, canSettle, side = "business", showClass =
               )}
             </div>
           ) : null}
-          <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 1, overflowWrap: "anywhere" }}>
+          <div style={{ fontSize: 10.5, color: "var(--sub)", marginTop: 2, overflowWrap: "anywhere" }}>
             {/* ⚠ "NOT YET WITH CASHFREE" IS A DIFFERENT FACT FROM "WITH CASHFREE" (30 Sep 2026) */}
-            RF-{r.id.slice(0, 4).toUpperCase()} · {dayWords(r.createdAt)} · {r.settledOffline ? "paid back in person" : r.hasRailReference ? "sent online" : r.status === "pending" ? "not sent yet" : "waiting for a decision"}
+            {dayWords(r.createdAt)} · {r.settledOffline ? "paid back in person" : r.hasRailReference ? "sent online" : r.status === "pending" ? "not sent yet" : "asked for"}
           </div>
         </div>
-        <div style={{ textAlign: "right", flexShrink: 0 }}>
-          <div style={{ fontSize: 14.5, fontWeight: 900, color: TONE[r.status] }}>{rupees(r.amountInr)}</div>
-          <div style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: 0.4, color: TONE[r.status] }}>{WORD[r.status]}</div>
+        <div style={{ textAlign: "right", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+          <div style={{ fontSize: 15, fontWeight: 900 }}>{rupees(r.amountInr)}</div>
+          {/* the state as a word on a chip — not a coloured stripe (M2) */}
+          <ToolChip word={WORD[r.status]} fg={TONE[r.status]} bg={`${TONE[r.status]}1f`} />
         </div>
       </div>
-      {r.reason || r.decisionNote ? <div style={{ fontSize: 10.5, color: "var(--sub)", marginTop: 8, paddingTop: 8, borderTop: "1.5px solid var(--el)", overflowWrap: "anywhere" }}>{r.reason ?? r.decisionNote}</div> : null}
+      {r.reason || r.decisionNote ? <div style={{ fontSize: 11, color: "var(--sub)", marginTop: 9, paddingTop: 9, borderTop: "1.5px solid var(--el)", overflowWrap: "anywhere" }}>“{r.reason ?? r.decisionNote}”</div> : null}
       {canSettle && r.status === "requested" ? (
-        <div style={{ display: "flex", gap: 7, marginTop: 9 }}>
-          <button type="button" disabled={pending} onClick={() => run(() => decideRefundAction({ refundId: r.id, decision: "approve" }), "Approved — processing")} style={pill("#22C55E22", "#22C55E")}>
-            Approve
-          </button>
-          <button type="button" disabled={pending} onClick={() => run(() => decideRefundAction({ refundId: r.id, decision: "decline" }), "Declined")} style={pill("#F8717122", "#F87171")}>
+        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+          <button type="button" disabled={pending} onClick={() => run(() => decideRefundAction({ refundId: r.id, decision: "decline" }), "Declined")} style={pill("secondary", RED)}>
             Decline
+          </button>
+          <button type="button" disabled={pending} onClick={() => run(() => decideRefundAction({ refundId: r.id, decision: "approve" }), "Approved — processing")} style={pill("primary", GREEN)}>
+            Approve
           </button>
         </div>
       ) : null}
       {canSettle && r.status === "pending" && !r.hasRailReference ? (
-        <div style={{ display: "flex", gap: 7, marginTop: 9 }}>
+        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+          <button type="button" disabled={pending} onClick={() => run(() => settleRefundOfflineAction({ refundId: r.id }), "Marked refunded")} style={pill("secondary", INK_TINT)}>
+            Paid in person
+          </button>
           {/* ⚠ SEND IT THROUGH THE RAIL FIRST (30 Sep 2026) — only when the payment went through Cashfree */}
           {r.provider === "cashfree" && r.providerOrderId ? (
-            <button type="button" disabled={pending} onClick={() => run(() => sendRefundToRailAction({ refundId: r.id }), "Sent")} style={pill("var(--text)", "var(--solid)", 1.3)}>
-              Send through Cashfree
+            <button type="button" disabled={pending} onClick={() => run(() => sendRefundToRailAction({ refundId: r.id }), "Sent")} style={pill("primary", GREEN, 1.3)}>
+              Send via Cashfree
             </button>
           ) : null}
-          <button type="button" disabled={pending} onClick={() => run(() => settleRefundOfflineAction({ refundId: r.id }), "Marked refunded")} style={pill("var(--el)", "var(--text)")}>
-            Mark refunded at the desk
-          </button>
         </div>
       ) : null}
-      {r.status === "pending" && r.hasRailReference ? <div style={{ fontSize: 10.5, color: "var(--sub)", marginTop: 8 }}>With Cashfree — its refund event closes this one.</div> : null}
       {canSettle && r.status === "declined" ? (
-        <div style={{ display: "flex", gap: 7, marginTop: 9 }}>
-          <button type="button" disabled={pending} onClick={() => run(() => decideRefundAction({ refundId: r.id, decision: "reopen" }), "Reopened")} style={pill("var(--el)", "var(--text)")}>
+        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+          <button type="button" disabled={pending} onClick={() => run(() => decideRefundAction({ refundId: r.id, decision: "reopen" }), "Reopened")} style={pill("secondary", INK_TINT)}>
             Reopen
           </button>
         </div>
-      ) : null}
-      {showClass && r.status === "processed" && r.classShareSlug ? (
-        <Link href={`/c/${r.classShareSlug}`} style={{ display: "block", marginTop: 9, textAlign: "center", fontSize: 11, fontWeight: 800, padding: 9, borderRadius: 999, background: "var(--el)", color: "var(--text)", textDecoration: "none" }}>
-          Receipt on the class page ›
-        </Link>
       ) : null}
     </div>
   );

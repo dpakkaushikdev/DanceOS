@@ -621,12 +621,13 @@ const BOOK_ON_PAGE = /^Book Now$/;
     const sent = await rows(H_SERVICE, `refunds?order_id=eq.${order[0].id}&select=status,provider_refund_id`);
     check(sent[0]?.status === "pending" && sent[0]?.provider_refund_id === null, "a send the rail refused leaves the row pending and UNSENT — nothing pretended it landed");
 
-    await oPage.goto(`${BASE}/business/${studio.id}/refunds`, { waitUntil: "networkidle" });
+    /* ⚠ M2 (6 Dec 2026): a refund waiting on the studio is decided on Money › To do */
+    await oPage.goto(`${BASE}/business/${studio.id}/money?show=todo`, { waitUntil: "networkidle" });
     const ledger = await text(oPage);
-    check(/not sent yet/.test(ledger), "⚠ the studio's ledger says the refund is NOT SENT YET — a different fact from 'sent online', and the two used to read alike");
-    const sendBtn = oPage.getByRole("button", { name: "Send through Cashfree", exact: true });
+    check(/not sent yet/.test(ledger), "⚠ To do says the refund is NOT SENT YET — a different fact from 'sent online', and the two used to read alike");
+    const sendBtn = oPage.getByRole("button", { name: "Send via Cashfree", exact: true });
     check((await sendBtn.count()) === 1, "⚠⚠ …and offers to SEND it through Cashfree, beside the desk settlement that used to be the only exit");
-    check((await oPage.getByRole("button", { name: "Mark refunded at the desk", exact: true }).count()) === 1, "…with Mark refunded at the desk still there for money that never went through the rail");
+    check((await oPage.getByRole("button", { name: "Paid in person", exact: true }).count()) === 1, "…with Paid in person still there for money that never went through the rail");
     await sendBtn.click();
     /* the toast lives 2.4 s, so it is WAITED FOR rather than read after a sleep */
     /* an ERROR toast is role="alert" since Batch 3 (28 Oct 2026) — red, and it stays */

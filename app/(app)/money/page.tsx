@@ -4,7 +4,6 @@ import { MoneyShell, flatQuery, moneyTabOf, querySays, type MoneyTab } from "@/f
 import { PersonMoneyTodo } from "@/features/money/server/MoneyTodo";
 import { InvoicesPage } from "@/features/money/server/money/MyActivity";
 import { MyEarningsPage } from "@/features/money/server/money/MyEarnings";
-import { RefundsPage } from "@/features/money/server/money/MyRefunds";
 import { PaymentsPage } from "@/features/money/server/money/MyPayments";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findMyMemberships } from "@/repositories/businesses";
@@ -27,10 +26,10 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const tab = moneyTabOf(raw.show, TABS);
-  /* until M2 folds refunds into Activity's list, the refunds screen is Activity's */
+  /* M2: the old Refunds tab is Activity's Refunds filter */
   const refunds = tab === "activity" && querySays(raw, ["show"], ["refunds"]);
   let body: React.ReactNode;
-  if (tab === "activity") body = refunds ? <RefundsPage /> : <InvoicesPage />;
+  if (tab === "activity") body = <InvoicesPage kind={refunds ? "refunds" : "all"} />;
   else if (tab === "earnings") body = <MyEarningsPage searchParams={Promise.resolve(sp)} />;
   else if (tab === "settings") body = <PaymentsPage />;
   else {

@@ -200,7 +200,8 @@ const SDK_STUB = `window.Cashfree = function () {
     await sp.goto(`${BASE}/invoices`, { waitUntil: "networkidle" });
     const card = sp.getByRole("link", { name: /^Open INV-/ }).filter({ hasText: "Choreographer" }).first();
     const cardText = (await card.innerText().catch(() => "")).replace(/\s+/g, " ");
-    check(/Part refunded/i.test(cardText) && /₹300 refunded/.test(cardText) && /₹500/.test(cardText), `the sender's invoice reads ₹500 · Part refunded · ₹300 refunded (${cardText.slice(0, 120)})`);
+    /* the row's words since M5 (6 Dec 2026): "Part refunded · ₹300" under the amount */
+    check(/Part refunded · ₹300/i.test(cardText) && /₹500/.test(cardText), `the sender's invoice reads ₹500 · Part refunded · ₹300 (${cardText.slice(0, 120)})`);
     await sp.getByRole("button", { name: "Refunded", exact: true }).click();
     check((await sp.getByRole("link", { name: /^Open INV-/ }).filter({ hasText: "Choreographer" }).count()) === 0, "and it is NOT filed under Refunded");
   } catch (e) {

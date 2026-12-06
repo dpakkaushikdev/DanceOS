@@ -1,25 +1,17 @@
 "use client";
 
-import { NAME_MAX } from "@/lib/constants/names";
-
-import { useState, useSyncExternalStore } from "react";
-import { QRBlock } from "@/components/ui/QRBlock";
-import { CENTER_CARD, CENTER_SCRIM } from "@/components/ui/centerModal";
+import { useState } from "react";
 import { bizCard } from "@/features/crews/components/crew-kit";
 import { toast } from "@/components/ui/Toast";
 import { plainError } from "@/lib/errors";
-import { PeoplePicker } from "@/features/people/components/PeoplePicker";
-import {
-  invitePersonAction,
-  inviteToBusinessAction,
-} from "@/features/staff/server-actions/staff";
 import { DeskAddButton } from "@/features/settings/components/settings-kit";
 import { DeskBody, DeskTop } from "@/components/ui/DeskSections";
 import { ToolFacts } from "@/components/ui/ToolCard";
-import { DOS_TOOLS, DeskHero, SheetHandle, sheetBody, sheetWrap } from "@/features/businesses/components/biz-kit";
+import { DOS_TOOLS, DeskHero } from "@/features/businesses/components/biz-kit";
 import { DOS_UI, INK, LILAC, SUB } from "@/lib/design/tokens";
-import { FORM_TITLE } from "@/components/ui/formTitle";
 import { useCloseOnBack } from "@/lib/hooks/useCloseOnBack";
+import { TeamAddSheet } from "@/features/staff/components/TeamAddSheet";
+import { InviteShareSheet } from "@/features/staff/components/InviteShareSheet";
 import { InviteHeadButtons } from "@/features/inbox/components/JoinInvites";
 import type { AnsweredInviteRow } from "@/features/inbox/inviteRows";
 import { OtherTeams } from "@/features/staff/components/OtherTeams";
@@ -30,16 +22,7 @@ import type { BusinessPayLedger, PayoutRecord, RentVenue } from "@/types/payout"
 import { GuestsOnDesk, type GuestSummary } from "@/features/staff/components/GuestsOnDesk";
 import { TeamRoster } from "@/features/staff/components/TeamRoster";
 import type { BusinessType } from "@/types/business";
-import {
-  MEMBER_LABEL,
-  MEMBER_LABEL_ORDER,
-  MEMBER_ROLE_WORD,
-  labelsFor,
-  rolesFor,
-  type InvitableRole,
-  type BusinessInvite,
-} from "@/types/staff";
-import { BTN_RESET, BTN_RESET_BLOCK } from "@/components/ui/buttonReset";
+import { MEMBER_LABEL, MEMBER_LABEL_ORDER, labelsFor, rolesFor, type BusinessInvite } from "@/types/staff";
 
 /** Staff & permissions — lifted from the prototype's settings segment
  *  (DanceOSApp.jsx:18427-18435): one card per person with the level badge on the
@@ -78,10 +61,6 @@ import { BTN_RESET, BTN_RESET_BLOCK } from "@/components/ui/buttonReset";
  *
  *  The waiting rows wear the prototype's own "⏳ Invited" treatment (18578). */
 
-const CARD = "var(--card)";
-const EL = "var(--el)";
-const DOS_MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
-
 /** ⚠ THE SHARED CARD, NOT A LOCAL ONE (27 Sep 2026, the user: *"fix team layout
  *  for all types of profiles should be clean"*). This was declared here as
  *  `{ background, borderRadius: 16, padding: 14 }` — no BORDER — while the
@@ -91,33 +70,9 @@ const DOS_MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mon
  *  sites below read as they did; what changed is where it comes from. */
 const card = bizCard;
 
-/* the page's own origin, read the sanctioned way (no impure render access) —
-   the same pattern ShareSheet uses for the booking link */
-const subscribeNever = () => () => {};
-const readOrigin = () => window.location.origin;
-const readServerOrigin = () => "";
-
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  boxSizing: "border-box",
-  background: CARD,
-  border: `1.5px solid ${EL}`,
-  borderRadius: 12,
-  padding: "11px 12px",
-  fontSize: 13,
-  color: INK,
-  outline: "none",
-  fontFamily: "inherit",
-};
-
-/** ⚠ THE SHARED SHEET, NOT A LOCAL COPY OF IT (21 Sep 2026). These were declared
- *  here — the same scrim, the same radius, the same max width as `biz-kit`'s —
- *  and the copy had dropped ONE line, `animation: SHEET_ANIMATION`, so every
- *  sheet on this desk APPEARED while the organization's and the crew's slid up.
- *  Nothing typed can see that; you only notice it beside another desk, which is
- *  the whole of what the user asked to be fixed. `sheet` keeps its name so the
- *  eight call sites below read as they did. */
-const sheet = sheetBody;
+/* ⚠ THE ADD SHEET AND THE INVITE'S QR ARE THEIR OWN FILES (6 Dec 2026, "the desk
+   file is the desk"): `TeamAddSheet.tsx` and `InviteShareSheet.tsx`, both on the
+   shared sheet styles (21 Sep 2026's lesson about local copies drifting). */
 
 /* DosTeamRow's marks (18560-18565): the label wears its own colour, the person's
    kind rides beside it.
@@ -181,8 +136,6 @@ export function StaffDesk({
   isOwner: boolean;
   meUserId: string;
 }) {
-  /** the invite link is this deployment's own /join/{code} */
-  const origin = useSyncExternalStore(subscribeNever, readOrigin, readServerOrigin);
   /* ⚠ THE PUBLIC FACE OF THE BUSINESS THIS DESK BELONGS TO (21 Sep 2026): a
      studio has a page of its own; an ARTIST PAGE does not — an artist IS their
      profile since 18 Sep (R24), so the door is the OWNER's person page, taken
@@ -210,17 +163,6 @@ export function StaffDesk({
   };
   const [addOpen, setAddOpen] = useState(openAdd && isOwner);
   const [shareInvite, setShareInvite] = useState<BusinessInvite | null>(null);
-  /* the add sheet's two ways in: pick somebody on DanceOS, or ask an address */
-  /* ⚠ ONE WAY IN SINCE 20 SEP 2026 — the picker. "By email" is gone at the
-     user's word; this stays a constant so the email FORM below (and the RPC,
-     the column and /join/{code} behind it) is kept rather than deleted, which
-     is what lets an invite already sent still be accepted. */
-  const addBy: "person" | "email" = "person";
-  const [form, setForm] = useState<{ name: string; email: string; role: InvitableRole }>({
-    name: "",
-    email: "",
-    role: "trainer",
-  });
   /* ⚠ WHO IS BEING PAID, ITS OWN STATE (3 Oct 2026): Pay on the card opened the
      manage sheet AND the pay sheet over it, so cancelling a payment landed on a
      sheet nobody had asked for. The manage sheet carries no payment controls now
@@ -271,8 +213,6 @@ export function StaffDesk({
     return true;
   };
 
-  const joinLink = (code: string) => `${origin}/join/${code}`;
-  const canInvite = form.name.trim().length > 0 && form.email.trim().includes("@");
 
   return (
     <div
@@ -334,7 +274,7 @@ export function StaffDesk({
         <DeskAddButton
           label="Add Team Members"
           onClick={() => {
-            setForm({ name: "", email: "", role: "trainer" });
+            /* the sheet mounts fresh each time, so its role starts on Faculty again */
             setError(null);
             setAddOpen(true);
           }}
@@ -456,232 +396,9 @@ export function StaffDesk({
       </>
       )}
 
-      {/* ── invite: name, email, what they may do ── */}
-      {addOpen && (
-        <div onClick={() => setAddOpen(false)} style={sheetWrap}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            /* the sheet answers to the same words as the button that opens it
-               (20 Sep 2026) — the prototype's own `aria-label` at 18788 */
-            aria-label="Add Team Members"
-            onClick={(e) => e.stopPropagation()}
-            style={sheet}
-          >
-            <SheetHandle />
-            {/* ⚠ NOTHING UNDER THE HEADING (4 Oct 2026, the user) */}
-            <b style={{ ...FORM_TITLE, marginBottom: 14 }}>Add Team Members</b>
-
-            {/* THE LABEL IS CHOSEN FIRST, because it is what they are being
-                asked to be — and the picker below asks them in one press */}
-            <div style={{ fontSize: 12, color: SUB, margin: "0 0 4px" }}>Role</div>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {roles.map(([k, word]) => {
-                const on = form.role === k;
-                return (
-                  <button type="button"
-                    key={k}
-                    aria-pressed={on}
-                    onClick={() => setForm({ ...form, role: k })}
-                    style={{ ...BTN_RESET, ...({
-                      fontSize: 11.5,
-                      fontWeight: 800,
-                      padding: "7px 12px",
-                      borderRadius: 999,
-                      cursor: "pointer",
-                      background: on ? "var(--text)" : CARD,
-                      color: on ? "var(--solid)" : SUB,
-                      border: `1.5px solid ${on ? "var(--text)" : EL}`,
-                    }) }}
-                  >
-                    {word}
-                  </button>
-                );
-              })}
-            </div>
-            {/* ⚠ NO PERMISSIONS BLOCK, AND NO "BY EMAIL" (20 Sep 2026, the
-                user: "Remove option to add by email and remove permission
-                section just for labelling").
-                The labels are what this sheet is for; what each one carries is
-                the database's business, said on the member's own row rather
-                than as a five-line table over the choice.
-                ⚠ AND WHAT REMOVING THE ADDRESS COSTS, said out loud: somebody
-                with NO DanceOS account cannot be asked onto a team at all now —
-                the picker cannot find them by definition. The column, the RPC
-                and /join/{code} all STAY (Rule 14: invites already sent must
-                still be acceptable), so this is the door closing, not the road.
-                ── */}
-            <div style={{ margin: "14px 0 0" }} />
-
-            {addBy === "person" ? (
-              /* the app's one people search — a name, a mobile number, or a
-                 scanned profile link, every row with its picture (R27).
-                 ⚠ IT WEARS THE PICKER'S OWN CLOTHES SINCE 21 Sep 2026: this call
-                 overrode all four of them — its own eyebrow, its own
-                 placeholder, "Ask" without the chevron, and `SKY`, which is
-                 CYAN — while the organization's and the crew's Team desks both
-                 take the defaults. One widget, three visual identities, on three
-                 pages doing the same job. `ariaLabel` stays, because it is the
-                 only one that says what THIS search is for rather than how it
-                 looks. */
-              <PeoplePicker
-                ariaLabel="Search for somebody to add"
-                exclude={[meUserId, ...onTeam]}
-                pickLabel={(p) => `Ask ${p.fullName}`}
-                onPick={async (p) => {
-                  const done = await run(
-                    () => invitePersonAction({ businessId, userId: p.id, role: form.role }),
-                    `📨 ${p.fullName} asked — they accept to join`
-                  );
-                  if (done) setAddOpen(false);
-                }}
-              />
-            ) : (
-              <>
-                {/* the address is for somebody who is NOT on DanceOS yet — which
-                    is exactly what the picker above cannot find */}
-                <div style={{ fontSize: 10.5, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>
-                  For somebody who has no DanceOS account yet. They sign in with this address to accept.
-                </div>
-                <div style={{ fontSize: 12, color: SUB, margin: "0 0 4px" }}>Name</div>
-                <input
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. Vikram Bhatt"
-                  aria-label="Their name"
-                  maxLength={NAME_MAX}
-                  style={inputStyle}
-                />
-                <div style={{ fontSize: 12, color: SUB, margin: "12px 0 4px" }}>Email they sign in with</div>
-                <input
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="name@example.com"
-                  inputMode="email"
-                  autoCapitalize="none"
-                  aria-label="Their email"
-                  style={inputStyle}
-                />
-                <button type="button"
-                  aria-label="Send invite"
-                  onClick={async () => {
-                    if (!canInvite) return;
-                    const done = await run(
-                      () =>
-                        inviteToBusinessAction({
-                          businessId,
-                          name: form.name,
-                          email: form.email,
-                          role: form.role,
-                        }),
-                      `📨 ${form.name.trim()} invited — they accept to join`
-                    );
-                    if (done) setAddOpen(false);
-                  }}
-                  style={{ ...BTN_RESET_BLOCK, ...({
-                    marginTop: 14,
-                    textAlign: "center",
-                    padding: "13px",
-                    borderRadius: 999,
-                    background: canInvite ? "var(--text)" : EL,
-                    color: canInvite ? "var(--solid)" : "var(--muted)",
-                    fontWeight: 800,
-                    fontSize: 13.5,
-                    cursor: canInvite ? "pointer" : "default",
-                  }) }}
-                >
-                  {busy ? "Sending…" : "Send invite"}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ── the QR the prototype promised: hold it up, or send the link ── */}
-      {shareInvite && (
-        /* centred, like every QR (2 Oct 2026) */
-        <div onClick={() => setShareInvite(null)} style={CENTER_SCRIM}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Invite for ${shareInvite.name}`}
-            onClick={(e) => e.stopPropagation()}
-            style={{ ...CENTER_CARD, textAlign: "center" }}
-          >
-            <b style={FORM_TITLE}>{shareInvite.name}</b>
-            <div style={{ fontSize: 11.5, color: SUB, margin: "3px 0 14px" }}>
-              Invited as {MEMBER_ROLE_WORD[shareInvite.memberRole].toLowerCase()} · {shareInvite.email}
-            </div>
-            <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
-              <QRBlock code={joinLink(shareInvite.code)} size={168} label="Invite code" />
-            </div>
-            <div
-              style={{
-                background: CARD,
-                border: `1.5px solid ${EL}`,
-                borderRadius: 12,
-                padding: "10px 12px",
-                fontSize: 11,
-                fontFamily: DOS_MONO,
-                color: SUB,
-                wordBreak: "break-all",
-                marginBottom: 10,
-              }}
-            >
-              {joinLink(shareInvite.code)}
-            </div>
-            <div style={{ fontSize: 10.5, color: "var(--muted)", lineHeight: 1.55, marginBottom: 14 }}>
-              Show the square or send the link. Either way they sign in as{" "}
-              <b style={{ color: SUB }}>{shareInvite.email}</b> to accept — a link that reaches the wrong person
-              cannot join your business.
-            </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button type="button"
-                aria-label="Copy invite link"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(joinLink(shareInvite.code));
-                    fire("Link copied");
-                  } catch {
-                    toast.error("Could not copy — press and hold the link");
-                  }
-                }}
-                style={{ ...BTN_RESET, ...({
-                  flex: 1,
-                  textAlign: "center",
-                  padding: "12px",
-                  borderRadius: 999,
-                  background: CARD,
-                  border: `1.5px solid ${EL}`,
-                  fontWeight: 800,
-                  fontSize: 12.5,
-                  cursor: "pointer",
-                  color: "var(--text)",
-                }) }}
-              >
-                Copy link
-              </button>
-              <button type="button"
-                onClick={() => setShareInvite(null)}
-                style={{ ...BTN_RESET, ...({
-                  flex: 1,
-                  textAlign: "center",
-                  padding: "12px",
-                  borderRadius: 999,
-                  background: "var(--text)",
-                  color: "var(--solid)",
-                  fontWeight: 900,
-                  fontSize: 12.5,
-                  cursor: "pointer",
-                }) }}
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* the add sheet and the invite's QR — their own files since 6 Dec 2026 */}
+      {addOpen ? <TeamAddSheet businessId={businessId} roles={roles} exclude={[meUserId, ...onTeam].filter((x): x is string => Boolean(x))} run={run} onClose={() => setAddOpen(false)} /> : null}
+      {shareInvite ? <InviteShareSheet invite={shareInvite} onClose={() => setShareInvite(null)} /> : null}
 
       {/* ⚠ NO PAY SHEET ON THE DESK (19 Oct 2026): paying is Member Detail's To
           settle column, the one door — the desk shows no money at all */}

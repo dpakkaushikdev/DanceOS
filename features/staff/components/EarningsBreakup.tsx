@@ -14,10 +14,10 @@ import type { TeamMemberWork } from "@/repositories/teamMemberWork";
  *    EARNED FOR THE TEAM — what came in on the sessions they took here, less refunds
  *    − PAID TO THEM      — every payment recorded to them, settled and in transit
  *    = STUDIO KEEPS.
- *  ⚠ TEAM RE-CUT T2 (6 Dec 2026): these are FIGURES, so they are the Stats
- *  column's now (they were the old money column's, `TeamMemberPage`'s
- *  `EarningsPanel`). The payments themselves are rows of the Money column, with
- *  their actions; nothing here lists or acts on a payment.
+ *  ⚠ ON MONEY, under its figures (6 Dec 2026, "simpler person page" — T2 had put
+ *  it on Stats; it is money, so it is Money's). The payments themselves are the
+ *  rows below it; nothing here lists or acts on a payment. Its period is `?period=`
+ *  on the page's own address (Money is the default column).
  *  ⚠ The OWNER's alone, re-checked by the route (29 Sep 2026). */
 
 const panel: CSSProperties = { background: "var(--card)", border: "1.5px solid var(--el)", borderRadius: 18, padding: "13px 14px", marginBottom: 12 };
@@ -106,7 +106,7 @@ export function EarningsBreakup({ history: allHistory, work: allWork, period, ba
       {/* ALL · DAY · WEEK · MONTH · YEAR — a link, so it is in the URL */}
       <div role="group" aria-label="Period" data-testid="team-period" style={{ ...columnTrack(), marginBottom: 6 }}>
         {EARN_PERIODS.map(([p, label]) => (
-          <Link key={p} href={p === "all" ? `${base}${sep}show=stats` : `${base}${sep}show=stats&period=${p}`} replace scroll={false} aria-current={period === p ? "true" : undefined} style={columnTab(period === p)}>
+          <Link key={p} href={p === "all" ? base : `${base}${sep}period=${p}`} replace scroll={false} aria-current={period === p ? "true" : undefined} style={columnTab(period === p)}>
             {label}
           </Link>
         ))}
@@ -137,7 +137,7 @@ export function EarningsBreakup({ history: allHistory, work: allWork, period, ba
       </Fold>
 
       <div style={rule} />
-      <Fold title="PAID TO THEM" figure={minus(paid)} sub={`${plural(payouts.length, "payment", "payments")} · listed under Money`} testId="team-fold-paid">
+      <Fold title="PAID TO THEM" figure={minus(paid)} sub={`${plural(payouts.length, "payment", "payments")} · listed below`} testId="team-fold-paid">
         <Line label="Paid" value={rupees(settledInr)} testId="team-settled" />
         {transitInr > 0 ? <Line label="In transit" value={rupees(transitInr)} /> : null}
       </Fold>

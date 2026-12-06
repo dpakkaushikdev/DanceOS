@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { FigureHead } from "@/components/ui/FigureHead";
 import { ToolActions, ToolBody, ToolCard, ToolChip, ToolHead, toolBtn } from "@/components/ui/ToolCard";
 import { TeamCard } from "./TeamCard";
@@ -43,8 +44,24 @@ export function TeamRoster({
   toSettleOf: Record<string, number>;
   onShareInvite: (inv: BusinessInvite) => void;
 }) {
+  const [ordering, setOrdering] = useState(false);
   return (
     <>
+      {/* ⚠ REORDER IS A MODE (6 Dec 2026, "simpler person page"): the ↑↓ were on
+          every card every time; one press here draws them, Done puts them away */}
+      {isOwner && team.length > 1 ? (
+        <div style={{ display: "flex", justifyContent: "flex-end", margin: "0 0 8px" }}>
+          <button
+            type="button"
+            data-testid="team-reorder"
+            aria-pressed={ordering}
+            onClick={() => setOrdering(!ordering)}
+            style={{ ...toolBtn(ordering ? "primary" : "secondary", TEAM_TINT), minHeight: 36, padding: "6px 14px" }}
+          >
+            {ordering ? "Done" : "Reorder"}
+          </button>
+        </div>
+      ) : null}
       {/* ── THE ROSTER, GROUPED BY LABEL (20 Sep 2026) ──────────────────────
           The user held up the prototype's own Team screen: *"fix team view like
           this"*. S_team (18679-18698) does not draw a list of people — it draws
@@ -158,7 +175,7 @@ export function TeamRoster({
                       {/* ── THE ORDER, WITHIN THE GROUP (20 Sep 2026) ── they swap with
                          their NEIGHBOUR IN THE SAME GROUP; drawn even for a group of
                          one, disabled — a control that comes and goes is harder to find. */}
-                      {isOwner ? (
+                      {isOwner && ordering ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                           {([-1, 1] as const).map((dir) => {
                             const partner = members[i + dir];

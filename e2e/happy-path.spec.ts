@@ -3403,42 +3403,11 @@ test.describe.serial("DanceOS, end to end", () => {
     await owner.reload();
     /* the page is headed by the PERSON's name (28 Oct 2026), not the tool word */
     await expect(owner.getByRole("heading", { level: 1, name: learnerName })).toBeVisible();
-    /* ⚠ MONEY IS ONE COLUMN (T2): the payment is a row of the one list, its
-       actions under it — Delete here; "Didn't go through" only while in transit */
-    const paidRow = owner.getByTestId("party-entry").filter({ hasText: "2,500" });
-    await expect(paidRow).toHaveCount(1, { timeout: 15_000 });
-    await expect(paidRow.getByTestId("team-payment-void")).toHaveCount(1);
-    /* what it covered folds under the row, closed. ⚠ `record_team_payment` writes
-       a payout with NO session lines ON PURPOSE (19 Sep 2026, R35) — a salary, not
-       a bill for sessions — so the fold says that, with the payment's note. */
-    const covered = paidRow.getByTestId("party-entry-covered");
-    await expect(owner.getByText("September")).toBeHidden();
-    await covered.locator("summary").click();
-    await expect(covered).toContainText("Not against sessions.");
-    await expect(covered).toContainText("September");
-    /* the column is "Money"; the old "Pay & records" tab is gone */
-    await expect(owner.getByRole("link", { name: `Money between you and ${learnerName}`, exact: true })).toHaveCount(1);
-    await expect(owner.getByRole("link", { name: `${learnerName}'s pay and payment records here` })).toHaveCount(0);
-    /* ⚠ NO PROFILE / BACK TO THE TEAM BUTTONS (4 Oct 2026, the user) */
-    await expect(owner.getByRole("link", { name: "Back to the team" })).toHaveCount(0);
-    await expect(owner.getByRole("link", { name: "Profile", exact: true })).toHaveCount(0);
-    await expect(owner.getByRole("link", { name: /how .* classes went/i })).toHaveCount(0);
-    /* ⚠ NO COUNTERS ON THE COLUMNS (4 Oct 2026, the user) — the accessible name
-       is the sentence alone */
-    await owner.getByRole("link", { name: `${learnerName}'s classes here`, exact: true }).click();
-    await expect(owner).toHaveURL(/[?&]show=classes$/, { timeout: 15_000 });
-    /* THE CLASSES REHAUL: three ways in, the one pressed solid — or, for somebody
-       on no class here yet, the sentence that says so */
-    await expect(owner.getByTestId("team-class-by-artist").or(owner.getByText("Not on a class here yet.", { exact: false }))).toBeVisible({ timeout: 15_000 });
-    if (await owner.getByTestId("team-class-by-artist").count()) {
-      await expect(owner.getByTestId("team-class-by-artist")).toHaveAttribute("aria-pressed", "true");
-      await owner.getByTestId("team-class-by-style").click();
-      await expect(owner.getByTestId("team-class-by-style")).toHaveAttribute("aria-pressed", "true");
-    }
-    /* ⚠ STATS HOLDS THE STATEMENT (T2): earned for the team − paid to them = what
-       the studio keeps, folded, with the period above it (All by default). It
-       lists no payment — those are Money's rows. */
-    await owner.getByRole("link", { name: `${learnerName}'s stats here`, exact: true }).click();
+    /* ⚠ MONEY IS ONE COLUMN, AND A CLEAN LIST (6 Dec 2026, "simpler person page"):
+       the statement heads it — earned for the team − paid to them = what the studio
+       keeps, folded, its period above it (All by default) — then every payment is a
+       plain row; tapping it opens the receipt, which holds what it covered and what
+       can be done with it (Delete here; "Didn't go through" only while in transit). */
     const breakup = owner.getByTestId("team-earnings-breakup");
     await expect(breakup).toContainText("EARNED FOR THE TEAM", { timeout: 15_000 });
     await expect(breakup).toContainText("PAID TO THEM");
@@ -3453,10 +3422,45 @@ test.describe.serial("DanceOS, end to end", () => {
     await expect(owner.getByTestId("team-total-line")).not.toHaveAttribute("open", "");
     await owner.getByTestId("team-total-line").locator("summary").click();
     await expect(owner.getByTestId("team-total-line")).toContainText("Paid to them");
+    const paidRow = owner.getByTestId("party-entry").filter({ hasText: "2,500" });
+    await expect(paidRow).toHaveCount(1, { timeout: 15_000 });
+    /* the row carries no buttons of its own any more */
+    await expect(paidRow.getByTestId("team-payment-void")).toHaveCount(0);
+    await expect(owner.getByText("September")).toBeHidden();
+    await paidRow.getByRole("button").first().click();
+    /* ⚠ `record_team_payment` writes a payout with NO session lines ON PURPOSE
+       (19 Sep 2026, R35) — a salary, not a bill for sessions — so the receipt says
+       that, with the payment's note */
+    const receipt = owner.getByTestId("receipt-sheet");
+    await expect(receipt.getByTestId("party-entry-covered")).toContainText("Not against sessions.");
+    await expect(receipt.getByTestId("party-entry-covered")).toContainText("September");
+    await expect(receipt.getByTestId("team-payment-void")).toHaveCount(1);
+    await receipt.getByRole("button", { name: "Done" }).click();
+    await expect(receipt).toHaveCount(0);
+    /* the columns are Money and Work; "Pay & records", Classes and Stats are gone */
+    await expect(owner.getByRole("link", { name: `Money between you and ${learnerName}`, exact: true })).toHaveCount(1);
+    await expect(owner.getByRole("link", { name: `${learnerName}'s pay and payment records here` })).toHaveCount(0);
+    await expect(owner.getByRole("link", { name: `${learnerName}'s classes here` })).toHaveCount(0);
+    /* ⚠ NO PROFILE / BACK TO THE TEAM BUTTONS (4 Oct 2026, the user) */
+    await expect(owner.getByRole("link", { name: "Back to the team" })).toHaveCount(0);
+    await expect(owner.getByRole("link", { name: "Profile", exact: true })).toHaveCount(0);
+    await expect(owner.getByRole("link", { name: /how .* classes went/i })).toHaveCount(0);
+    /* ⚠ WORK — the figures on top, the classes below (6 Dec 2026: Classes and Stats
+       were two tabs about one thing). No counters on the columns (4 Oct 2026). */
+    await owner.getByRole("link", { name: `${learnerName}'s work here`, exact: true }).click();
+    await expect(owner).toHaveURL(/[?&]show=work$/, { timeout: 15_000 });
     await expect(owner.getByTestId("team-dancers")).toBeVisible();
-    /* first class and last class lead the stats' top section, as boxes */
+    /* first class and last class lead the figures, as boxes */
     await expect(owner.getByTestId("team-first-class")).toBeVisible();
     await expect(owner.getByTestId("team-last-class")).toBeVisible();
+    /* THE CLASSES REHAUL: three ways in, the one pressed solid — or, for somebody
+       on no class here yet, the sentence that says so */
+    await expect(owner.getByTestId("team-class-by-artist").or(owner.getByText("Not on a class here yet.", { exact: false }))).toBeVisible({ timeout: 15_000 });
+    if (await owner.getByTestId("team-class-by-artist").count()) {
+      await expect(owner.getByTestId("team-class-by-artist")).toHaveAttribute("aria-pressed", "true");
+      await owner.getByTestId("team-class-by-style").click();
+      await expect(owner.getByTestId("team-class-by-style")).toHaveAttribute("aria-pressed", "true");
+    }
     await owner.goto(`/business/${businessId}/staff`);
 
     await owner.goto(`/business/${businessId}/earnings`);
@@ -3464,6 +3468,8 @@ test.describe.serial("DanceOS, end to end", () => {
 
     // ── AND ORDERED. The owner arranges the team; a trainer cannot.
     await owner.goto(`/business/${businessId}/staff`);
+    /* ⚠ REORDER IS A MODE (6 Dec 2026) — the arrows are drawn after one press */
+    await owner.getByTestId("team-reorder").click();
     await owner.getByRole("button", { name: `Move ${learnerName} up` }).click();
     await expect(owner.getByRole("button", { name: `Move ${learnerName} up` })).toBeDisabled({ timeout: 20_000 });
     /* ⚠⚠ AND SINCE 28 Sep 2026 THE TRAINER DOES NOT REACH THE DESK AT ALL. This
@@ -3565,10 +3571,15 @@ test.describe.serial("DanceOS, end to end", () => {
        in transit until they tap Received under it (team re-cut T4) */
     await learner.goto(`/with/business/${businessId}?show=paid`);
     const money = learner.getByTestId("party-money");
-    const received = money.getByTestId("payout-received");
+    /* the row is plain; Received is in its receipt (6 Dec 2026) */
+    /* an in-transit payment's row reads "On its way" (`statusWord`) */
+    const transit = money.getByTestId("party-entry").filter({ hasText: /on its way/i }).first();
+    await expect(transit).toHaveCount(1, { timeout: 15_000 });
+    await transit.getByRole("button").first().click();
+    const received = learner.getByTestId("receipt-sheet").getByTestId("payout-received");
     await expect(received).toHaveCount(1, { timeout: 15_000 });
     await received.click();
-    await expect(money.getByTestId("payout-received")).toHaveCount(0, { timeout: 15_000 });
+    await expect(money.getByTestId("party-entry").filter({ hasText: /on its way/i })).toHaveCount(0, { timeout: 15_000 });
 
     /* and the owner is told, by name and figure */
     await owner.goto("/notifications");

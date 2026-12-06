@@ -165,8 +165,10 @@ const iso = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
     /* `?show=paid` lands on Money (Rule 14): the payout is a row, Dispute under it */
     await ap.goto(`${BASE}/with/business/${studio.id}?show=paid`, { waitUntil: "networkidle" });
     check((await ap.getByTestId("party-money").getByTestId("party-entry").count()) >= 1, "the Money column lists what this studio paid");
-    const raise = ap.getByRole("button", { name: /^Dispute Payment record/ });
-    check((await raise.count()) >= 1, "the payee is offered Dispute under the payment's row");
+    /* the row is plain since 6 Dec 2026 — Dispute is inside the payment's receipt */
+    await ap.getByTestId("party-money").getByTestId("party-entry").filter({ hasText: "1,000" }).first().getByRole("button").first().click();
+    const raise = ap.getByTestId("receipt-sheet").getByRole("button", { name: /^Dispute Payment record/ });
+    check((await raise.count()) >= 1, "the payee is offered Dispute in the payment's receipt");
     await raise.first().click();
     await ap.getByLabel("What it should have been").fill("1500");
     check(/₹500/.test(await ap.getByTestId("dispute-total-figure").innerText()), "the sheet totals what is disputed — ₹500");
@@ -178,8 +180,9 @@ const iso = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
 
     /* ══ 4b · THE OWNER ACCEPTS ON MEMBER DETAIL AND RECORDS THE DIFFERENCE ══ */
     await op.goto(`${BASE}/with/person/${artist.id}?as=${studio.id}`, { waitUntil: "networkidle" });
-    const answer = op.getByRole("button", { name: /^Answer the dispute on Payment made/ });
-    check((await answer.count()) >= 1, "the owner is offered Answer under the same payment, in their Money column");
+    await op.getByTestId("party-money").getByTestId("party-entry").filter({ hasText: "1,000" }).first().getByRole("button").first().click();
+    const answer = op.getByTestId("receipt-sheet").getByRole("button", { name: /^Answer the dispute on Payment made/ });
+    check((await answer.count()) >= 1, "the owner is offered Answer on the same payment, in its receipt");
     await answer.first().click();
     await op.getByRole("radio", { name: "Accept" }).click();
     check((await op.getByTestId("dispute-settle").count()) === 1, "accepting an underpayment offers to record the ₹500 difference");

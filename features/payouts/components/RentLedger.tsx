@@ -7,6 +7,7 @@ import { GREEN, INK, MUTED, SUB } from "@/lib/design/tokens";
 import { PAYOUT_METHOD_LABEL, payoutTone, type RentPayment } from "@/types/payout";
 import { disputedInr, type PaymentDispute } from "@/repositories/disputes";
 import { VenueRentEditor } from "@/features/staff/components/VenueRentEditor";
+import { DisputeControl } from "@/features/payouts/components/DisputeControl";
 
 /** THE RENT BETWEEN ONE ARTIST PAGE AND ONE STUDIO, WRITTEN OUT (19 Oct 2026, the
  *  user: "studio rent details should come properly and written better in detail").
@@ -158,11 +159,15 @@ export function RentLedger({
               {p.providerRef ? <div style={{ fontSize: 10.5, color: SUB, marginTop: 3 }}>Reference {p.providerRef}</div> : null}
               {p.note ? <div style={{ fontSize: 12, marginTop: 4 }}>{p.note}</div> : null}
               <div style={{ marginTop: 4 }}>
-                <PaidCovers
-                  sessions={p.sessions}
-                  dispute={disputes ? { side: venue ? "paid" : "payer", of: "rent", paymentId: p.id, amountInr: p.amountInr, byTarget: disputes } : undefined}
-                />
+                <PaidCovers sessions={p.sessions} />
               </div>
+              {/* ⚠ ONE KIND OF DISPUTE (6 Dec 2026, "simpler person page"): the whole
+                  payment's — the lines above are what it covered, read-only */}
+              {disputes ? (
+                <div style={{ marginTop: 6 }}>
+                  <DisputeControl kind="rent_payment" targetId={p.id} label={`Rent · ${rupees(p.amountInr)} on ${dayWords(p.paidOn)}`} paidInr={p.amountInr} dispute={disputes[p.id] ?? null} side={venue ? "paid" : "payer"} />
+                </div>
+              ) : null}
             </div>
           );
         })

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Portal } from "@/components/ui/Portal";
 import { useCloseOnBack } from "@/lib/hooks/useCloseOnBack";
@@ -26,7 +27,10 @@ const TONE: Record<string, string> = {
   declined: "#EF4444",
 };
 
-export function ReceiptSheet({ entry, onClose }: { entry: LedgerEntry; onClose: () => void }) {
+/* ⚠ `children` (6 Dec 2026, "simpler person page"): what a payment covered and
+   what can be done with it (Dispute, Received, Didn't go through, Delete) sit HERE,
+   inside the one receipt, not under the row — the list stays a list. */
+export function ReceiptSheet({ entry, onClose, children }: { entry: LedgerEntry; onClose: () => void; children?: ReactNode }) {
   useCloseOnBack(onClose, true);
   const e = entry;
   const tone = TONE[e.status] ?? "var(--muted)";
@@ -43,7 +47,10 @@ export function ReceiptSheet({ entry, onClose }: { entry: LedgerEntry; onClose: 
   if (e.note) rows.push(["Note", e.note]);
   return (
     <Portal>
-      <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.6)", zIndex: 960 }} />
+      {/* ⚠ 580/581, not 960 (6 Dec 2026): the receipt now holds Dispute and Delete,
+          whose own sheets (600) and question (950) must open ABOVE it; still over
+          the page's bars (310) */}
+      <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.6)", zIndex: 580 }} />
       <div
         role="dialog"
         aria-modal="true"
@@ -54,7 +61,7 @@ export function ReceiptSheet({ entry, onClose }: { entry: LedgerEntry; onClose: 
           left: 0,
           right: 0,
           bottom: 0,
-          zIndex: 961,
+          zIndex: 581,
           maxWidth: 520,
           margin: "0 auto",
           maxHeight: "88dvh",
@@ -86,6 +93,11 @@ export function ReceiptSheet({ entry, onClose }: { entry: LedgerEntry; onClose: 
             </div>
           ))}
         </div>
+        {children ? (
+          <div data-testid="receipt-actions" style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+            {children}
+          </div>
+        ) : null}
         <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
           {e.href ? (
             <Link

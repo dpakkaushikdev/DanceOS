@@ -151,7 +151,9 @@ export const MEMBER_ROLE_WORD: Record<MemberRole, string> = {
   owner: "Owner",
   manager: "Manager",
   trainer: "Faculty",
-  staff: "Other team member",
+  /* "Team member" since 6 Dec 2026 (the user approved the simpler word); the
+     group heading stays "Other Team", the user's own 4 Oct wording */
+  staff: "Team member",
   visiting_faculty: "Visiting faculty",
   assistant: "Assistant",
 };
@@ -225,7 +227,7 @@ export const INVITABLE_ROLES: ReadonlyArray<readonly [InvitableRole, string]> = 
      seats nobody, so a guest teacher is a GUEST ARTIST — seatless, listed under
      Guests on the Team desk. Existing visiting_faculty seats still render. */
   ["assistant", "Assistant"],
-  ["staff", "Other team member"],
+  ["staff", "Team member"],
 ];
 
 /** THE LABELS THIS PROFILE HAS TO GIVE (19 Sep 2026, the user: "Should be able
@@ -253,7 +255,7 @@ export const rolesFor = (type: "studio" | "artist_page"): ReadonlyArray<readonly
     ? INVITABLE_ROLES
     : ([
         ["assistant", "Assistant"],
-        ["staff", "Other team member"],
+        ["staff", "Team member"],
       ] as const);
 
 /** ⚠ WHAT THE MEMBER SHEET MAY SET — the invite's list PLUS Owner (20 Sep 2026,

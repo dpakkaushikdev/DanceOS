@@ -166,7 +166,7 @@ export default async function PartyRoute({
   /* what the Money column adds for a person on your team or a guest: the rate,
      what each payout covered, the rent their artist page paid you, the CSV */
   let moneyMore:
-    | ((d: Record<string, PaymentDispute>) => { rate: { businessId: string; userId: string; name: string; rateInr: number }; covered: Record<string, ReactNode>; after: ReactNode; foot: ReactNode })
+    | ((d: Record<string, PaymentDispute>) => { rate: { businessId: string; userId: string; name: string; rateInr: number }; covered: Record<string, ReactNode>; summary: ReactNode; after: ReactNode; foot: ReactNode })
     | null = null;
   let more: ((d: Record<string, PaymentDispute>) => PartyColumn[]) | null = null;
   let show: string = "money";
@@ -272,13 +272,17 @@ export default async function PartyRoute({
       }
       /* T2: Money is one column — the rate, every payout's lines under its row,
          the rent their artist page paid you, and the CSV at the foot */
-      moneyMore = (disputes) => ({
+      moneyMore = () => ({
         rate: { businessId, userId: id, name: member.name, rateInr: member.payPerSessionInr ?? 0 },
+        /* the statement is money, so it heads Money (6 Dec 2026, "simpler person page") */
+        summary: <EarningsBreakup history={history} work={work} period={parseEarnPeriod(period)} base={base} />,
+        /* ⚠ ONE KIND OF DISPUTE (6 Dec 2026): the whole payment's, in its receipt —
+           the lines below are what it covered, read-only */
         covered: Object.fromEntries(
           history.payouts.map((p) => [
             `payout:${p.id}`,
             p.sessions.length > 0 || p.enquiries.length > 0 ? (
-              <PaidCovers sessions={p.sessions} enquiries={p.enquiries} dispute={{ side: "payer", of: "payout", paymentId: p.id, amountInr: p.amountInr, byTarget: disputes }} />
+              <PaidCovers sessions={p.sessions} enquiries={p.enquiries} />
             ) : (
               /* ⚠ NOT AN EMPTY LIST — `record_team_payment` writes a payout with no session lines ON PURPOSE (R35) */
               <div style={{ fontSize: 10.5, color: SUB }}>Not against sessions.{p.note ? ` ${p.note}` : ""}</div>
@@ -291,16 +295,17 @@ export default async function PartyRoute({
       });
       /* the statement's breakup and its period chips are figures: Stats; and when
          their artist page rents your rooms, the Rent column last */
+      /* ⚠ WORK — Classes and Stats were two tabs about one thing (6 Dec 2026,
+         "simpler person page"): the figures on top, the classes below */
       more = (disputes) => [
-        { key: "classes", label: "Classes", aria: `${member.name}'s classes here`, node: <TeamClassesPanel classes={work.classes} tint={tint} memberName={member.name} businessName={seat.business.name} isStudio={isStudio} /> },
         {
-          key: "stats",
-          label: "Stats",
-          aria: `${member.name}'s stats here`,
+          key: "work",
+          label: "Work",
+          aria: `${member.name}'s work here`,
           node: (
             <>
-              <EarningsBreakup history={history} work={work} period={parseEarnPeriod(period)} base={base} />
               <PersonStatsPanel work={work} tint={tint} />
+              <TeamClassesPanel classes={work.classes} tint={tint} memberName={member.name} businessName={seat.business.name} isStudio={isStudio} />
             </>
           ),
         },
@@ -309,13 +314,13 @@ export default async function PartyRoute({
       /* ⚠ Rule 14 aliases: performance → Stats; earnings, and the old money column's
          period links (`?show=payments&period=…`), → Stats, where the breakup is now;
          payments, settle, paid, money and anything else → Money */
+      /* ⚠ Rule 14 aliases: classes, stats, performance → Work; earnings, payments,
+         settle, paid, money and anything else → Money (the breakup is there now) */
       show =
         asked === "rent" && rentData.length
           ? "rent"
-          : asked === "classes"
-          ? "classes"
-          : asked === "stats" || asked === "performance" || asked === "earnings" || (asked === "payments" && parseEarnPeriod(period) !== "all")
-            ? "stats"
+          : asked === "work" || asked === "classes" || asked === "stats" || asked === "performance"
+            ? "work"
             : "money";
     }
   } else if (seat && kind === "business") {
@@ -411,8 +416,18 @@ export default async function PartyRoute({
     more = (disputes) => [
       ...(work
         ? [
-            { key: "classes", label: "Classes", aria: `Your classes with ${name}`, node: <OtherBusinessClassesPanel work={work} jobs={jobs} tint={tint} name={name} meName={me?.fullName ?? ""} isStudio={!artistPage} /> },
-            { key: "stats", label: "Stats", aria: `Your stats with ${name}`, node: <OtherBusinessStatsPanel work={work} tint={tint} /> },
+            /* WORK — the figures on top, your classes and enquiries below (6 Dec 2026) */
+            {
+              key: "work",
+              label: "Work",
+              aria: `Your work with ${name}`,
+              node: (
+                <>
+                  <OtherBusinessStatsPanel work={work} tint={tint} />
+                  <OtherBusinessClassesPanel work={work} jobs={jobs} tint={tint} name={name} meName={me?.fullName ?? ""} isStudio={!artistPage} />
+                </>
+              ),
+            },
           ]
         : []),
       ...(venue && myPage
@@ -430,7 +445,8 @@ export default async function PartyRoute({
           ]
         : []),
     ];
-    show = asked === "classes" || asked === "stats" || asked === "rent" ? asked : "money";
+    /* Rule 14: classes and stats were two tabs — both land on Work */
+    show = asked === "rent" ? "rent" : asked === "work" || asked === "classes" || asked === "stats" ? "work" : "money";
   } else {
     /* ── YOU → A PERSON: whatever was paid between you ── */
     const p = await findProfileById(supabase, id).catch(() => null);
@@ -478,6 +494,7 @@ export default async function PartyRoute({
           tint={card.tint}
           rate={extra?.rate ?? null}
           covered={extra?.covered}
+          summary={extra?.summary}
           foot={extra?.foot}
         >
           {extra?.after}

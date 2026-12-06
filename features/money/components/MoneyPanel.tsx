@@ -45,6 +45,9 @@ export interface MoneyPanelProps {
   /** what a payment covered, session by session, by entry id — drawn as a fold
    *  under its row (the old payment records' list, with its line disputes) */
   covered?: Record<string, ReactNode>;
+  /** the statement — earned for the team, paid to them, what the studio keeps —
+   *  under the figures (6 Dec 2026: it is money, so it is Money's) */
+  summary?: ReactNode;
   tint: string;
   children?: ReactNode;
   foot?: ReactNode;
@@ -61,7 +64,44 @@ function recordedId(e: LedgerEntry): { kind: "payout" | "rent"; id: string } | n
   return null;
 }
 
-export function MoneyPanel({ entries, totals, owed, emptyWords, pay = null, disputes = {}, openPayOnLoad = false, rate = null, covered = {}, tint, children, foot }: MoneyPanelProps) {
+/** INSIDE ONE PAYMENT'S RECEIPT: what it covered, then what can be done with it —
+ *  Dispute (the whole payment; one kind of dispute), Received (paid to you, not
+ *  landed yet — only the person paid can say it arrived), "Didn't go through" and
+ *  Delete (a payment you recorded). Null when there is nothing to add. */
+function receiptActions(
+  r: LedgerEntry,
+  d: { kind: DisputeKind; targetId: string; side: "paid" | "payer"; dispute: PaymentDispute | null } | undefined,
+  covered: ReactNode | undefined
+): ReactNode {
+  const mine = recordedId(r);
+  const inTransit = r.status === "in_transit" || r.status === "on_hold";
+  const failable = mine?.kind === "payout" && inTransit;
+  const receivable = r.kind === "payout" && r.direction === "in" && inTransit ? (r.id.startsWith("payout:") ? r.id.slice(7) : r.id) : null;
+  if (!d && !mine && !receivable && !covered) return null;
+  return (
+    <>
+      {covered ? (
+        <div data-testid="party-entry-covered">
+          <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: 1, color: SUB, marginBottom: 4 }}>WHAT IT COVERED</div>
+          {covered}
+        </div>
+      ) : null}
+      <div data-testid="party-entry-actions" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        {d ? (
+          <span data-testid="youand-dispute" style={{ flex: "1 1 auto", minWidth: 0 }}>
+            <DisputeControl kind={d.kind} targetId={d.targetId} label={`${r.what} · ${r.number}`} paidInr={r.amountInr} dispute={d.dispute} side={d.side} />
+          </span>
+        ) : null}
+        {receivable ? <ReceivedButton payoutId={receivable} /> : null}
+        {failable && mine ? <MarkFailed payoutId={mine.id} /> : null}
+        {mine?.kind === "payout" ? <VoidPayment payoutId={mine.id} amountWords={rupees(r.amountInr)} /> : null}
+        {mine?.kind === "rent" ? <VoidRent rentPaymentId={mine.id} amountWords={rupees(r.amountInr)} /> : null}
+      </div>
+    </>
+  );
+}
+
+export function MoneyPanel({ entries, totals, owed, emptyWords, pay = null, disputes = {}, openPayOnLoad = false, rate = null, covered = {}, summary, tint, children, foot }: MoneyPanelProps) {
   const router = useRouter();
   const [open, setOpen] = useState<LedgerEntry | null>(null);
   /* a card's Pay lands here with pay=1 and the sheet is already up */
@@ -104,40 +144,16 @@ export function MoneyPanel({ entries, totals, owed, emptyWords, pay = null, disp
           </button>
         ) : null}
       </div>
+      {summary}
       {rate ? <PayeeRateEditor businessId={rate.businessId} userId={rate.userId} name={rate.name} rateInr={rate.rateInr} tint={tint} /> : null}
-      {entries.map((r) => {
-        const d = disputes[r.id];
-        const mine = recordedId(r);
-        const inTransit = r.status === "in_transit" || r.status === "on_hold";
-        const failable = mine?.kind === "payout" && inTransit;
-        /* paid TO you and not landed yet: only the person paid can say it arrived
-           (the old Paid column's button, here since T4) */
-        const receivable = r.kind === "payout" && r.direction === "in" && inTransit ? (r.id.startsWith("payout:") ? r.id.slice(7) : r.id) : null;
-        return (
-          <div key={r.id} data-testid="party-entry">
-            <LedgerRow entry={r} onOpen={setOpen} />
-            {d || mine || receivable ? (
-              <div data-testid="party-entry-actions" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, margin: "-4px 0 10px 8px" }}>
-                {d ? (
-                  <span data-testid="youand-dispute" style={{ flex: "1 1 auto", minWidth: 0 }}>
-                    <DisputeControl kind={d.kind} targetId={d.targetId} label={`${r.what} · ${r.number}`} paidInr={r.amountInr} dispute={d.dispute} side={d.side} />
-                  </span>
-                ) : null}
-                {receivable ? <ReceivedButton payoutId={receivable} /> : null}
-                {failable && mine ? <MarkFailed payoutId={mine.id} /> : null}
-                {mine?.kind === "payout" ? <VoidPayment payoutId={mine.id} amountWords={rupees(r.amountInr)} /> : null}
-                {mine?.kind === "rent" ? <VoidRent rentPaymentId={mine.id} amountWords={rupees(r.amountInr)} /> : null}
-              </div>
-            ) : null}
-            {covered[r.id] ? (
-              <details data-testid="party-entry-covered" className="dos-fold" style={{ margin: "-4px 0 10px 8px" }}>
-                <summary style={{ listStyle: "none", cursor: "pointer", fontSize: 11, fontWeight: 800, color: SUB }}>What it covered ▾</summary>
-                <div style={{ marginTop: 6 }}>{covered[r.id]}</div>
-              </details>
-            ) : null}
-          </div>
-        );
-      })}
+      {/* ⚠ A CLEAN LIST (6 Dec 2026, "simpler person page"): each row is the amount,
+          the date and the state — tap it for the receipt, which holds what it
+          covered and everything that can be done with it */}
+      {entries.map((r) => (
+        <div key={r.id} data-testid="party-entry">
+          <LedgerRow entry={r} onOpen={setOpen} />
+        </div>
+      ))}
       {entries.length === 0 ? (
         <div data-testid="youand-empty" style={{ ...panel, textAlign: "center", border: "1.5px dashed var(--el)", padding: "22px 16px" }}>
           <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 5 }}>No money between you yet</div>
@@ -146,7 +162,11 @@ export function MoneyPanel({ entries, totals, owed, emptyWords, pay = null, disp
       ) : null}
       {children}
       {foot}
-      {open ? <ReceiptSheet entry={open} onClose={() => setOpen(null)} /> : null}
+      {open ? (
+        <ReceiptSheet entry={open} onClose={() => setOpen(null)}>
+          {receiptActions(open, disputes[open.id], covered[open.id])}
+        </ReceiptSheet>
+      ) : null}
       {paying && pay ? (
         <PaySheet
           to={pay}

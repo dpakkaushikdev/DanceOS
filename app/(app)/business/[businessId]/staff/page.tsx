@@ -8,7 +8,7 @@ import { findBusinessPayLedger } from "@/repositories/payouts";
 import { findMyMemberships, findBusinessTeam, runsTheBusiness } from "@/repositories/businesses";
 import { findTeamClassCounts } from "@/repositories/teamMemberWork";
 import { findRenters, findRentVenues } from "@/repositories/rent";
-import type { RenterSummary } from "@/features/staff/components/RentReceivedSummary";
+import type { GuestSummary } from "@/features/staff/components/GuestsOnDesk";
 import { loadOtherTeams } from "@/features/staff/server/loadOtherTeams";
 import { crewTeamsWaiting, otherTeamsPartOf, studioTeamsWaiting, type OtherTeamsPart } from "@/features/staff/otherTeams";
 import { findBusinessGuests } from "@/repositories/payeeRates";
@@ -94,25 +94,49 @@ export default async function BusinessStaffPage({
      artist, an outside assistant, the enquiry team. No money on the card; the
      card opens their Person detail, which is the owner's. Fails soft. */
   const guests = myRole === "owner" ? await findBusinessGuests(supabase, businessId, team.map((m) => m.userId)).catch(() => []) : [];
-  /* ⚠ WHO RENTS OUR ROOMS, WITH NO MONEY ON THE CARD — and since the rent re-cut
-     (R5, 6 Dec 2026) EVERY artist page that rents, team members' too. Rent is
-     between the studio and the artist PAGE, so it has one place: the page's
-     relationship page (`/with/business/{page}?as={studio}`), opened from here.
-     A team member who rents keeps "Rents rooms" on their own card as a word. */
+  /* ⚠ AN ARTIST RENTING OUR ROOMS IS A GUEST ARTIST (6 Dec 2026, the user: "the
+     artist renting your room technically are guest artists so why a separate list
+     for it in teams for studios"). There is no "Renting your rooms" list: a team
+     member who rents keeps "Rents rooms" on their own card; anybody else is a
+     GUEST card ("Rents your rooms"), whose person page carries the Rent column. */
   const onTeam = new Set(team.map((m) => m.userId));
   const renterOwners: string[] = [];
-  const renters: RenterSummary[] = [];
+  const guestCards: GuestSummary[] = guests.map((g) => ({
+    userId: g.userId,
+    name: g.name,
+    avatarPath: g.avatarPath,
+    city: g.city,
+    word: g.guestWord,
+    classCount: g.classCount,
+    enquiryCount: g.enquiryCount,
+    /* an invite already waiting on them — the card says so instead of
+       offering a second one (4 Dec 2026) */
+    asked: invites.some((i) => i.userId === g.userId && i.status === "pending"),
+  }));
   for (const r of renting) {
-    if (r.ownerUserId && onTeam.has(r.ownerUserId)) {
+    if (!r.ownerUserId) continue;
+    if (onTeam.has(r.ownerUserId)) {
       renterOwners.push(r.ownerUserId);
+      continue;
     }
-    renters.push({
-      payerBusinessId: r.payerBusinessId,
-      payerName: r.payerName,
-      ownerName: r.ownerName,
-      photoPath: r.photoPath,
-      classes: r.classes,
-      href: `/with/business/${r.payerBusinessId}?as=${businessId}`,
+    const already = guestCards.find((g) => g.userId === r.ownerUserId);
+    if (already) {
+      /* teaches or assists here too — one card, both said */
+      if (!already.rents) already.word = `${already.word} · Rents your rooms`;
+      already.rents = true;
+      already.classCount += r.classes;
+      continue;
+    }
+    guestCards.push({
+      userId: r.ownerUserId,
+      name: r.ownerName ?? r.payerName,
+      avatarPath: r.photoPath,
+      city: null,
+      word: "Rents your rooms",
+      classCount: r.classes,
+      enquiryCount: 0,
+      asked: invites.some((i) => i.userId === r.ownerUserId && i.status === "pending"),
+      rents: true,
     });
   }
   /* `?show=artists` is the column's name before 18 Oct 2026 — Rule 14 */
@@ -141,20 +165,8 @@ export default async function BusinessStaffPage({
       payments={ledger?.payouts ?? []}
       payLedger={myRole === "owner" ? ledger : null}
       rentVenues={rentVenues}
-      renters={renters}
       renterOwners={renterOwners}
-      guests={guests.map((g) => ({
-        userId: g.userId,
-        name: g.name,
-        avatarPath: g.avatarPath,
-        city: g.city,
-        word: g.guestWord,
-        classCount: g.classCount,
-        enquiryCount: g.enquiryCount,
-        /* an invite already waiting on them — the card says so instead of
-           offering a second one (4 Dec 2026) */
-        asked: invites.some((i) => i.userId === g.userId && i.status === "pending"),
-      }))}
+      guests={guestCards}
       classCounts={classCounts ? Object.fromEntries(classCounts) : null}
       // asking and removing are the owner's alone (§10.9); everyone else reads
       isOwner={myRole === "owner"}

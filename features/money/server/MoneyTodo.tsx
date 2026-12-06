@@ -4,7 +4,7 @@ import { OpenDisputes } from "@/features/payouts/components/OpenDisputes";
 import type { MyMembership } from "@/repositories/businesses";
 import { findBusinessMoneyLedger, findPersonLedger, type LedgerEntry } from "@/repositories/ledger";
 import { findBusinessPayLedger, findMyEarnings } from "@/repositories/payouts";
-import { findRentVenues } from "@/repositories/rent";
+import { findRentVenues, findUnpricedRentals } from "@/repositories/rent";
 import { findMyOpenDisputes, findOpenDisputesForBusiness } from "@/repositories/disputes";
 
 /** TO DO's reads (money re-cut part 8, 6 Dec 2026) — every one an RLS-bounded
@@ -26,6 +26,19 @@ async function rentLinks(supabase: SupabaseClient, payerBusinessId: string): Pro
       ? [{ href: `/with/business/${v.venueBusinessId}`, words: `Rent to pay ${v.venueName}`, sub: `for ${plural(due, "class", "classes")} already held`, tone: RED, testId: "todo-rent" }]
       : [];
   });
+}
+
+/** classes in this studio's rooms with no price agreed, one line per artist page —
+ *  per-class rent can't be paid until the studio names one (rent re-cut follow-up) */
+async function unpricedLinks(supabase: SupabaseClient, venueBusinessId: string): Promise<TodoLink[]> {
+  const pages = await findUnpricedRentals(supabase, venueBusinessId).catch(() => []);
+  return pages.map((p) => ({
+    href: `/with/business/${p.payerBusinessId}?as=${venueBusinessId}&show=classes`,
+    words: `Set the rent for ${p.payerName}`,
+    sub: `${plural(p.classes, "class", "classes")} in your rooms with no price yet`,
+    tone: AMBER,
+    testId: "todo-set-rent",
+  }));
 }
 
 /** a PERSON's To do: refunds coming to you (as a customer too), what studios still
@@ -58,7 +71,12 @@ export async function BusinessMoneyTodo({ supabase, business, isOwner, base }: {
     supabase.auth.getUser().then((r) => r.data.user?.id ?? null),
     findBusinessMoneyLedger(supabase, business.id).catch(() => [] as LedgerEntry[]),
     isOwner ? findBusinessPayLedger(supabase, business.id, new Date().toISOString()).catch(() => null) : Promise.resolve(null),
-    isOwner && business.type === "artist_page" ? rentLinks(supabase, business.id) : Promise.resolve([] as TodoLink[]),
+    /* rent your artist page owes; or, for a studio, the prices still to set */
+    isOwner && business.type === "artist_page"
+      ? rentLinks(supabase, business.id)
+      : isOwner && business.type === "studio"
+        ? unpricedLinks(supabase, business.id)
+        : Promise.resolve([] as TodoLink[]),
     isOwner ? findOpenDisputesForBusiness(supabase, business.id).catch(() => []) : Promise.resolve([]),
   ]);
   const people: TodoLink[] = (pay?.people ?? [])

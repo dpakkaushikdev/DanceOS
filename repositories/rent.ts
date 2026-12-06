@@ -192,6 +192,29 @@ export async function findClassesHeldByRenter(
     .sort((a, b) => (b.nextAt ?? b.lastAt ?? "").localeCompare(a.nextAt ?? a.lastAt ?? ""));
 }
 
+/** THE CLASSES IN THIS STUDIO'S ROOMS WITH NO PRICE AGREED, BY ARTIST PAGE (rent
+ *  re-cut follow-up, 6 Dec 2026). Per-class rent cannot be paid until the studio
+ *  names one (`rent_line_is_held_and_agreed`), so the studio's To do says so. */
+export async function findUnpricedRentals(supabase: SupabaseClient, venueBusinessId: string): Promise<Array<{ payerBusinessId: string; payerName: string; classes: number }>> {
+  const { data, error } = await supabase
+    .from("classes")
+    .select("business_id, owner:businesses!classes_business_id_fkey (name)")
+    .eq("venue_business_id", venueBusinessId)
+    .eq("venue_status", "accepted")
+    .neq("business_id", venueBusinessId)
+    .is("venue_rent_inr", null)
+    .is("deleted_at", null)
+    .limit(MAX);
+  if (error) throw new Error(`rent.unpriced failed: ${error.message}`);
+  const by = new Map<string, { payerBusinessId: string; payerName: string; classes: number }>();
+  for (const r of (data ?? []) as Array<{ business_id: string; owner: unknown }>) {
+    const g = by.get(r.business_id) ?? { payerBusinessId: r.business_id, payerName: single(r.owner as { name: string } | null)?.name ?? "An artist", classes: 0 };
+    g.classes += 1;
+    by.set(r.business_id, g);
+  }
+  return [...by.values()].sort((a, b) => b.classes - a.classes);
+}
+
 /** EVERY ARTIST PAGE THAT HOLDS CLASSES IN THIS STUDIO'S ROOMS (19 Oct 2026, the
  *  user: "rent received for studio team section should be inside team detail for
  *  that specific person"). Who rents here, whether or not they have paid yet —

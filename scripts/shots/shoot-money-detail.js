@@ -147,16 +147,19 @@ const iso = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
     await ap.goto(`${BASE}/with/business/${studio.id}?show=rent`, { waitUntil: "networkidle" });
     check((await ap.getByTestId("party-page").count()) === 1, "the relationship page opens for a teammate who also rents the rooms");
     check((await ap.getByRole("button", { name: "Pay rent" }).count()) === 0, "…and its Rent column has no Pay rent of its own (the one Pay is Money's)");
-    const list = ap.getByTestId("rent-payments");
-    check((await list.count()) === 1, "the Rent column draws the payments as one fold");
-    check((await list.getAttribute("open")) === null, "…closed at first");
-    await list.locator("summary").first().click();
-    const pay = ap.getByTestId("rent-payment");
-    await pay.first().waitFor({ timeout: 10000 });
-    check((await pay.count()) === 1 && (await list.getAttribute("open")) !== null, "opening it shows the one payment");
-    check((await pay.getAttribute("open")) === null, "…and the payment is itself a fold, closed");
-    await ap.getByTestId("rent-payment-head").click();
-    check((await pay.getAttribute("open")) !== null, "…opening onto what it covered");
+    /* rent re-cut follow-up: the Rent column is the ONE rent view both sides read
+       (`RentLedger`), from the payer's side here */
+    const ledger = ap.locator('[data-testid="rent-ledger"][data-side="payer"]');
+    check((await ledger.count()) === 1, "the Rent column is the shared rent view, from the payer's side");
+    check(/RENT TO/.test(await ledger.innerText()), "…headed RENT TO the studio");
+    check((await ledger.getByTestId("rent-from-payment").count()) === 1, "…listing the one rent payment");
+    check((await ledger.getByTestId("renter-class").count()) === 1, "…and the one class held in its room");
+    check((await ledger.getByTestId("venue-rent").count()) === 0, "…with no price editor on the payer's side (the studio sets it)");
+    /* and the studio reads the SAME view from its side, with the price editor */
+    await op.goto(`${BASE}/with/business/${page.id}?as=${studio.id}&show=classes`, { waitUntil: "networkidle" });
+    const venueLedger = op.locator('[data-testid="rent-ledger"][data-side="venue"]');
+    check((await venueLedger.count()) === 1 && /RENT FROM/.test(await venueLedger.innerText()), "the studio reads the same view, RENT FROM the artist page");
+    check((await venueLedger.getByTestId("venue-rent").count()) === 1, "…where it sets the class's price");
 
     /* ══ 4 · A DISPUTE, RAISED BY THE PERSON PAID ══ */
     /* `?show=paid` lands on Money (Rule 14): the payout is a row, Dispute under it */

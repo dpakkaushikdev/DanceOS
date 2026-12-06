@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findArtistPageOwners, findBusinessTeam, findMyMemberships, type TeamMember } from "@/repositories/businesses";
@@ -20,7 +19,6 @@ import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
 import { PartyPage, type PartyColumn } from "@/features/money/components/PartyPage";
 import { MoneyPanel } from "@/features/money/components/MoneyPanel";
 import type { PayTo } from "@/features/money/components/PaySheet";
-import { RentToPay } from "@/features/payouts/components/RentPanel";
 import { ToolChip, type ToolFact } from "@/components/ui/ToolCard";
 import { MemberManage } from "@/features/staff/components/MemberManage";
 import { TeamClassesPanel } from "@/features/staff/components/TeamClassesPanel";
@@ -28,7 +26,7 @@ import { PersonStatsPanel } from "@/features/staff/components/PersonStatsPanel";
 import { EarningsBreakup, parseEarnPeriod } from "@/features/staff/components/EarningsBreakup";
 import { PayHistoryExport } from "@/features/staff/components/PayHistoryExport";
 import { PaidCovers } from "@/features/payouts/components/PaidCovers";
-import { RentReceivedList } from "@/features/staff/components/RentReceivedList";
+import { RentLedger } from "@/features/payouts/components/RentLedger";
 import { CrewPracticesPanel, CrewStatsPanel, OtherBusinessClassesPanel, OtherBusinessStatsPanel } from "@/features/staff/components/TeamWorkPanels";
 import { CrewI } from "@/features/crews/components/crew-kit";
 import { teamSeatOf } from "@/features/inbox/inviteRows";
@@ -197,28 +195,71 @@ export default async function PartyRoute({
     if (member || row || entries.length > 0) {
       pay = { kind: "person", businessId, userId: id, name, avatarPath, rateInr: rates.get(id) ?? 0, unpaid: row?.unpaid ?? [], unpaidEnquiries: row?.unpaidEnquiries ?? [], upi };
     }
+    /* ⚠ AN ARTIST RENTING YOUR ROOMS IS A GUEST ARTIST (6 Dec 2026, the user: "the
+       artist renting your room technically are guest artists so why a separate
+       list"). Their rent — with the artist PAGE they rent through — is a Rent
+       column of THIS page: the shared rent view, with the studio's price editor. */
+    const isStudio = seat.business.type === "studio";
+    const renting = isStudio ? await findRenters(supabase, businessId).catch(() => []) : [];
+    const rentPages = renting.filter((r) => r.ownerUserId === id);
+    const rentData = rentPages.length
+      ? await (async () => {
+          const received = await findRentReceivedByPerson(supabase, businessId).catch(() => []);
+          return Promise.all(
+            rentPages.map(async (r) => ({
+              payerName: r.payerName,
+              payments: received.filter((p) => p.payerBusinessId === r.payerBusinessId),
+              classes: await findClassesHeldByRenter(supabase, businessId, r.payerBusinessId, now.toISOString()).catch(() => []),
+            }))
+          );
+        })()
+      : [];
+    extraRentIds.push(...rentData.flatMap((r) => r.payments.map((p) => p.id)));
+    const rentCols = (disputes: Record<string, PaymentDispute>): PartyColumn[] =>
+      rentData.length
+        ? [
+            {
+              key: "rent",
+              label: "Rent",
+              aria: `Rent ${name} pays for your rooms`,
+              node: (
+                <div data-testid="member-rent">
+                  {rentData.map((r) => (
+                    <RentLedger key={r.payerName} side="venue" otherName={r.payerName} payments={r.payments} disputes={disputes} classes={r.classes} venueBusinessId={businessId} />
+                  ))}
+                </div>
+              ),
+            },
+          ]
+        : [];
+    const rentsWord = rentPages.length ? "Rents your rooms" : null;
     card = {
       kind: "person",
       tint: DOS_TOOLS.team.c,
       photoPath: avatarPath,
-      eyebrow: member ? `${guest?.guestWord ?? MEMBER_ROLE_WORD[member.role]} · ${KIND_WORD[kindOf(member.isArtist)]}` : "Person",
-      eyebrowTint: member ? MEMBER_LABEL[member.role].colour : undefined,
+      eyebrow: member
+        ? `${guest?.guestWord ?? MEMBER_ROLE_WORD[member.role]} · ${rentsWord && guest ? rentsWord : KIND_WORD[kindOf(member.isArtist)]}`
+        : rentsWord
+          ? `Artist · ${rentsWord}`
+          : "Person",
+      eyebrowTint: member ? MEMBER_LABEL[member.role].colour : rentsWord ? DOS_TOOLS.rooms.c : undefined,
       sub: member?.city || profile?.city || null,
       profileHref: `/person/${id}`,
     };
+    if (!member && rentData.length) {
+      /* only renting here: their page's classes in your rooms, and the Rent column */
+      card.facts = [{ label: "Classes here", value: rentPages.reduce((n, r) => n + r.classes, 0), testId: "renter-classes" }];
+      more = rentCols;
+      show = "rent";
+    }
     if (member) {
       /* the person page's own reads, now columns of this one page */
-      const isStudio = seat.business.type === "studio";
-      const [history, work, principalOwnerId, renting] = await Promise.all([
+      const [history, work, principalOwnerId] = await Promise.all([
         findPersonPayHistory(supabase, businessId, id),
         findTeamMemberWork(supabase, businessId, id, now, { businessName: seat.business.name, memberName: member.name, memberPhoto: member.avatarPath }),
         /* the Manage pill's Remove on an owner; a null simply draws no Remove */
         seated ? findPrincipalOwner(supabase, businessId).catch(() => null) : Promise.resolve(null),
-        /* ⚠ RENT RE-CUT R5 (6 Dec 2026): rent is between the studio and their artist
-           PAGE, so it lives on that page's relationship page — here is only the door */
-        isStudio ? findRenters(supabase, businessId).catch(() => []) : Promise.resolve([]),
       ]);
-      const rentPages = renting.filter((r) => r.ownerUserId === id);
       extraPayoutIds.push(...history.payouts.map((p) => p.id));
       const tint = DOS_TOOLS.team.c;
       card.facts = [
@@ -244,30 +285,13 @@ export default async function PartyRoute({
             ),
           ])
         ),
-        after:
-          rentPages.length > 0 ? (
-            <div data-testid="member-rent">
-              {rentPages.map((r) => (
-                <Link
-                  key={r.payerBusinessId}
-                  href={`/with/business/${r.payerBusinessId}?as=${businessId}`}
-                  data-testid="member-rent-door"
-                  style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "10px 14px", marginBottom: 12, borderRadius: 18, background: "var(--card)", border: "1.5px solid var(--el)", color: "var(--text)", textDecoration: "none", boxSizing: "border-box" }}
-                >
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 10, fontWeight: 900, letterSpacing: 1, color: DOS_TOOLS.rooms.c }}>RENTS YOUR ROOMS</span>
-                    <span style={{ display: "block", fontSize: 13, fontWeight: 900, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Rent from {r.payerName}</span>
-                  </span>
-                  <span aria-hidden="true" style={{ fontWeight: 900, color: SUB }}>›</span>
-                </Link>
-              ))}
-            </div>
-          ) : null,
+        after: null,
         /* one line per SESSION — the only export that knows which (29 Sep 2026) */
         foot: <PayHistoryExport personName={member.name} businessName={seat.business.name} payouts={history.payouts} />,
       });
-      /* the statement's breakup and its period chips are figures: Stats */
-      more = () => [
+      /* the statement's breakup and its period chips are figures: Stats; and when
+         their artist page rents your rooms, the Rent column last */
+      more = (disputes) => [
         { key: "classes", label: "Classes", aria: `${member.name}'s classes here`, node: <TeamClassesPanel classes={work.classes} tint={tint} memberName={member.name} businessName={seat.business.name} isStudio={isStudio} /> },
         {
           key: "stats",
@@ -280,12 +304,15 @@ export default async function PartyRoute({
             </>
           ),
         },
+        ...rentCols(disputes),
       ];
       /* ⚠ Rule 14 aliases: performance → Stats; earnings, and the old money column's
          period links (`?show=payments&period=…`), → Stats, where the breakup is now;
          payments, settle, paid, money and anything else → Money */
       show =
-        asked === "classes"
+        asked === "rent" && rentData.length
+          ? "rent"
+          : asked === "classes"
           ? "classes"
           : asked === "stats" || asked === "performance" || asked === "earnings" || (asked === "payments" && parseEarnPeriod(period) !== "all")
             ? "stats"
@@ -305,6 +332,11 @@ export default async function PartyRoute({
       ]);
       if (payments.length > 0 || classes.length > 0) {
         const renter = renters.find((r) => r.payerBusinessId === id);
+        /* ⚠ A RENTER IS A GUEST ARTIST (6 Dec 2026): one page per person — this
+           address (old desk cards, To do) forwards to theirs, on its Rent column */
+        if (renter?.ownerUserId) {
+          redirect(`/with/person/${renter.ownerUserId}?as=${venueId}&show=rent`);
+        }
         const payerName = payments[0]?.payerName ?? renter?.payerName ?? name;
         name = renter?.ownerName ?? payerName;
         card = {
@@ -321,7 +353,7 @@ export default async function PartyRoute({
             key: "classes",
             label: "Classes",
             aria: `Classes ${name} holds here`,
-            node: <RentReceivedList payments={payments} payerName={payerName} disputes={disputes} classes={classes} venueBusinessId={venueId} />,
+            node: <RentLedger side="venue" otherName={payerName} payments={payments} disputes={disputes} classes={classes} venueBusinessId={venueId} />,
           },
         ];
         show = asked && asked !== "money" && asked !== "payments" && asked !== "paid" ? "classes" : "money";
@@ -373,6 +405,9 @@ export default async function PartyRoute({
     }
     /* the rent side: you PAID it, so you answer a dispute the studio raises */
     if (venue) extraRentIds.push(...venue.payments.map((p) => p.id));
+    /* the classes your page holds in their rooms — the same rows the studio reads,
+       so both sides' Rent views say the same thing (rent re-cut follow-up) */
+    const heldThere = venue && myPage ? await findClassesHeldByRenter(supabase, id, myPage.id, now.toISOString()).catch(() => []) : [];
     more = (disputes) => [
       ...(work
         ? [
@@ -388,7 +423,7 @@ export default async function PartyRoute({
               aria: `Rent with ${name}`,
               node: (
                 <div data-testid="other-detail-rent">
-                  <RentToPay venues={[venue]} disputes={disputes} />
+                  <RentLedger side="payer" otherName={venue.venueName || name} payments={venue.payments} disputes={disputes} classes={heldThere} />
                 </div>
               ),
             },

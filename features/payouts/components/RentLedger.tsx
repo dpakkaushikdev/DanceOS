@@ -8,14 +8,19 @@ import { PAYOUT_METHOD_LABEL, payoutTone, type RentPayment } from "@/types/payou
 import { disputedInr, type PaymentDispute } from "@/repositories/disputes";
 import { VenueRentEditor } from "@/features/staff/components/VenueRentEditor";
 
-/** THE RENT ONE ARTIST PAGE PAYS THIS STUDIO, WRITTEN OUT (19 Oct 2026, the user:
- *  "rent received for studio team section should be inside team detail for that
- *  specific person … studio rent details should come properly and written better
- *  in detail"). Drawn in ONE place per renter — their Member Detail page's Rent
- *  column when they are on this team, the renter page when they are not; the Team
- *  desk shows no money. In reading order: what it adds up to, the classes held
- *  in our rooms, then every payment with the classes it paid for. Read-only: the
- *  payer records rent, the studio reads it — and may dispute an entry. */
+/** THE RENT BETWEEN ONE ARTIST PAGE AND ONE STUDIO, WRITTEN OUT (19 Oct 2026, the
+ *  user: "studio rent details should come properly and written better in detail").
+ *
+ *  ⚠ ONE VIEW FOR BOTH SIDES (rent re-cut, 6 Dec 2026, the user's follow-up: the
+ *  payer's Rent column and the studio's rent list were two components that read
+ *  differently). `side` says who is looking:
+ *   · "venue" — the studio: what it RECEIVED; it sets each class's price here
+ *     (`venueBusinessId`) and may dispute as the one paid;
+ *   · "payer" — the artist page: what it PAID; it disputes as the payer.
+ *  Same reading order either way: what it adds up to (and what is due), the
+ *  classes held in the room with their agreed price, then every payment with the
+ *  classes it paid for. Nothing here pays or deletes — the one Pay and each
+ *  payment's Delete are the Money column's. */
 
 export interface HeldClass {
   classId: string;
@@ -47,22 +52,27 @@ const TINT = DOS_TOOLS.rooms.c;
 const dayWords = (iso: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(`${iso.slice(0, 10)}T00:00:00+05:30`));
 const shortDay = (iso: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 
-export function RentReceivedList({
+export function RentLedger({
+  side,
+  otherName,
   payments,
-  payerName,
   disputes,
   classes,
   venueBusinessId,
 }: {
-  /** when set, the venue's owner may name each class's rent per session here */
+  /** who is looking — the studio paid rent, or the artist page paying it */
+  side: "venue" | "payer";
+  /** the other side's name — the artist page, or the studio */
+  otherName: string;
+  /** when set (the venue's side), the studio may name each class's rent per session here */
   venueBusinessId?: string;
   payments: RentPayment[];
-  payerName: string;
-  /** the latest dispute per entry — the studio paid rent may dispute an entry (19 Oct 2026) */
+  /** the latest dispute per entry — either side may dispute an entry (19 Oct 2026) */
   disputes?: Record<string, PaymentDispute>;
-  /** the classes this page holds in our rooms, when read */
+  /** the classes this page holds in the studio's rooms, when read */
   classes?: HeldClass[];
 }) {
+  const venue = side === "venue";
   const total = payments.reduce((n, p) => n + (p.status === "done" ? p.amountInr : 0), 0);
   const pending = payments.reduce((n, p) => n + (p.status !== "done" && p.status !== "failed" ? p.amountInr : 0), 0);
   const linesPaid = payments.reduce((n, p) => n + p.sessions.length, 0);
@@ -70,12 +80,12 @@ export function RentReceivedList({
   const paidIds = new Set(payments.filter((p) => p.status !== "failed").flatMap((p) => p.sessions.map((s) => s.sessionId)));
   const dueInr = (classes ?? []).reduce((n, c) => n + rentDueOf(c, paidIds).inr, 0);
   return (
-    <div style={panel} data-testid="rent-from-renter">
-      <FigureHead margin="0 0 10px" title={<span style={head}>RENT FROM {payerName.toUpperCase()}</span>} />
+    <div style={panel} data-testid="rent-ledger" data-side={side}>
+      <FigureHead margin="0 0 10px" title={<span style={head}>{venue ? "RENT FROM" : "RENT TO"} {otherName.toUpperCase()}</span>} />
       <ToolFacts
         tint={TINT}
         items={[
-          { label: "Received", value: rupees(total), testId: "rent-from-total" },
+          { label: venue ? "Received" : "Paid", value: rupees(total), testId: "rent-from-total" },
           { label: payments.length === 1 ? "Payment" : "Payments", value: payments.length },
           { label: linesPaid === 1 ? "Class paid for" : "Classes paid for", value: linesPaid },
         ]}
@@ -98,9 +108,9 @@ export function RentReceivedList({
 
       {classes ? (
         <div data-testid="renter-classes" style={{ marginTop: 14 }}>
-          <div style={{ ...head, marginBottom: 4 }}>CLASSES IN YOUR ROOMS · {classes.length}</div>
+          <div style={{ ...head, marginBottom: 4 }}>{venue ? "CLASSES IN YOUR ROOMS" : "CLASSES IN THEIR ROOMS"} · {classes.length}</div>
           {classes.length === 0 ? (
-            <div style={{ fontSize: 11.5, color: SUB }}>No class held here now.</div>
+            <div style={{ fontSize: 11.5, color: SUB }}>No class held there now.</div>
           ) : (
             classes.map((c) => {
               const due = rentDueOf(c, paidIds);
@@ -116,9 +126,11 @@ export function RentReceivedList({
                   <div style={{ fontSize: 11, fontWeight: 800, marginTop: 3, color: due.inr > 0 ? "#DC2626" : SUB, overflowWrap: "anywhere" }} data-testid="renter-class-rent">
                     {c.rentInr && c.rentInr > 0
                       ? `${rupees(c.rentInr)} a session · ${due.inr > 0 ? `${rupees(due.inr)} due for ${due.sessions} ${due.sessions === 1 ? "session" : "sessions"}` : "nothing due"}`
-                      : "No rent set"}
+                      : venue
+                        ? "No rent set — set it below"
+                        : "No rent set yet — the studio sets it"}
                   </div>
-                  {venueBusinessId ? <VenueRentEditor venueBusinessId={venueBusinessId} classId={c.classId} title={c.title} rentInr={c.rentInr ?? null} tint={TINT} /> : null}
+                  {venue && venueBusinessId ? <VenueRentEditor venueBusinessId={venueBusinessId} classId={c.classId} title={c.title} rentInr={c.rentInr ?? null} tint={TINT} /> : null}
                 </div>
               );
             })
@@ -128,7 +140,7 @@ export function RentReceivedList({
 
       <div style={{ ...head, margin: "14px 0 2px" }}>PAYMENTS · {payments.length}</div>
       {payments.length === 0 ? (
-        <div style={{ fontSize: 11.5, color: SUB, marginTop: 4 }}>No rent recorded yet — the artist records it when they pay you.</div>
+        <div style={{ fontSize: 11.5, color: SUB, marginTop: 4 }}>{venue ? "No rent recorded yet — the artist records it when they pay you." : "No rent paid yet — Pay rent is on Money."}</div>
       ) : (
         payments.map((p) => {
           const tone = TONE[payoutTone(p.status)];
@@ -148,7 +160,7 @@ export function RentReceivedList({
               <div style={{ marginTop: 4 }}>
                 <PaidCovers
                   sessions={p.sessions}
-                  dispute={disputes ? { side: "paid", of: "rent", paymentId: p.id, amountInr: p.amountInr, byTarget: disputes } : undefined}
+                  dispute={disputes ? { side: venue ? "paid" : "payer", of: "rent", paymentId: p.id, amountInr: p.amountInr, byTarget: disputes } : undefined}
                 />
               </div>
             </div>

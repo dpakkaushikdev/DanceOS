@@ -27,7 +27,6 @@ import { studioTeamsCount, studioTeamsWaiting, crewTeamsCount, crewTeamsWaiting,
 import { ColumnCount, columnTab, columnTrack } from "@/components/ui/ColumnTabs";
 import type { TeamMember } from "@/repositories/businesses";
 import type { BusinessPayLedger, PayoutRecord, RentVenue } from "@/types/payout";
-import { RentersOnDesk, type RenterSummary } from "@/features/staff/components/RentReceivedSummary";
 import { GuestsOnDesk, type GuestSummary } from "@/features/staff/components/GuestsOnDesk";
 import { TeamRoster } from "@/features/staff/components/TeamRoster";
 import type { BusinessType } from "@/types/business";
@@ -145,7 +144,6 @@ export function StaffDesk({
   initialColumn = "mine",
   payLedger = null,
   rentVenues = [],
-  renters = [],
   renterOwners = [],
   guests = [],
   openAdd = false,
@@ -156,9 +154,6 @@ export function StaffDesk({
   guests?: GuestSummary[];
   /** the studios this artist page holds classes in — rent paid from Other Teams */
   rentVenues?: RentVenue[];
-  /** the artists renting our rooms who are NOT on this team (19 Oct 2026) — a
-   *  card each with no money; the rent lives on the page it opens */
-  renters?: RenterSummary[];
   /** team members whose own artist page rents our rooms — their card says so,
    *  and their Member Detail page carries the rent */
   renterOwners?: string[];
@@ -411,8 +406,8 @@ export function StaffDesk({
         guests={guests}
         toSettleOf={toSettleOf}
       />
-
-      <RentersOnDesk renters={renters} />
+      {/* ⚠ no "Renting your rooms" list (6 Dec 2026, the user) — an artist renting
+          our rooms is a guest artist, so a Guests card above */}
 
       {/* ⚠ A TEAM OF ONE IS WHY PAY LOOKED MISSING (20 Sep 2026). Everything a
           team desk does — labelling, ordering, paying — needs somebody other

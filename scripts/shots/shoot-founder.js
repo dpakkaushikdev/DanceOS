@@ -150,11 +150,17 @@ const openMemberSheet = async (page, memberName) => {
     check(fOpened.pay === 1, "…and Pay, which the same gate used to close for every owner");
 
     /* ── 2. AND NOT ON THEIR OWN ROW ───────────────────────────────────────── */
+    /* ⚠ since the rent re-cut (6 Dec 2026) your OWN card opens your money, never a
+       page about yourself — nobody pays themselves — so there is no sheet on it to
+       offer Remove at all: a stronger absence than an empty sheet */
     await fPage.goto(`${BASE}/business/${studio.id}/staff`, { waitUntil: "networkidle" });
-    await openMemberSheet(fPage, founder.name);
+    const ownLink = fPage.getByRole("link", { name: "Your money here", exact: true });
     check(
-      (await fPage.getByRole("button", { name: `Remove ${founder.name} from the team` }).count()) === 0,
-      "⚠ …and the principal is offered no way to remove THEMSELVES — the RPC refuses it and the row offers only what it can do"
+      (await ownLink.count()) === 1 &&
+        (await ownLink.getAttribute("href")) === `/business/${studio.id}/money` &&
+        (await fPage.getByRole("link", { name: `You & ${founder.name}`, exact: true }).count()) === 0 &&
+        (await fPage.getByRole("button", { name: `Remove ${founder.name} from the team` }).count()) === 0,
+      "⚠ …and the principal's own card opens their money — no page about themselves, so no way to remove THEMSELVES (the RPC refuses it too)"
     );
 
     /* ── 3. THE OTHER OWNER IS OFFERED NOTHING ─────────────────────────────── */
@@ -209,8 +215,9 @@ const openMemberSheet = async (page, memberName) => {
     check(handed.leader_id === second.id && handed.created_by === founder.id, "the crew is handed over: the leader is the other person and `created_by` still names the founder");
 
     /* ── 5. THE FOUNDER FINDS IT IN THE COLUMN THEY ARE NOW IN ───────────────
-       ⚠ Team › Other Teams since 18 Oct 2026 — the Crews hub lost its Member column */
-    await fPage.goto(`${BASE}/team`, { waitUntil: "networkidle" });
+       ⚠ Team › Other Teams since 18 Oct 2026 — the Crews hub lost its Member column;
+       and its own CREWS column since 4 Dec 2026 (`?show=crews`) */
+    await fPage.goto(`${BASE}/team?show=crews`, { waitUntil: "networkidle" });
     const inText = (await fPage.locator("body").innerText()).replace(/\s+/g, " ");
     check(inText.includes(`Fnd Crew ${tag}`), "⚠ the handed-over crew is under the founder's Other Teams — they are a member of it now");
     check(inText.includes("You started this crew and handed it over"), "…and the row says so, rather than offering a button with no reason beside it");

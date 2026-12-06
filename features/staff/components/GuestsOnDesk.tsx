@@ -25,6 +25,8 @@ export interface GuestSummary {
   enquiryCount: number;
   /** an invite to the team already waits on them */
   asked: boolean;
+  /** their artist page rents this studio's rooms — a guest artist too (6 Dec 2026) */
+  rents?: boolean;
 }
 
 const TINT = DOS_TOOLS.team.c;
@@ -72,7 +74,10 @@ export function GuestsOnDesk({
             /* WHAT THEY DID HERE (4 Dec 2026) — counts, never rupees (C177) */
             facts={[
               { label: "Classes", value: g.classCount, testId: "guest-card-classes" },
-              { label: "Enquiries", value: g.enquiryCount, testId: "guest-card-enquiries" },
+              /* a renter's card says it rents, not how many enquiries (none) */
+              g.rents && g.enquiryCount === 0
+                ? { label: "Rents rooms", value: "Yes", testId: "guest-card-rents" }
+                : { label: "Enquiries", value: g.enquiryCount, testId: "guest-card-enquiries" },
             ]}
             words={owes ? [{ text: "Something to settle", ink: "#D97706", testId: "guest-card-waiting" }] : []}
             pay={owes ? { href: `/with/person/${g.userId}?as=${businessId}&pay=1`, label: "Pay", aria: `Pay ${g.name}`, testId: "guest-card-pay" } : null}

@@ -104,9 +104,11 @@ export const studioTilesFor = (businessId: string, memberRole: MemberRole): Tile
   ];
 };
 
-/** A CREW'S TOOLS — the leader's three desks (moved from `CrewHome`). */
+/** A CREW'S TOOLS — the leader's desks (moved from `CrewHome`); Routines since
+ *  6 Dec 2026 (the user: "routines for crews and visible on their profiles") */
 export const crewTilesFor = (crewId: string): Tile[] => [
   { name: DOS_TOOLS.practice.name, href: `/crews/${crewId}/manage/practice`, k: "practice", c: DOS_TOOLS.practice.c },
   { name: DOS_TOOLS.calendar.name, href: `/crews/${crewId}/manage/calendar`, k: "calendar", c: DOS_TOOLS.calendar.c },
+  { name: DOS_TOOLS.routines.name, href: `/crews/${crewId}/manage/routines`, k: "routines", c: DOS_TOOLS.routines.c },
   { name: DOS_TOOLS.team.name, href: `/crews/${crewId}/manage/team`, k: "team", c: DOS_TOOLS.team.c },
 ];

@@ -46,7 +46,10 @@ import type { ClassLevel } from "@/types/class";
    keep theirs because each is genuinely two decisions (when and where, then who
    and what it costs). The FIELDS are untouched. */
 
-export function RoutineForm({ userId, sheet = false }: { userId: string; sheet?: boolean }) {
+/* ⚠ `crew` (money + routines re-cut R2, 6 Dec 2026): a crew's leader adds the
+   crew's routine with the same form — it is saved as the crew's (the database
+   admits only its leader), and the MP3 still sits in the leader's own folder */
+export function RoutineForm({ userId, sheet = false, crew = null }: { userId: string; sheet?: boolean; crew?: { id: string; name: string } | null }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState(false);
@@ -101,6 +104,7 @@ export function RoutineForm({ userId, sheet = false }: { userId: string; sheet?:
         songIsFile: f.songSrc === "file",
         videoUrl: f.videoUrl.trim(),
         status: "live",
+        crewId: crew?.id ?? null,
       });
       setConfirm(false);
       if (out.error) return toast.error(out.error);
@@ -116,13 +120,13 @@ export function RoutineForm({ userId, sheet = false }: { userId: string; sheet?:
           router.refresh();
           return;
         }
-        router.push("/routines");
+        router.push(crew ? `/crews/${crew.id}/manage/routines` : "/routines");
       }, 600);
     });
   };
 
   return (
-    <FormPage title="Add Routine" sheet={sheet} onClose={() => router.back()} onBack={() => router.back()}>
+    <FormPage title={crew ? `Add ${crew.name}'s routine` : "Add Routine"} sheet={sheet} onClose={() => router.back()} onBack={() => router.back()}>
       <>
           <div style={FORM_LABEL}>ROUTINE NAME</div>
           <input aria-label="Routine name" value={f.title} onChange={(e) => setF((x) => ({ ...x, title: e.target.value.slice(0, NAME_MAX) }))} placeholder="e.g. Saturday set" style={FORM_INPUT} />

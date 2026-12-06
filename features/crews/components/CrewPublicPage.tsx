@@ -65,7 +65,10 @@ export function CrewPublicPage({
   following = false,
   followers = null,
   signedIn,
+  routines = null,
 }: {
+  /** the crew's live routines, as a section the page built (`ProfileRoutines`) */
+  routines?: React.ReactNode;
   crew: Crew;
   members: CrewMember[];
   /** THE HEADER PICTURES (19 Sep 2026): up to five, the leader's to add */
@@ -192,6 +195,10 @@ export function CrewPublicPage({
         {/* ⚠ ON THE PAGE'S OWN THEME (5 Oct 2026, the user: "Remove Dual tone
             from public profile pages") — the squircle Home and Discover wear */}
         <CrewRoster members={members} />
+        {/* THE CREW'S ROUTINES (6 Dec 2026, the user: "routines for crews and
+            visible on their profiles") — the live ones, as the reel a person's
+            profile draws; built on the server by the page */}
+        {routines}
       </div>
     </div>
   );

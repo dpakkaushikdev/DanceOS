@@ -109,7 +109,11 @@ export async function findPersonRoutines(supabase: SupabaseClient, ownerId: stri
     .from("routines")
     .select("id, title, style, level, song_title, song_url, song_is_file, video_url, status, created_at")
     .eq("owner_id", ownerId)
+    /* a crew's routines are the crew's profile's, not the author's (R3) */
+    .is("crew_id", null)
     .is("deleted_at", null);
+  /* ⚠ since R1 (6 Dec 2026) anybody reads an ARTIST's live routines, not only
+     those on a published class — the policy decides; this asks for live ones */
   if (!isOwner) q = q.eq("status", "live");
   const { data, error } = await q.order("created_at", { ascending: false }).limit(60);
   if (error) return [];
@@ -368,6 +372,8 @@ export interface RoutineInput {
   songIsFile: boolean;
   videoUrl: string | null;
   status: "live" | "draft";
+  /** a CREW's routine (6 Dec 2026, R1) — its leader's to add; null = your own */
+  crewId?: string | null;
 }
 
 export async function saveRoutine(supabase: SupabaseClient, input: RoutineInput): Promise<Routine> {
@@ -381,11 +387,44 @@ export async function saveRoutine(supabase: SupabaseClient, input: RoutineInput)
     p_song_is_file: input.songIsFile,
     p_video_url: input.videoUrl,
     p_status: input.status,
+    /* only sent for a crew's — the argument has a default */
+    ...(input.crewId ? { p_crew_id: input.crewId } : {}),
   });
   if (error) {
     throw new Error(error.message);
   }
   return toRoutine(data as RoutineRow);
+}
+
+/** A CREW'S ROUTINES (money + routines re-cut R2/R3, 6 Dec 2026) — the crew desk
+ *  (its leader: drafts too) and the crew's profile (everybody: the LIVE ones, which
+ *  `routine_is_public` admits). A failed read is an empty shelf, never a broken page. */
+export async function findCrewRoutines(supabase: SupabaseClient, crewId: string, withDrafts: boolean): Promise<Routine[]> {
+  let q = supabase
+    .from("routines")
+    .select("id, title, style, level, song_title, song_url, song_is_file, video_url, status, created_at")
+    .eq("crew_id", crewId)
+    .is("deleted_at", null);
+  if (!withDrafts) q = q.eq("status", "live");
+  const { data, error } = await q.order("created_at", { ascending: false }).limit(60);
+  if (error) return [];
+  return ((data ?? []) as RoutineRow[]).map(toRoutine);
+}
+
+/** ONE CREW ROUTINE FOR ITS LEADER'S ROUTINE PAGE — read by id (RLS admits the
+ *  leader), shaped like the desk's own (usage counted 0: a crew routine is not put
+ *  on classes). Null for anybody the policies do not admit. */
+export async function findCrewRoutineForLeader(supabase: SupabaseClient, routineId: string): Promise<(RoutineWithUsage & { crewId: string }) | null> {
+  const { data, error } = await supabase
+    .from("routines")
+    .select("id, title, style, level, song_title, song_url, song_is_file, video_url, status, created_at, crew_id")
+    .eq("id", routineId)
+    .not("crew_id", "is", null)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as RoutineRow & { crew_id: string };
+  return { ...toRoutine(row), classes: 0, sessions: 0, students: 0, crewId: row.crew_id };
 }
 
 const rpcVoid = async (supabase: SupabaseClient, fn: string, args: Record<string, unknown>): Promise<void> => {

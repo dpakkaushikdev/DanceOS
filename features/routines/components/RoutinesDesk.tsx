@@ -31,11 +31,15 @@ const card: CSSProperties = { background: "var(--card)", border: "1.5px solid va
 export function RoutinesDesk({
   routines,
   learned = [],
-  me = { name: "You", photoPath: null },
+  crew = null,
 }: {
   routines: RoutineWithUsage[];
-  /** the maker of every routine on Yours — the card's linked profile (3 Oct 2026) */
+  /** ⚠ not drawn since 6 Dec 2026 ("fix routine cards") — your own card has no
+   *  head saying "you"; kept so callers' words still say who made them */
   me?: Maker;
+  /** A CREW'S DESK (money + routines re-cut R2, 6 Dec 2026): its leader's list of
+   *  the crew's routines — no Learned side, no class figures */
+  crew?: { id: string; name: string } | null;
   /** ⚠ ROUTINES YOU LEARNED (20 Sep 2026, the user: "routines you learned should
    *  also be a seprate tab in routines section and should be visible to user
    *  profiles as well in tools") — what was taught in a class you actually
@@ -70,6 +74,7 @@ export function RoutinesDesk({
       {/* ⚠ THE TOP SECTION (3 Oct 2026, C116): the heading and what chooses the
           list — the two sides, and on Yours the New routine button and the search */}
       <DeskHero tool="routines" as="h1" margin="0" />
+      {crew ? <div style={{ fontSize: 12, fontWeight: 800, color: SUB, margin: "5px 2px 0" }}>{crew.name} · public on the crew&apos;s page when live</div> : null}
       {/* ⚠ ADD ROUTINE UNDER THE HEADING, ABOVE THE COLUMNS (11 Oct 2026, the
           user: "add routine below the heading above the column"). It opens over
           this desk at `?new=1` (22 Sep 2026; `/routines/new` forwards here, Rule
@@ -84,14 +89,18 @@ export function RoutinesDesk({
           the class columns is a round trip; this one has none). ── */}
       {/* ⚠ the app's one column look (`ColumnTabs`, 11 Oct 2026): the count is the
           badge inside the column; the accessible name still reads "Yours · 3" */}
-      <div role="group" aria-label="Show" style={{ ...columnTrack(), marginTop: 12, marginBottom: seg === "learned" ? 0 : 11 }}>
-        {([["mine", "Yours", routines.length], ["learned", "Learned", learned.length]] as const).map(([k, word, n]) => (
-          <button key={k} type="button" onClick={() => setSeg(k)} aria-pressed={seg === k} aria-label={`${word} · ${n}`} style={columnTab(seg === k)}>
-            <span>{word}</span>
-            <ColumnCount n={n} on={seg === k} />
-          </button>
-        ))}
-      </div>
+      {crew ? (
+        <div style={{ height: 11 }} />
+      ) : (
+        <div role="group" aria-label="Show" style={{ ...columnTrack(), marginTop: 12, marginBottom: seg === "learned" ? 0 : 11 }}>
+          {([["mine", "Yours", routines.length], ["learned", "Learned", learned.length]] as const).map(([k, word, n]) => (
+            <button key={k} type="button" onClick={() => setSeg(k)} aria-pressed={seg === k} aria-label={`${word} · ${n}`} style={columnTab(seg === k)}>
+              <span>{word}</span>
+              <ColumnCount n={n} on={seg === k} />
+            </button>
+          ))}
+        </div>
+      )}
 
       {seg === "learned" ? null : (
         <>
@@ -109,26 +118,23 @@ export function RoutinesDesk({
       {/* ⚠ THE LOWER SECTION (3 Oct 2026, C116): the routines themselves */}
       {seg === "learned" ? (
         <>
-          <div style={{ fontSize: 11, color: SUB, lineHeight: 1.5, padding: "0 2px 10px" }}>
-            What was taught in a class you turned up to. It counts <b>attendance</b>, not bookings — a seat nobody marked is not a session danced.
-          </div>
+          {/* less text (6 Dec 2026): the one line that says what this list is */}
+          <div style={{ fontSize: 11.5, color: SUB, padding: "0 2px 10px" }}>Taught in classes you were checked in to.</div>
           {learned.map((r) => (
             <LearnedRow key={`${r.id}-${r.classId}`} r={r} />
           ))}
           {learned.length === 0 ? (
-            <div style={{ ...card, textAlign: "center", fontSize: 12, color: SUB, border: "1.5px dashed var(--el)" }}>
-              Nothing yet. A routine appears here once you have been checked in to a class that was taught from one.
-            </div>
+            <div style={{ ...card, textAlign: "center", fontSize: 12.5, fontWeight: 800, color: SUB, border: "1.5px dashed var(--el)" }}>Nothing learned yet</div>
           ) : null}
         </>
       ) : (
         <>
       {list.map((r) => (
-        <RoutineRow key={r.id} r={r} me={me} />
+        <RoutineRow key={r.id} r={r} forCrew={Boolean(crew)} />
       ))}
       {list.length === 0 ? (
-        <div style={{ ...card, textAlign: "center", fontSize: 12, color: SUB, border: "1.5px dashed var(--el)" }}>
-          {routines.length === 0 ? "No routines yet. A routine is a song and a video — add one, then put it on a class from the class's own page." : "No routines match that."}
+        <div style={{ ...card, textAlign: "center", fontSize: 12.5, fontWeight: 800, color: SUB, border: "1.5px dashed var(--el)" }}>
+          {routines.length === 0 ? (crew ? "No crew routines yet — add the first" : "No routines yet — a song and a video") : "No routines match that"}
         </div>
       ) : null}
         </>
@@ -186,28 +192,30 @@ function RoutineCard({
    *  printed in the body under the routine's name when there is one */
   song: { href: string | null; short: string; title?: string | null };
   video: string | null;
-  /** WHO MADE IT — the profile the card is linked to */
-  maker: { name: string; photoPath: string | null; eyebrow: string };
+  /** WHO MADE IT — the profile the card is linked to; ⚠ absent on your OWN routines
+   *  (6 Dec 2026, "fix routine cards"): a head saying "you" on every card of your
+   *  own desk was the card reading itself back */
+  maker?: { name: string; photoPath: string | null; eyebrow: string } | null;
   facts: ToolFact[];
 }) {
   const col = dosStyleColor(style);
+  const chip = <ToolChip word={status.word} fg={status.strong ? "#22C55E" : SUB} bg={status.strong ? "#22C55E1c" : "var(--el)"} />;
 
   return (
     <ToolCard testId={testId} href={href} hrefLabel={label}>
-      <ToolHead
-        /* the TOOL's colour on the head (a style colour can be too light for an
-           eyebrow on a light card); the style's own colour is on the routine */
-        tint={DOS_TOOLS.routines.c}
-        name={maker.name}
-        photoPath={maker.photoPath}
-        eyebrow={maker.eyebrow}
-        /* ⚠ SMALLER (4 Oct 2026, the user: "smaller card size for routines"):
-           a 40px face and tighter bands — the routine's NAME is what the card is
-           about, and it is now the biggest thing on it */
-        size={40}
-        right={<ToolChip word={status.word} fg={status.strong ? "#22C55E" : SUB} bg={status.strong ? "#22C55E1c" : "var(--el)"} />}
-      />
-      <ToolBody style={{ padding: "10px 14px 11px" }}>
+      {maker ? (
+        <ToolHead
+          /* the TOOL's colour on the head (a style colour can be too light for an
+             eyebrow on a light card); the style's own colour is on the routine */
+          tint={DOS_TOOLS.routines.c}
+          name={maker.name}
+          photoPath={maker.photoPath}
+          eyebrow={maker.eyebrow}
+          size={40}
+          right={chip}
+        />
+      ) : null}
+      <ToolBody style={{ padding: "12px 14px", borderTop: maker ? undefined : "none" }}>
         {/* ⚠ SONG LEFT, VIDEO RIGHT, ACROSS THE MIDDLE SECTION (12 Oct 2026, the
             user: "song an video 2 buttons placed on left and right taking more
             space in middle section") — one row under the routine's name, each
@@ -221,9 +229,11 @@ function RoutineCard({
           <div style={{ minWidth: 0, flex: 1 }}>
             {/* the routine itself — its name first and biggest, its style and
                 level as pills beside where it was taught */}
-            <div style={{ fontSize: 19, fontWeight: 900, letterSpacing: -0.35, lineHeight: 1.2, overflowWrap: "anywhere" }}>{title}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 10, fontWeight: 900, padding: "3px 9px", borderRadius: 999, background: col, color: inkOn(col) }}>{style}</span>
+            <div style={{ fontSize: 18, fontWeight: 900, letterSpacing: -0.3, lineHeight: 1.2, overflowWrap: "anywhere" }}>{title}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 7, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 10.5, fontWeight: 900, padding: "3px 9px", borderRadius: 999, background: col, color: inkOn(col) }}>{style}</span>
+              {/* no head on your own routine: its state rides beside the style */}
+              {maker ? null : chip}
               {sub ? <span style={{ fontSize: 11, color: SUB, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>at {sub}</span> : null}
             </div>
             {song.title ? (
@@ -235,7 +245,7 @@ function RoutineCard({
             <RoutineMediaButton kind="video" href={video} word="Video" title={title} extra={HEAD_MEDIA} />
           </span>
         </div>
-        <ToolFacts tint={col} items={facts} style={{ marginTop: 9 }} />
+        {facts.length ? <ToolFacts tint={col} items={facts} style={{ marginTop: 10 }} /> : null}
       </ToolBody>
       {/* ⚠ NO ROUTINE DETAIL BUTTON (12 Oct 2026, the user: "detail buttons can
           be removed now as clicking on the tile takes to the detailed page") —
@@ -274,7 +284,7 @@ function LearnedRow({ r }: { r: LearnedRoutine }) {
 }
 
 /** One routine of yours: opens its usage page, and counts the classes that carry it. */
-function RoutineRow({ r, me }: { r: RoutineWithUsage; me: Maker }) {
+function RoutineRow({ r, forCrew = false }: { r: RoutineWithUsage; forCrew?: boolean }) {
   const songHref = r.songUrl ? (r.songIsFile ? photoUrl(r.songUrl) : r.songUrl) : null;
   return (
     <RoutineCard
@@ -286,13 +296,16 @@ function RoutineRow({ r, me }: { r: RoutineWithUsage; me: Maker }) {
       status={r.status === "draft" ? { word: "DRAFT", strong: false } : { word: "LIVE", strong: true }}
       song={{ href: songHref, short: r.songIsFile ? "MP3" : "Song", title: r.songTitle }}
       video={r.videoUrl}
-      maker={{ name: me.name, photoPath: me.photoPath, eyebrow: "Routine" }}
-      facts={[
-        /* no Sessions on a routine card (4 Oct 2026, the user: "Remove sessions
-           from routine cards") */
-        { label: r.classes === 1 ? "Class" : "Classes", value: r.classes, testId: "routine-classes" },
-        { label: r.students === 1 ? "Student" : "Students", value: r.students },
-      ]}
+      /* a crew's routine is not put on classes, so it carries no class figures */
+      facts={
+        forCrew
+          ? []
+          : [
+              /* no Sessions on a routine card (4 Oct 2026, the user) */
+              { label: r.classes === 1 ? "Class" : "Classes", value: r.classes, testId: "routine-classes" },
+              { label: r.students === 1 ? "Student" : "Students", value: r.students },
+            ]
+      }
     />
   );
 }

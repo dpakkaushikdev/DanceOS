@@ -38,7 +38,7 @@ import { CrewPicturesButton, CrewPostersButton } from "./CrewPictures";
  *  five, new today), the city, the style, the email — and the eye opens the
  *  crew's page as a stranger sees it. The picker that sat under the hero moved
  *  into the sheet, where every other picture in the app is changed. */
-export function CrewHome({ crew, members, header = [], followers = 0, editOpen = false }: { crew: Crew; members: CrewMember[]; header?: HeaderPhoto[]; /** how many follow this crew — `crew_follower_counts`, aggregate-only (20 Sep 2026) */ followers?: number; /** `?edit=1`, which Settings' "Edit crew" navigates here with (22 Sep 2026) — the leader's alone, and `requireLedCrew` is what has already said so */ editOpen?: boolean }) {
+export function CrewHome({ crew, members, header = [], followers = 0, editOpen = false, routines = null }: { /** the crew's routines, as a section the page built (6 Dec 2026) */ routines?: React.ReactNode; crew: Crew; members: CrewMember[]; header?: HeaderPhoto[]; /** how many follow this crew — `crew_follower_counts`, aggregate-only (20 Sep 2026) */ followers?: number; /** `?edit=1`, which Settings' "Edit crew" navigates here with (22 Sep 2026) — the leader's alone, and `requireLedCrew` is what has already said so */ editOpen?: boolean }) {
   const asked = members.filter((m) => m.status === "asked").length;
   /* ⚠ THE TOOLS LEFT THIS HOME (12 Oct 2026) for the drawer the profile picture
      opens — `crewTilesFor` in features/home/tiles.ts */
@@ -196,6 +196,8 @@ export function CrewHome({ crew, members, header = [], followers = 0, editOpen =
             "since home is now empty can show all elements from public profile page
             here as well") */}
         <CrewRoster members={members} />
+        {/* the crew's routines — drafts too, for its leader (6 Dec 2026) */}
+        {routines}
       </div>
       {/* the form Settings sends you to, over the home it belongs to */}
       {editOpen ? <CrewEditFromUrl crew={crew} /> : null}

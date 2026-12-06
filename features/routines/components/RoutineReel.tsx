@@ -35,7 +35,9 @@ export interface ReelItem {
   liked: boolean;
 }
 
-const TILE_W = 132;
+/* 148, not 132 (6 Dec 2026, "fix routine cards"): two and a bit tiles at 390px,
+   so the name under each has room for two lines of real words */
+const TILE_W = 148;
 
 function PlayBadge() {
   return (
@@ -78,13 +80,13 @@ export function ReelCard({ item, isMe, signedIn, width }: { item: ReelItem; isMe
       )}
       {item.videoUrl ? <PlayBadge /> : null}
       {video && !video.playable ? (
-        <span style={{ position: "absolute", left: 6, top: 6, fontSize: 9.5, fontWeight: 900, letterSpacing: 0.4, color: "#fff", background: "rgba(0,0,0,.55)", borderRadius: 999, padding: "2px 7px" }}>{video.label}</span>
+        <span style={{ position: "absolute", left: 6, top: 6, fontSize: 10.5, fontWeight: 900, letterSpacing: 0.4, color: "#fff", background: "rgba(0,0,0,.55)", borderRadius: 999, padding: "2px 8px" }}>{video.label}</span>
       ) : null}
       {length ? (
         <span style={{ position: "absolute", right: 6, bottom: 6, fontSize: 10.5, fontWeight: 800, color: "#fff", background: "rgba(0,0,0,.65)", borderRadius: 6, padding: "1px 6px" }}>{length}</span>
       ) : null}
       {item.draft && isMe ? (
-        <span style={{ position: "absolute", left: 6, bottom: 6, fontSize: 9.5, fontWeight: 900, letterSpacing: 0.6, color: "#fff", background: "rgba(0,0,0,.6)", borderRadius: 999, padding: "2px 7px" }}>DRAFT</span>
+        <span style={{ position: "absolute", left: 6, bottom: 6, fontSize: 10.5, fontWeight: 900, letterSpacing: 0.6, color: "#fff", background: "rgba(0,0,0,.6)", borderRadius: 999, padding: "2px 8px" }}>DRAFT</span>
       ) : null}
     </>
   );
@@ -121,7 +123,7 @@ export function ReelCard({ item, isMe, signedIn, width }: { item: ReelItem; isMe
           ) : (
             <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere", fontFamily: DOS_DISPLAY, fontSize: 13, fontWeight: 800, lineHeight: 1.2, color: "var(--text)" }}>{item.title}</span>
           )}
-          <span style={{ display: "inline-block", marginTop: 4, fontSize: 9.5, fontWeight: 800, color: col, background: `${col}1f`, borderRadius: 999, padding: "2px 7px", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.style}</span>
+          <span style={{ display: "inline-block", marginTop: 5, fontSize: 10.5, fontWeight: 900, color: inkOn(col), background: col, borderRadius: 999, padding: "2px 8px", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.style}</span>
         </div>
         <RoutineLikeButton routineId={item.id} title={item.title} count={item.likes} liked={item.liked} signedIn={signedIn} isOwner={isMe} compact />
       </div>
@@ -179,7 +181,7 @@ export function RoutineReel({ items, isMe, signedIn }: { items: ReelItem[]; isMe
         ))}
       </div>
       {items.length > 2 ? (
-        <button type="button" onClick={() => setAll(true)} data-testid="routines-see-all" style={{ marginTop: 10, width: "100%", border: "1.5px solid var(--el)", background: "var(--card)", color: "var(--text)", borderRadius: 12, padding: "9px 12px", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+        <button type="button" onClick={() => setAll(true)} data-testid="routines-see-all" style={{ marginTop: 12, width: "100%", minHeight: 44, border: "1.5px solid var(--el)", background: "var(--card)", color: "var(--text)", borderRadius: 999, padding: "10px 12px", fontSize: 13, fontWeight: 900, cursor: "pointer", fontFamily: "inherit" }}>
           See all {items.length} routines
         </button>
       ) : null}

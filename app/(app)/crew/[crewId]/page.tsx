@@ -7,6 +7,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findCrewById, findCrewMembers } from "@/repositories/crews";
 import { findCrewFollowerCount, isFollowingCrew } from "@/repositories/follows";
 import { findCrewHeaderPhotos } from "@/repositories/headerPhotos";
+import { findCrewRoutines } from "@/repositories/routines";
+import { ProfileRoutines } from "@/features/profiles/components/ProfileRoutines";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -59,8 +61,13 @@ export default async function CrewPage({ params, searchParams }: { params: Promi
      the pictures' editors, the asked rows — and everybody else the public page.
      `/crews/{id}/manage` forwards here. `?edit=1` only asks; the leader test is
      the authority. */
-  if (user && crew.leaderId === user.id) {
-    return <CrewHome crew={crew} members={members} header={header} followers={followers ?? 0} editOpen={(await searchParams).edit === "1"} />;
+  /* THE CREW'S ROUTINES (money + routines re-cut R3, 6 Dec 2026): the live ones for
+     everybody, drafts too for its leader — the reel a person's profile draws */
+  const isLeader = Boolean(user && crew.leaderId === user.id);
+  const crewRoutines = await findCrewRoutines(supabase, crewId, isLeader);
+  const routinesNode = <ProfileRoutines routines={crewRoutines} isMe={isLeader} signedIn={Boolean(user)} />;
+  if (user && isLeader) {
+    return <CrewHome crew={crew} members={members} header={header} followers={followers ?? 0} editOpen={(await searchParams).edit === "1"} routines={routinesNode} />;
   }
   /* the public page prints the confirmed; the leader's own asked rows are the desk's business */
   const confirmed = members.filter((m) => m.status === "confirmed");
@@ -74,6 +81,7 @@ export default async function CrewPage({ params, searchParams }: { params: Promi
       following={following}
       followers={followers}
       signedIn={Boolean(user)}
+      routines={routinesNode}
     />
   );
 }

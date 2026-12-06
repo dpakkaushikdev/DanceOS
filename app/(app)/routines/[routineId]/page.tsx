@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { RoutinePage } from "@/features/routines/components/RoutinePage";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findClassArtists } from "@/repositories/classPeople";
-import { findMyRoutines, findRoutineClassFacts, findRoutineClassStudios, findRoutineClasses, findRoutineStudents } from "@/repositories/routines";
+import { findCrewRoutineForLeader, findMyRoutines, findRoutineClassFacts, findRoutineClassStudios, findRoutineClasses, findRoutineStudents } from "@/repositories/routines";
 import { findProfileById } from "@/repositories/profiles";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,7 +36,10 @@ export default async function OneRoutinePage({ params, searchParams }: { params:
     /* the maker — the page leads with them, as the card does (3 Oct 2026) */
     findProfileById(supabase, user.id).catch(() => null),
   ]);
-  const routine = mine.find((r) => r.id === routineId);
+  /* ⚠ OR A CREW'S, FOR ITS LEADER (money + routines re-cut R3, 6 Dec 2026): `my_routines`
+     lists your own; a crew routine is read by id, which the policies admit to the
+     crew's leader alone — anybody else still gets the honest "not found" */
+  const routine = mine.find((r) => r.id === routineId) ?? (await findCrewRoutineForLeader(supabase, routineId));
   if (!routine) {
     notFound();
   }

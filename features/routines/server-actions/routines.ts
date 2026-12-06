@@ -28,6 +28,8 @@ const saveSchema = z.object({
   songIsFile: z.boolean(),
   videoUrl: link,
   status: z.enum(["live", "draft"]),
+  /** a CREW's routine (R2, 6 Dec 2026) — the database admits only its leader */
+  crewId: z.string().uuid().nullable().optional(),
 });
 
 async function me() {
@@ -48,9 +50,13 @@ export async function saveRoutineAction(input: z.input<typeof saveSchema>): Prom
   }
   const supabase = await me();
   try {
-    const row = await saveRoutine(supabase, { ...parsed.data, routineId: parsed.data.routineId ?? null });
+    const row = await saveRoutine(supabase, { ...parsed.data, routineId: parsed.data.routineId ?? null, crewId: parsed.data.crewId ?? null });
     revalidatePath("/routines");
     revalidatePath(`/routines/${row.id}`);
+    if (parsed.data.crewId) {
+      revalidatePath(`/crews/${parsed.data.crewId}/manage/routines`);
+      revalidatePath(`/crew/${parsed.data.crewId}`);
+    }
     return { error: null, routineId: row.id };
   } catch (error: unknown) {
     return { error: error instanceof Error ? error.message : "Could not save the routine" };
@@ -64,6 +70,9 @@ export async function deleteRoutineAction(input: { routineId: string }): Promise
   try {
     await deleteRoutine(supabase, parsed.data.routineId);
     revalidatePath("/routines");
+    /* a crew's routine leaves its desk and its profile too */
+    revalidatePath("/crews/[crewId]/manage/routines", "page");
+    revalidatePath("/crew/[crewId]", "page");
     return { error: null };
   } catch (error: unknown) {
     return { error: error instanceof Error ? error.message : "Could not delete the routine" };

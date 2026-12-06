@@ -1,16 +1,17 @@
 import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
-import Link from "next/link";
 
-import { ToolActions, ToolBody, ToolCard, ToolFacts, ToolHead, toolBtn } from "@/components/ui/ToolCard";
 import { GuestInviteButton } from "@/features/staff/components/GuestInviteButton";
 import { FigureHead } from "@/components/ui/FigureHead";
 import { INK, MUTED } from "@/lib/design/tokens";
+import { TeamCard } from "./TeamCard";
 
 /** GUESTS (30 Nov 2026, the money release): the people who did work here and are
  *  NOT on the team — a guest artist, an outside assistant, the enquiry team.
  *  Since R82 (11 Oct 2026) accepting a class seats nobody, so they were payable
  *  by the database and reachable from no screen. A card each, no money (C177's
- *  rule); it opens their Person detail, where they are paid. The owner's alone. */
+ *  rule); it opens their relationship page, where they are paid. The owner's
+ *  alone. One `TeamCard` since the team re-cut T3 (6 Dec 2026): Pay only when
+ *  something is owed. */
 
 export interface GuestSummary {
   userId: string;
@@ -33,11 +34,14 @@ export function GuestsOnDesk({
   businessType,
   isOwner,
   guests,
+  toSettleOf = {},
 }: {
   businessId: string;
   businessType: "studio" | "artist_page";
   isOwner: boolean;
   guests: GuestSummary[];
+  /** classes and enquiries no payment covers yet, by person — the desk's own pay ledger */
+  toSettleOf?: Record<string, number>;
 }) {
   if (guests.length === 0) return null;
   return (
@@ -53,44 +57,31 @@ export function GuestsOnDesk({
         }
         figure={<span style={{ fontSize: 10.5, fontWeight: 800, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{guests.length}</span>}
       />
-      {guests.map((g) => (
-        <ToolCard key={g.userId} href={`/with/person/${g.userId}?as=${businessId}`} hrefLabel={`You & ${g.name}`}>
-          <ToolHead tint={TINT} name={g.name} photoPath={g.avatarPath} eyebrow={g.word.toUpperCase()} sub={g.city} />
-          {/* WHAT THEY DID HERE (4 Dec 2026) — counts, never rupees (C177) */}
-          <ToolBody>
-            <ToolFacts
-              tint={TINT}
-              items={[
-                { label: "Classes", value: g.classCount, testId: "guest-card-classes" },
-                { label: "Enquiries", value: g.enquiryCount, testId: "guest-card-enquiries" },
-              ]}
-            />
-          </ToolBody>
-          {/* the same Pay door a team card has (4 Dec 2026) — a guest is paid exactly
-              as a teammate is, from their Person detail, and no rupee on the desk */}
-          <ToolActions>
-            {isOwner ? (
-              <GuestInviteButton
-                businessId={businessId}
-                businessType={businessType}
-                userId={g.userId}
-                name={g.name}
-                word={g.word}
-                asked={g.asked}
-                tint={TINT}
-              />
-            ) : null}
-            <Link
-              href={`/with/person/${g.userId}?as=${businessId}&pay=1`}
-              aria-label={`Pay ${g.name}`}
-              data-testid="guest-card-pay"
-              style={{ ...toolBtn("primary", TINT), textDecoration: "none", pointerEvents: "auto" }}
-            >
-              Pay
-            </Link>
-          </ToolActions>
-        </ToolCard>
-      ))}
+      {guests.map((g) => {
+        const owes = isOwner && (toSettleOf[g.userId] ?? 0) > 0;
+        return (
+          <TeamCard
+            key={g.userId}
+            href={`/with/person/${g.userId}?as=${businessId}`}
+            hrefLabel={`You & ${g.name}`}
+            tint={TINT}
+            name={g.name}
+            photoPath={g.avatarPath}
+            eyebrow={g.word.toUpperCase()}
+            sub={g.city}
+            /* WHAT THEY DID HERE (4 Dec 2026) — counts, never rupees (C177) */
+            facts={[
+              { label: "Classes", value: g.classCount, testId: "guest-card-classes" },
+              { label: "Enquiries", value: g.enquiryCount, testId: "guest-card-enquiries" },
+            ]}
+            words={owes ? [{ text: "Something to settle", ink: "#D97706", testId: "guest-card-waiting" }] : []}
+            pay={owes ? { href: `/with/person/${g.userId}?as=${businessId}&pay=1`, label: "Pay", aria: `Pay ${g.name}`, testId: "guest-card-pay" } : null}
+            actions={
+              isOwner ? <GuestInviteButton businessId={businessId} businessType={businessType} userId={g.userId} name={g.name} word={g.word} asked={g.asked} tint={TINT} /> : undefined
+            }
+          />
+        );
+      })}
     </section>
   );
 }

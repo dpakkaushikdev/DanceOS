@@ -1,52 +1,30 @@
 "use client";
 
-import Link from "next/link";
-import { ToolActions, ToolBody, ToolCard, ToolChip, ToolHead, toolBtn } from "@/components/ui/ToolCard";
+import { ToolChip } from "@/components/ui/ToolCard";
 import { CrewInvites, TeamInvites } from "@/features/inbox/components/JoinInvites";
 import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
 import { VerifiedTick } from "@/features/settings/components/settings-kit";
 import { CrewCard } from "@/features/crews/components/CrewsHub";
 import { LeaveTeamButton } from "@/features/staff/components/LeaveTeamButton";
-import { publicProfilePath } from "@/lib/routes/publicProfile";
+import { TeamCard, type TeamCardWord } from "@/features/staff/components/TeamCard";
 import { MUTED, SUB } from "@/lib/design/tokens";
 import type { OtherTeamsData } from "@/features/staff/otherTeams";
 import type { RentVenue } from "@/types/payout";
 
 const head: React.CSSProperties = { fontSize: 9.5, fontWeight: 900, letterSpacing: 1, color: MUTED, textTransform: "uppercase", margin: "6px 2px 8px" };
 
-/** THE DOOR TO YOUR OWN WORK WITH ONE TEAM (19 Oct 2026, the user: "other team
- *  cards in team should also have a detail page which shows work done for that
- *  particular crew, artist and studio"). A button on the card's own bar, so the
- *  card's stretched link (the team's profile) keeps its name and its press. */
-function DetailLink({ href, name, tint }: { href: string; name: string; tint: string }) {
-  return (
-    <Link href={href} data-testid="other-team-detail" aria-label={`You & ${name} — money and work`} style={toolBtn("tinted", tint)}>
-      Detail ›
-    </Link>
-  );
-}
-
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** WHAT IS BETWEEN YOU, IN WORDS (money re-cut part 7, 6 Dec 2026) — the other
  *  side of the Team desk's "Something to settle": what this studio or artist still
  *  owes you, the rent you owe it, and refunds on their way to you. COUNTS, never
- *  rupees (C177); the figures are its "You & {name}", which Detail opens. */
-function MoneyWords({ owedToYou, rentDue, refundsComing }: { owedToYou: number; rentDue: number; refundsComing: number }) {
-  const lines: Array<[string, string, string]> = [];
-  if (owedToYou > 0) lines.push(["other-team-owed", `Owes you for ${plural(owedToYou, "class or enquiry", "classes and enquiries")}`, "#D97706"]);
-  if (rentDue > 0) lines.push(["other-team-rent-due", `Rent to pay for ${plural(rentDue, "class", "classes")}`, "#DC2626"]);
-  if (refundsComing > 0) lines.push(["other-team-refunds", `${plural(refundsComing, "refund", "refunds")} on the way to you`, "#0EA5E9"]);
-  if (lines.length === 0) return null;
-  return (
-    <ToolBody>
-      {lines.map(([id, words, ink]) => (
-        <div key={id} data-testid={id} style={{ fontSize: 11, fontWeight: 800, color: ink, marginTop: 2 }}>
-          {words}
-        </div>
-      ))}
-    </ToolBody>
-  );
+ *  rupees (C177); the figures are its relationship page, which the card opens. */
+function moneyWords(owedToYou: number, rentDue: number, refundsComing: number): TeamCardWord[] {
+  const lines: TeamCardWord[] = [];
+  if (owedToYou > 0) lines.push({ testId: "other-team-owed", text: `Owes you for ${plural(owedToYou, "class or enquiry", "classes and enquiries")}`, ink: "#D97706" });
+  if (rentDue > 0) lines.push({ testId: "other-team-rent-due", text: `Rent to pay for ${plural(rentDue, "class", "classes")}`, ink: "#DC2626" });
+  if (refundsComing > 0) lines.push({ testId: "other-team-refunds", text: `${plural(refundsComing, "refund", "refunds")} on the way to you`, ink: "#0EA5E9" });
+  return lines;
 }
 
 /** A GROUP'S HEAD — the word at shelf size, a dot in the group's colour, the count */
@@ -62,16 +40,15 @@ function GroupHead({ word, n, tint }: { word: string; n: number; tint: string })
 
 /** PAY RENT, FROM THE CARD (28 Oct 2026, the user's batch 4). Drawn only on a
  *  studio this person's artist page holds unpaid classes in; it goes INSIDE first
- *  — the studio's Other Team Detail on its Rent column with the sheet open
- *  (`?show=rent&pay=1`), the team card's Pay → Member Detail precedent (C178).
+ *  — the relationship page with the one Pay sheet already up (`pay=1`, C178).
  *  ⚠ No rupees on the card (C177): the button names the act, not the amount. */
-function PayRentLink({ venueId, name, tint }: { venueId: string; name: string; tint: string }) {
-  return (
-    <Link href={`/with/business/${venueId}?show=rent&pay=1`} data-testid="other-team-pay-rent" aria-label={`Pay rent to ${name} — open the studio's detail`} style={toolBtn("primary", tint)}>
-      Pay rent
-    </Link>
-  );
-}
+const payRent = (venueId: string, name: string, tint: string) => ({
+  href: `/with/business/${venueId}?pay=1`,
+  label: "Pay rent",
+  aria: `Pay rent to ${name}`,
+  testId: "other-team-pay-rent",
+  tint,
+});
 
 /** THE OTHER TEAMS COLUMN (18 Oct 2026, the user: "crew team and studio team
  *  should all be managed within teams in artist teams column and should be
@@ -98,7 +75,7 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
   /* part 7: the classes ALREADY HELD with no rent paid — what is due, said in words */
   const rentDueOf = (id: string) => rentVenues.find((v) => v.venueBusinessId === id)?.unpaid.filter((s) => s.ended).length ?? 0;
   const money = data.money ?? {};
-  const words = (id: string) => <MoneyWords owedToYou={money[id]?.owedToYou ?? 0} rentDue={rentDueOf(id)} refundsComing={money[id]?.refundsComing ?? 0} />;
+  const words = (id: string) => moneyWords(money[id]?.owedToYou ?? 0, rentDueOf(id), money[id]?.refundsComing ?? 0);
   const studioCount = studioInvites.length + artistInvites.length + studioTeams.length + artistTeams.length + rentOnly.length;
   const crewCount = crewAsks.length + crews.length;
   /* ⚠ ONE COLUMN EACH SINCE 4 Dec 2026 (the user: "other team split for studios
@@ -129,23 +106,22 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
           <div style={head}>Studio teams you are on · {studioTeams.length}</div>
           {studioTeams.map((t) => (
             <div key={t.business.id} style={{ marginBottom: 10 }}>
-              <ToolCard testId="studio-team" href={publicProfilePath(t.business)} hrefLabel={`${t.business.name} — open the profile`}>
-                <ToolHead
-                  tint={studioTint}
-                  name={t.business.name}
-                  photoPath={t.business.photoPath}
-                  eyebrow="Studio · Team"
-                  afterName={t.business.verifiedAt ? <VerifiedTick size={15} /> : null}
-                  sub={[t.business.area, t.business.city].filter(Boolean).join(", ") || undefined}
-                  right={<ToolChip word={t.seatWord} fg={t.seatColour} bg={`${t.seatColour}1f`} />}
-                />
-                {words(t.business.id)}
-                <ToolActions>
-                  {owesRent.has(t.business.id) ? <PayRentLink venueId={t.business.id} name={t.business.name} tint={rentTint} /> : null}
-                  <DetailLink href={`/with/business/${t.business.id}`} name={t.business.name} tint={studioTint} />
-                  <LeaveTeamButton businessId={t.business.id} name={t.business.name} />
-                </ToolActions>
-              </ToolCard>
+              {/* T3: the whole card opens the relationship page; its face there is the profile's door */}
+              <TeamCard
+                testId="studio-team"
+                href={`/with/business/${t.business.id}`}
+                hrefLabel={`You & ${t.business.name}`}
+                tint={studioTint}
+                name={t.business.name}
+                photoPath={t.business.photoPath}
+                eyebrow="Studio · Team"
+                afterName={t.business.verifiedAt ? <VerifiedTick size={15} /> : null}
+                sub={[t.business.area, t.business.city].filter(Boolean).join(", ") || undefined}
+                right={<ToolChip word={t.seatWord} fg={t.seatColour} bg={`${t.seatColour}1f`} />}
+                words={words(t.business.id)}
+                pay={owesRent.has(t.business.id) ? payRent(t.business.id, t.business.name, rentTint) : null}
+                actions={<LeaveTeamButton businessId={t.business.id} name={t.business.name} />}
+              />
             </div>
           ))}
         </div>
@@ -156,21 +132,19 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
           <div style={head}>Artist teams you are on · {artistTeams.length}</div>
           {artistTeams.map((t) => (
             <div key={t.businessId} style={{ marginBottom: 10 }}>
-              <ToolCard testId="artist-team" href={t.ownerId ? `/person/${t.ownerId}` : undefined} hrefLabel={`${t.name} — open the profile`}>
-                <ToolHead
-                  tint={tint}
-                  name={t.name}
-                  photoPath={t.photoPath}
-                  eyebrow="Artist · Team"
-                  sub={t.city ?? undefined}
-                  right={<ToolChip word={t.seatWord} fg={t.seatColour} bg={`${t.seatColour}1f`} />}
-                />
-                {words(t.businessId)}
-                <ToolActions>
-                  <DetailLink href={`/with/business/${t.businessId}`} name={t.name} tint={tint} />
-                  <LeaveTeamButton businessId={t.businessId} name={t.name} />
-                </ToolActions>
-              </ToolCard>
+              <TeamCard
+                testId="artist-team"
+                href={`/with/business/${t.businessId}`}
+                hrefLabel={`You & ${t.name}`}
+                tint={tint}
+                name={t.name}
+                photoPath={t.photoPath}
+                eyebrow="Artist · Team"
+                sub={t.city ?? undefined}
+                right={<ToolChip word={t.seatWord} fg={t.seatColour} bg={`${t.seatColour}1f`} />}
+                words={words(t.businessId)}
+                actions={<LeaveTeamButton businessId={t.businessId} name={t.name} />}
+              />
             </div>
           ))}
         </div>
@@ -185,21 +159,18 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
             const classes = v.unpaid.length + v.payments.reduce((n, p) => n + p.sessions.length, 0);
             return (
               <div key={v.venueBusinessId} style={{ marginBottom: 10 }}>
-                <ToolCard testId="rent-venue-card">
-                  <ToolHead
-                    tint={rentTint}
-                    name={v.venueName}
-                    photoPath={null}
-                    eyebrow="Studio · You rent here"
-                    sub={`${classes} ${classes === 1 ? "class" : "classes"} in its rooms`}
-                  />
-                  {words(v.venueBusinessId)}
-                  <ToolActions>
-                    {owesRent.has(v.venueBusinessId) ? <PayRentLink venueId={v.venueBusinessId} name={v.venueName} tint={rentTint} /> : null}
-                    {/* part 7: Detail opens "You & {name}" — the rent is in its money and its Rent tab */}
-                    <DetailLink href={`/with/business/${v.venueBusinessId}`} name={v.venueName} tint={rentTint} />
-                  </ToolActions>
-                </ToolCard>
+                <TeamCard
+                  testId="rent-venue-card"
+                  href={`/with/business/${v.venueBusinessId}`}
+                  hrefLabel={`You & ${v.venueName}`}
+                  tint={rentTint}
+                  name={v.venueName}
+                  photoPath={null}
+                  eyebrow="Studio · You rent here"
+                  facts={[{ label: classes === 1 ? "Class there" : "Classes there", value: classes }]}
+                  words={words(v.venueBusinessId)}
+                  pay={owesRent.has(v.venueBusinessId) ? payRent(v.venueBusinessId, v.venueName, rentTint) : null}
+                />
               </div>
             );
           })}

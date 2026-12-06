@@ -409,6 +409,7 @@ export function StaffDesk({
         businessType={businessType === "studio" ? "studio" : "artist_page"}
         isOwner={isOwner}
         guests={guests}
+        toSettleOf={toSettleOf}
       />
 
       <RentersOnDesk renters={renters} />

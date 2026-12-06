@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { FigureHead } from "@/components/ui/FigureHead";
-import { ToolActions, ToolBody, ToolCard, ToolChip, ToolFacts, ToolHead, toolBtn } from "@/components/ui/ToolCard";
+import { ToolActions, ToolBody, ToolCard, ToolChip, ToolHead, toolBtn } from "@/components/ui/ToolCard";
+import { TeamCard } from "./TeamCard";
 import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
 import { reorderMembersAction, revokeInviteAction } from "@/features/staff/server-actions/staff";
 import { INK, MUTED, SUB } from "@/lib/design/tokens";
@@ -114,6 +114,8 @@ export function TeamRoster({
                  for itself (the powers block is still not drawn for an owner, and
                  Remove is still not offered for one). */
               const manageable = isOwner;
+              /* ⚠ never on your OWN card (4 Dec 2026) — you do not settle with yourself */
+              const owes = isOwner && !mine && (toSettleOf[m.userId] ?? 0) > 0;
               /* ⚠ NO POWERS ON THE CARD (4 Oct 2026, the user: "remove powers from
                  card") — they are the Manage sheet's, on the Member Detail page */
               /* ⚠⚠ A TEAM CARD (3 Oct 2026, the user: *"better and bigger cards …
@@ -133,32 +135,27 @@ export function TeamRoster({
                  — no edge; the wash, the face, the tiles and the buttons are Team's,
                  and only the eyebrow (FACULTY · ARTIST) keeps the role's colour */
               return (
-                /* ⚠ THE WHOLE CARD IS THE DOOR TO MEMBER DETAIL (12 Oct 2026, the
-                   user: "detail buttons can be removed now as clicking on the tile
-                   takes to the detailed page") — one stretched link, its accessible
-                   name the old button's, so the button went */
-                <ToolCard
+                /* ⚠ THE WHOLE CARD IS THE DOOR (12 Oct 2026) — to their relationship
+                   page since the team re-cut (T3, 6 Dec 2026: one `TeamCard` for every
+                   team card). Pay only when something is owed, never your own card. */
+                <TeamCard
                   key={m.userId}
-                  /* part 6 (6 Dec 2026): every card opens its "You & {name}" */
                   href={manageable ? `/with/person/${m.userId}?as=${businessId}` : undefined}
                   hrefLabel={manageable ? `You & ${m.name}` : undefined}
-                >
-                  <ToolHead
-                    tint={TEAM_TINT}
-                    eyebrowTint={L.colour}
-                    name={m.name}
-                    photoPath={m.avatarPath}
-                    eyebrow={`${MEMBER_ROLE_WORD[m.role]} · ${KIND_WORD[kindOf(m.isArtist)]}`}
-                    /* ⚠ NO DANCE STYLES ON A TEAM CARD (4 Oct 2026, the user) — the city alone */
-                    sub={m.city || null}
-                    right={
-                      <>
+                  tint={TEAM_TINT}
+                  eyebrowTint={L.colour}
+                  name={m.name}
+                  photoPath={m.avatarPath}
+                  eyebrow={`${MEMBER_ROLE_WORD[m.role]} · ${KIND_WORD[kindOf(m.isArtist)]}`}
+                  /* ⚠ NO DANCE STYLES ON A TEAM CARD (4 Oct 2026, the user) — the city alone */
+                  sub={m.city || null}
+                  right={
+                    <>
                       {/* ⚠ "You", capital Y, as a pill on the top right (4 Oct 2026) */}
                       {mine ? <ToolChip word="You" fg={TEAM_TINT} bg={`${TEAM_TINT}1c`} testId="team-you" /> : null}
                       {/* ── THE ORDER, WITHIN THE GROUP (20 Sep 2026) ── they swap with
-                         their NEIGHBOUR IN THE SAME GROUP; the stored `sort` is still
-                         one global order. Drawn even for a group of one, disabled —
-                         a control that comes and goes is harder to find. */}
+                         their NEIGHBOUR IN THE SAME GROUP; drawn even for a group of
+                         one, disabled — a control that comes and goes is harder to find. */}
                       {isOwner ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                           {([-1, 1] as const).map((dir) => {
@@ -187,49 +184,17 @@ export function TeamRoster({
                           })}
                         </div>
                       ) : null}
-                      </>
-                    }
-                  />
-                  <ToolBody>
-                    {/* ⚠⚠ NO MONEY ON A TEAM CARD (19 Oct 2026, the user: "should
-                        handle all payments between parties from here … payments should
-                        not be visible outside"). Paid, Payments, To settle and the Pay
-                        button moved INSIDE Member Detail (its To settle, Paid and Rent
-                        columns); the card is the door and says only what they do here.
-                        Whether something is waiting is said as a word, never rupees. */}
-                    <ToolFacts
-                      tint={TEAM_TINT}
-                      items={[
-                        ...(classCounts
-                          ? [{ label: (classCounts[m.userId] ?? 0) === 1 ? "Class" : "Classes", value: classCounts[m.userId] ?? 0, testId: "team-card-classes" }]
-                          : []),
-                        ...(rentsHere.has(m.userId) ? [{ label: "Rents rooms", value: "Yes", testId: "team-card-rents" }] : []),
-                      ]}
-                    />
-                    {/* ⚠ never on your OWN card (4 Dec 2026) — you do not settle with yourself */}
-                    {isOwner && !mine && (toSettleOf[m.userId] ?? 0) > 0 ? (
-                      <div data-testid="team-card-waiting" style={{ fontSize: 11, fontWeight: 800, color: "#D97706", marginTop: 6 }}>
-                        Something to settle
-                      </div>
-                    ) : null}
-                  </ToolBody>
-                  {/* ⚠ PAY IS ON THE CARD AGAIN, AS A DOOR (19 Oct 2026, the user:
-                      "cards on team should have pay button but first should take you
-                      inside detail page"): it opens Member Detail's To settle column
-                      with the pay sheet already up, so no rupee is drawn on the desk. */}
-                  {isOwner && manageable && !mine ? (
-                    <ToolActions>
-                      <Link
-                        href={`/with/person/${m.userId}?as=${businessId}&pay=1`}
-                        aria-label={`Pay ${m.name}`}
-                        data-testid="team-card-pay"
-                        style={{ ...toolBtn("primary", TEAM_TINT), textDecoration: "none", pointerEvents: "auto" }}
-                      >
-                        Pay
-                      </Link>
-                    </ToolActions>
-                  ) : null}
-                </ToolCard>
+                    </>
+                  }
+                  /* ⚠⚠ NO MONEY ON A TEAM CARD (19 Oct 2026) — whether something is
+                     waiting is said as a word, never rupees */
+                  facts={[
+                    ...(classCounts ? [{ label: (classCounts[m.userId] ?? 0) === 1 ? "Class" : "Classes", value: classCounts[m.userId] ?? 0, testId: "team-card-classes" }] : []),
+                    ...(rentsHere.has(m.userId) ? [{ label: "Rents rooms", value: "Yes", testId: "team-card-rents" }] : []),
+                  ]}
+                  words={owes ? [{ text: "Something to settle", ink: "#D97706", testId: "team-card-waiting" }] : []}
+                  pay={owes ? { href: `/with/person/${m.userId}?as=${businessId}&pay=1`, label: "Pay", aria: `Pay ${m.name}`, testId: "team-card-pay" } : null}
+                />
               );
             })}
 

@@ -5,7 +5,8 @@ import { HeadCorner } from "@/components/ui/RequestSettingsSheet";
 import { CREW_TINT, type CrewSummary } from "@/types/crew";
 import { DeskAddButton } from "@/features/settings/components/settings-kit";
 import { DeskBody, DeskTop } from "@/components/ui/DeskSections";
-import { ToolActions, ToolBody, ToolCard, ToolChip, ToolFacts, ToolHead, toolBtn } from "@/components/ui/ToolCard";
+import { ToolChip, toolBtn } from "@/components/ui/ToolCard";
+import { TeamCard } from "@/features/staff/components/TeamCard";
 import { CrewI } from "./crew-kit";
 import { ReclaimCrewButton } from "./ReclaimCrewButton";
 import { LeaveCrewButton } from "./LeaveCrewButton";
@@ -49,69 +50,47 @@ export function CrewCard({
   leaveMemberId?: string;
 }) {
   const tint = CREW_TINT;
-  const detail = detailHref ? (
-    <Link href={detailHref} data-testid="other-team-detail" aria-label={`Your work with ${crew.name}`} style={toolBtn("tinted", tint)}>
-      Detail ›
-    </Link>
-  ) : null;
   const leave = !own && leaveMemberId ? <LeaveCrewButton memberId={leaveMemberId} crewId={crew.id} name={crew.name} /> : null;
+  /* ⚠ ONE `TeamCard` (team re-cut T3, 6 Dec 2026). A crew you are IN opens its
+     relationship page (`detailHref`, Practices · Stats) — the Detail button went,
+     the whole card is the door; the crew's public profile is that page's face.
+     A crew you LEAD still opens its own desk. ⚠ The label avoids "open the
+     profile" — Playwright matches a name by substring. The eyebrow no longer says
+     "you lead it / you dance in it" — the LEADER / MEMBER chip says it once. */
+  const actions = own ? (
+    /* ⚠ "Manage Crew", capital C, in the tinted paint (4 Oct 2026, the user) */
+    <Link href={`/crew/${crew.id}`} style={toolBtn("tinted", tint)}>
+      Manage Crew
+    </Link>
+  ) : foundedByMe ? (
+    <>
+      {/* ⚠ THE FOUNDER'S DOOR BACK (30 Sep 2026), still named "Take {crew} back" */}
+      <ReclaimCrewButton crewId={crew.id} crewName={crew.name} wrapStyle={{ flex: "1 1 0", minWidth: 0 }} buttonStyle={{ ...toolBtn("secondary", tint), width: "100%", color: tint }} />
+      {leave}
+    </>
+  ) : (
+    leave ?? undefined
+  );
   return (
-    <ToolCard href={`/crew/${crew.id}`} hrefLabel={`${crew.name} — ${own ? "manage the crew" : "open the profile"}`}>
-      {/* ⚠ THE FACE AND THE NAME ARE THE DOOR TO THE CREW'S PROFILE (4 Oct 2026,
-          the user: "profile pic of crew and name should take to profile page of
-          that crew") — so the Public page and Open profile buttons went. On a
-          crew you lead the rest of the card still opens its desk; on one you
-          dance in the whole card already IS that door, so the head adds none.
-          ⚠ The label avoids "open the profile", which the card's own stretched
-          link carries — Playwright matches a name by substring. And the eyebrow
-          no longer says "you lead it / you dance in it" (the same message) — the
-          LEADER / MEMBER chip says it once. */}
-      <ToolHead
-        tint={tint}
-        name={crew.name}
-        photoPath={crew.photo}
-        icon={<CrewI size={24} color="#fff" />}
-        /* no profile door on the face (12 Oct 2026) — the card opens the crew */
-        eyebrow={foundedByMe ? "Crew · you started it" : "Crew"}
-        sub={crew.city}
-        right={<ToolChip word={own ? "LEADER" : "MEMBER"} fg={own ? tint : SUB} bg={own ? `${tint}18` : "var(--el)"} />}
-      />
-      <ToolBody>
-        {/* ⚠ NO "DANCES" TILE (3 Oct 2026, the user: "can remove dances from crew
-            cards") — the crew's styles are its own page's business; the card is
-            read by how many dance in it and since when */}
-        <ToolFacts
-          tint={tint}
-          items={[
-            { label: crew.members === 1 ? "Member" : "Members", value: crew.members },
-            { label: own ? "Since" : "Joined", value: sinceWords(since) },
-          ]}
-        />
-        {foundedByMe ? <div style={{ fontSize: 11, color: SUB, marginTop: 9, lineHeight: 1.45 }}>You started this crew and handed it over.</div> : null}
-      </ToolBody>
-      {/* ⚠ "Manage Crew", capital C, in the tinted paint Open profile wore (4 Oct
-          2026, the user). A crew you dance in has no button left — unless you
-          founded it and handed it over, where "Take {crew} back" still lives. */}
-      {own ? (
-        <ToolActions>
-          <Link href={`/crew/${crew.id}`} style={toolBtn("tinted", tint)}>
-            Manage Crew
-          </Link>
-        </ToolActions>
-      ) : foundedByMe ? (
-        <ToolActions>
-          {/* ⚠ THE FOUNDER'S DOOR BACK (30 Sep 2026), still named "Take {crew} back" */}
-          <ReclaimCrewButton crewId={crew.id} crewName={crew.name} wrapStyle={{ flex: "1 1 0", minWidth: 0 }} buttonStyle={{ ...toolBtn("secondary", tint), width: "100%", color: tint }} />
-          {detail}
-          {leave}
-        </ToolActions>
-      ) : detail || leave ? (
-        <ToolActions>
-          {detail}
-          {leave}
-        </ToolActions>
-      ) : null}
-    </ToolCard>
+    <TeamCard
+      href={!own && detailHref ? detailHref : `/crew/${crew.id}`}
+      hrefLabel={!own && detailHref ? `You & ${crew.name}` : `${crew.name} — ${own ? "manage the crew" : "open the profile"}`}
+      tint={tint}
+      name={crew.name}
+      photoPath={crew.photo}
+      icon={<CrewI size={24} color="#fff" />}
+      eyebrow={foundedByMe ? "Crew · you started it" : "Crew"}
+      sub={crew.city}
+      right={<ToolChip word={own ? "LEADER" : "MEMBER"} fg={own ? tint : SUB} bg={own ? `${tint}18` : "var(--el)"} />}
+      /* ⚠ NO "DANCES" TILE (3 Oct 2026, the user) — read by how many dance in it and since when */
+      facts={[
+        { label: crew.members === 1 ? "Member" : "Members", value: crew.members },
+        { label: own ? "Since" : "Joined", value: sinceWords(since) },
+      ]}
+      /* a crew carries no money — the words line is the founder's note alone */
+      words={foundedByMe ? [{ text: "You started this crew and handed it over.", ink: SUB, testId: "crew-card-founded" }] : []}
+      actions={actions}
+    />
   );
 }
 

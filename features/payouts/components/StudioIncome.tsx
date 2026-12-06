@@ -1,8 +1,8 @@
 "use client";
 
-import { CARD, GOLD, GREEN, LINE, MUTED, SKY, RED, SUB } from "@/lib/design/tokens";
-import type { MonthIncome, BusinessIncome } from "@/types/income";
-import { DOS_MONO, MoneyCard, SectionLabel, bizCard, money } from "./earnings-kit";
+import { CARD, GREEN, LINE, MUTED, SKY, SUB } from "@/lib/design/tokens";
+import type { MonthIncome } from "@/types/income";
+import { DOS_MONO, bizCard, money } from "./earnings-kit";
 import { BTN_RESET, BTN_RESET_BLOCK } from "@/components/ui/buttonReset";
 
 /** The money-IN half of the studio's earnings screen, lifted from prototype
@@ -94,127 +94,6 @@ export function PeriodChips({
         );
       })}
     </div>
-  );
-}
-
-/** ▲/▼ vs last month — COUNTED AGAINST THE MONTH IT NAMES (prototype
- *  17996-18011): computed from the same month the statements print, and it goes
- *  down as readily as up. Nothing is drawn when last month took nothing, because
- *  a percentage of zero is not a comparison. */
-function GrowthBadge({ current, previous }: { current: MonthIncome; previous: MonthIncome | undefined }) {
-  const prev = previous?.grossInr ?? 0;
-  if (!previous || prev <= 0) return null;
-  const pct = Math.round((1000 * (current.grossInr - prev)) / prev) / 10;
-  const up = pct >= 0;
-  return (
-    <span
-      style={{
-        fontSize: 9.5,
-        fontWeight: 900,
-        padding: "2px 7px",
-        borderRadius: 999,
-        background: up ? "rgba(34,197,94,.16)" : "rgba(239,68,68,.16)",
-        color: up ? GREEN : SOFT_RED,
-      }}
-    >
-      {up ? "▲" : "▼"} {Math.abs(pct)}% vs {previous.monthName}
-    </span>
-  );
-}
-
-/** GROSS · {MONTH}: what students paid this month, and the three counted tiles.
- *  The prototype's Settled / In transit tiles count bank settlements, which do
- *  not exist without a live Cashfree account; the two real states of this money
- *  today are what stayed (Net) and what is being asked back — so those are the
- *  tiles, beside the prototype's own REFUNDED. */
-export function GrossCard({ income }: { income: BusinessIncome }) {
-  const { current, previous, openRefundsInr } = income;
-  const net = current.grossInr - current.refundedInr;
-  return (
-    <>
-      <MoneyCard
-        label={`GROSS · ${current.monthName.toUpperCase()}`}
-        amount={current.grossInr}
-        badge={<GrowthBadge current={current} previous={previous[0]} />}
-        note="Counted from the payments students made this month · refunds come off it below"
-        tiles={[
-          [money(net), "Net", GREEN],
-          [money(openRefundsInr), "Asked back", GOLD],
-          [money(current.refundedInr), "Refunded", RED],
-        ]}
-      />
-      {current.doorCashInr > 0 ? (
-        <div data-testid="door-cash" style={{ fontSize: 11, color: SUB, margin: "-4px 0 10px", fontWeight: 700 }}>
-          Collected at the door: <b style={{ color: GREEN }}>{money(current.doorCashInr)}</b> ·{" "}
-          {current.doorSeatCount} {current.doorSeatCount === 1 ? "seat" : "seats"} marked paid on the register — cash
-          DanceOS did not handle, so it is not in the gross above.
-        </div>
-      ) : null}
-      {!income.complete ? (
-        <div style={{ fontSize: 10.5, color: SUB, margin: "-4px 0 10px" }}>
-          Counting the latest 4,000 rows only — older payments are not in these totals.
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-/** HOW STUDENTS PAID — one stacked bar off the real `payments.method`, with the
- *  legend underneath (prototype 18171-18178). Shares are of the money, not of
- *  the count, because this is a money screen. */
-export function HowStudentsPaid({ month }: { month: MonthIncome }) {
-  const total = month.byMethod.reduce((a, s) => a + s.amountInr, 0);
-  return (
-    <>
-      <SectionLabel>HOW STUDENTS PAID</SectionLabel>
-      <div
-        style={{
-          background: CARD,
-          border: `1.5px solid ${LINE}`,
-          borderRadius: 16,
-          padding: "12px 14px",
-          marginBottom: 10,
-        }}
-      >
-        {total <= 0 ? (
-          <div style={{ fontSize: 12, color: SUB, lineHeight: 1.5 }}>
-            No payments yet this month — when students pay through DanceOS, how they paid shows up here.
-          </div>
-        ) : (
-          <>
-            <div style={{ display: "flex", height: 10, borderRadius: 5, overflow: "hidden", marginBottom: 10 }}>
-              {month.byMethod.map((s) => (
-                <div
-                  key={s.method}
-                  style={{ width: `${(100 * s.amountInr) / total}%`, background: methodWords(s.method)[1] }}
-                />
-              ))}
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px" }}>
-              {month.byMethod.map((s) => {
-                const [label, colour] = methodWords(s.method);
-                return (
-                  <span
-                    key={s.method}
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: SUB,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 5,
-                    }}
-                  >
-                    <span style={{ width: 8, height: 8, borderRadius: 4, background: colour }} />
-                    {label} {Math.round((100 * s.amountInr) / total)}%
-                  </span>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </div>
-    </>
   );
 }
 

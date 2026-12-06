@@ -198,6 +198,15 @@ async function fillBusinessContact(page: Page, email: string) {
  *  because a press before hydration is not a press — and hands it back. A tile
  *  pressed in it navigates, which closes it; `closeTools` is for the checks that
  *  only read it and then carry on with the page underneath. */
+/* "YOU & {name}" (the money re-cut, parts 4-6, 6 Dec 2026): a Team card opens
+   /with/person/{id}?as={business}; the person page — Classes, Stats, Manage, and
+   the old money column — is its `?show=` tab. This opens the card and lands there. */
+async function openPersonDetail(page: Page, name: string, show = "classes"): Promise<void> {
+  await page.getByRole("link", { name: `You & ${name}`, exact: true }).click();
+  await page.waitForURL(/\/with\/person\/[0-9a-f-]+\?as=[0-9a-f-]+$/, { timeout: 20_000 });
+  await page.goto(`${page.url()}&show=${show}`);
+}
+
 async function tools(page: Page): Promise<Locator> {
   /* ⚠ ONLY THE SWITCHER SWITCHES (29 Oct 2026, the user: "should not switch
      profile when in their sections should only happen from profile switcher").
@@ -661,8 +670,13 @@ test.describe.serial("DanceOS, end to end", () => {
        (the user: "subscriptions also become an option on home tab for all
        profiles and is removed from settings for all … edit profile to be
        removed from all profiles settings"): both are the studio's own home's */
-    for (const tile of ["Verification", "Invoices", "Refunds", "Payments"]) {
+    for (const tile of ["Verification", "Money"]) {
       await expect(studioSettings.getByText(tile, { exact: true })).toBeVisible();
+    }
+    /* ⚠ ONE MONEY TILE (money re-cut part 8, 6 Dec 2026): Invoices, Refunds and
+       Payments are its tabs now — both halves asserted, as above */
+    for (const gone of ["Invoices", "Refunds", "Payments"]) {
+      await expect(studioSettings.getByText(gone, { exact: true })).toHaveCount(0);
     }
     /* ⚠ AND ENQUIRY TYPES IS NOT HERE ANY MORE (27 Sep 2026, the user:
        "enquiries should be removed from settings") — it is the contact ⊕ on the
@@ -1020,8 +1034,7 @@ test.describe.serial("DanceOS, end to end", () => {
     // member is paid is settled line by line on the Pay sheet (SettleSheet). Both
     // ends: the member sheet carries no rate control.
     await owner.goto(`/business/${businessId}/staff`);
-    await owner.getByRole("link", { name: `Person Detail — ${trainerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+$`), { timeout: 20_000 });
+    await openPersonDetail(owner, trainerName);
     await owner.getByRole("button", { name: `Manage ${trainerName}` }).click();
     const trainerSheet = owner.getByRole("dialog", { name: trainerName });
     await expect(trainerSheet).toBeVisible();
@@ -1165,7 +1178,7 @@ test.describe.serial("DanceOS, end to end", () => {
     // payroll desk: the studio settles by bank or UPI and records it here.
     await owner.goto(`/business/${businessId}`);
     await (await tools(owner)).getByRole("link", { name: "Earnings", exact: true }).click();
-    await owner.waitForURL(/\/business\/[0-9a-f-]+\/earnings$/);
+    await owner.waitForURL(/\/business\/[0-9a-f-]+\/money\?show=earnings$/);
     /* ⚠ WHAT IS NOT SETTLED YET IS THE TEAM DESK'S ALONE (19 Oct 2026): Earnings
        carries no "Owed to your team" door any more — only PAID team pay is a line
        here. On the Team desk nothing is to settle yet, because the session is
@@ -1201,7 +1214,7 @@ test.describe.serial("DanceOS, end to end", () => {
     const custom = owner.getByRole("dialog", { name: "Custom dates" });
     await expect(custom).toBeVisible();
     await custom.getByRole("button", { name: "Last 30 days" }).click();
-    await owner.waitForURL(/\/earnings\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/);
+    await owner.waitForURL(/\/money\?show=earnings&from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/);
     await expect(owner.getByTestId("earn-revenue")).toHaveText("₹0");
     /* each section opens a deep dive */
     await owner.getByTestId("earn-dive-revenue").click();
@@ -1797,7 +1810,8 @@ test.describe.serial("DanceOS, end to end", () => {
     await trainer.getByTestId("team-col-crews").click();
     const crewInvite =trainer.getByTestId("crew-invites").getByTestId("crew-invite").filter({ hasText: crewName });
     await expect(crewInvite).toBeVisible({ timeout: 15_000 });
-    await expect(crewInvite.getByText(`invited by ${learnerName}`)).toBeVisible();
+    /* "From {leader} · {city}" since 4 Dec 2026 (a74be46f — invite cards no longer truncate) */
+    await expect(crewInvite.getByText(`From ${learnerName}`, { exact: false })).toBeVisible();
     await crewInvite.getByTestId("crew-invite-join").click();
     /* the answered invitation leaves the card list (the hub draws only what
        still waits), and the crew is in the Member column below it */
@@ -2576,10 +2590,14 @@ test.describe.serial("DanceOS, end to end", () => {
     // Payments is a real screen now (S_payments 16531): the trainer's goes to their OWN page's desk
     /* ⚠ "Payments", not "Payments & verification" (28 Oct 2026): the
        Verification tab left the page — one door, the Settings tile */
-    await settings.getByRole("link", { name: /^Payments/ }).click();
-    await expect(trainer).toHaveURL(/\/business\/[0-9a-f-]+\/payments$/);
+    /* ⚠ ONE MONEY TILE (money re-cut part 8, 6 Dec 2026): Payments is its
+       Methods tab, reached from the tile and then the tab */
+    await settings.getByRole("link", { name: /^Money/ }).click();
+    await expect(trainer).toHaveURL(/\/business\/[0-9a-f-]+\/money$/);
     expect(trainer.url()).not.toContain(businessId);
-    await expect(trainer.getByRole("heading", { name: "Payments" }).first()).toBeVisible();
+    await trainer.getByTestId("money-tab-methods").click();
+    await expect(trainer).toHaveURL(/\/business\/[0-9a-f-]+\/money\?show=methods$/);
+    await expect(trainer.getByRole("heading", { name: "Methods" }).first()).toBeVisible();
     await expect(trainer.getByRole("button", { name: "Verification", exact: true })).toHaveCount(0);
     await expect(trainer.getByText("ACCEPTED FROM STUDENTS")).toBeVisible();
     /* ⚠ AND THIS IS A DRILL PAGE, WHICH IS THE POINT (21 Sep 2026, the user:
@@ -3311,8 +3329,7 @@ test.describe.serial("DanceOS, end to end", () => {
     await expect(owner.getByRole("button", { name: `Manage ${learnerName}` })).toHaveCount(0);
     await expect(owner.getByRole("link", { name: `History — ${learnerName}` })).toHaveCount(0);
     await expect(owner.getByText("Powers", { exact: true })).toHaveCount(0);
-    await owner.getByRole("link", { name: `Person Detail — ${learnerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+$`), { timeout: 20_000 });
+    await openPersonDetail(owner, learnerName);
     const memberRow = owner.getByRole("button", { name: `Manage ${learnerName}` });
     await expect(memberRow).toBeVisible({ timeout: 15_000 });
     await memberRow.click();
@@ -3342,9 +3359,8 @@ test.describe.serial("DanceOS, end to end", () => {
        settle column, and the card shows no rupees at all */
     await expect(owner.getByRole("button", { name: `Pay ${learnerName}` })).toHaveCount(0);
     await expect(owner.getByText("Nothing paid yet")).toHaveCount(0);
-    await owner.getByRole("link", { name: `Person Detail — ${learnerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+`));
-    await owner.goto(`${owner.url().split("?")[0]}?show=settle`);
+    await openPersonDetail(owner, learnerName);
+    await owner.goto(owner.url().replace("show=classes", "show=settle"));
     await owner.getByTestId("member-pay").click();
     /* ⚠ THE SETTLE SHEET (19 Oct 2026): no per-session rate — a payment is either
        lines ticked with their own ₹ ("Per class"), or one figure ("Lump sum"). The
@@ -3361,7 +3377,7 @@ test.describe.serial("DanceOS, end to end", () => {
     await expect(owner.getByRole("status")).toContainText("2,500", { timeout: 20_000 });
     /* ⚠ AND THE DESK STILL SHOWS NO RUPEES for them (19 Oct 2026) */
     await owner.goto(`/business/${businessId}/staff`);
-    await expect(owner.getByRole("link", { name: `Person Detail — ${learnerName}` })).toBeVisible({ timeout: 15_000 });
+    await expect(owner.getByRole("link", { name: `You & ${learnerName}`, exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(owner.getByText("₹2,500", { exact: true })).toHaveCount(0);
 
     /* ⚠⚠ AND THE HISTORY IS A PAGE (29 Sep 2026, the user: "Team payment history
@@ -3374,8 +3390,8 @@ test.describe.serial("DanceOS, end to end", () => {
     /* ⚠ AND THE MANAGE SHEET CARRIES NEITHER (3 Oct 2026, the user: *"manage page
        for team without option to see history and record payment in it"*) — the
        history is the card's own History button, paying its Pay button */
-    await owner.getByRole("link", { name: `Person Detail — ${learnerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+$`));
+    /* the old money column — "Pay & records", `?show=payments` (money re-cut part 6) */
+    await openPersonDetail(owner, learnerName, "payments");
     await owner.getByRole("button", { name: `Manage ${learnerName}` }).click();
     await expect(memberSheet.getByText("September")).toHaveCount(0);
     await expect(memberSheet.getByRole("link", { name: /history|member detail/i })).toHaveCount(0);
@@ -3415,7 +3431,8 @@ test.describe.serial("DanceOS, end to end", () => {
        them, so it comes off revenue in the statement */
     /* ⚠ MONEY · CLASSES · STATS (28 Oct 2026, batch 4) — To pay, Paid and Rent
        are sections of the one Money column */
-    await expect(owner.getByRole("link", { name: `${learnerName}'s money here`, exact: true })).toHaveCount(1);
+    /* the tab is "Pay & records" since the money re-cut part 6 (6 Dec 2026) */
+    await expect(owner.getByRole("link", { name: `${learnerName}'s pay and payment records here`, exact: true })).toHaveCount(1);
     await expect(owner.getByRole("link", { name: /earns the team/ })).toHaveCount(0);
     await expect(owner.getByRole("link", { name: /has been paid/ })).toHaveCount(0);
     await expect(owner.getByTestId("team-paid")).toContainText("₹2,500");
@@ -3442,7 +3459,8 @@ test.describe.serial("DanceOS, end to end", () => {
     /* ⚠ NO COUNTERS ON THE COLUMNS (4 Oct 2026, the user) — the accessible name
        is the sentence alone now */
     await owner.getByRole("link", { name: `${learnerName}'s classes here`, exact: true }).click();
-    await expect(owner).toHaveURL(/\?show=classes$/, { timeout: 15_000 });
+    /* `&show=` under "You & {name}" (`/with/person/{id}?as={biz}&show=classes`) */
+    await expect(owner).toHaveURL(/[?&]show=classes$/, { timeout: 15_000 });
     /* THE CLASSES REHAUL: three ways in, the one pressed solid — or, for somebody
        on no class here yet, the sentence that says so */
     await expect(owner.getByTestId("team-class-by-artist").or(owner.getByText("Not on a class here yet.", { exact: false }))).toBeVisible({ timeout: 15_000 });
@@ -3540,9 +3558,8 @@ test.describe.serial("DanceOS, end to end", () => {
        18 Oct is gone. The learner said a UPI id in the contact sheet earlier in
        this run (N8), so the owner's sheet draws "Pay ₹500 by UPI". */
     await owner.goto(`/business/${businessId}/staff`);
-    await owner.getByRole("link", { name: `Person Detail — ${learnerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+`));
-    await owner.goto(`${owner.url().split("?")[0]}?show=settle`);
+    await openPersonDetail(owner, learnerName);
+    await owner.goto(owner.url().replace("show=classes", "show=settle"));
     await owner.getByTestId("member-pay").click();
     const upiSheet = owner.getByRole("dialog", { name: `Pay ${learnerName}` });
     await expect(upiSheet.getByText(/Pay through Cashfree/)).toHaveCount(0);
@@ -3565,7 +3582,7 @@ test.describe.serial("DanceOS, end to end", () => {
        business paid them — in transit until they tap Received, done after */
     /* ⚠ the Paid COLUMN — the page opens on Classes, and `SegmentedPanels`
        mounts only the shown panel (3 Dec 2026) */
-    await learner.goto(`/team/other/business/${businessId}?show=paid`);
+    await learner.goto(`/with/business/${businessId}?show=paid`);
     await learner.getByTestId("paid-studio").first().getByRole("button").first().click();
     const hist = learner.getByTestId("paid-history");
     await expect(hist).toContainText("in transit", { timeout: 15_000 });
@@ -3876,14 +3893,20 @@ test.describe.serial("DanceOS, end to end", () => {
     /* ⚠ MANAGE IS A PILL ON THEIR MEMBER DETAIL PAGE since 4 Oct 2026 — the card
        carries only Pay and Member Detail */
     await owner.goto(`/business/${businessId}/staff`);
-    await owner.getByRole("link", { name: `Person Detail — ${learnerName}` }).click();
-    await owner.waitForURL(new RegExp(`/business/${businessId}/people/[0-9a-f-]+$`), { timeout: 20_000 });
+    await openPersonDetail(owner, learnerName);
     const memberUrl = owner.url();
     await owner.getByRole("button", { name: `Manage ${learnerName}` }).click();
     const teamSheet = owner.getByRole("dialog", { name: learnerName });
     await expect(teamSheet.getByText("PERMISSIONS", { exact: true })).toBeVisible();
     const register = teamSheet.getByRole("switch", { name: `Run the register — ${learnerName}` });
     const refunds = teamSheet.getByRole("switch", { name: `Settle refunds — ${learnerName}` });
+    /* ⚠ IT STARTS ON (4 Dec 2026, a74be46f): the learner is asked as an ASSISTANT
+       now that Visiting faculty is not handed out, an assistant starts with the
+       register (20260920170000), and moving them to Faculty keeps what they hold.
+       So the switch is proved both ways: off, then on again. */
+    await expect(register).toHaveAttribute("aria-checked", "true");
+    await register.click();
+    await expect(owner.getByRole("status")).toContainText("run the register off", { timeout: 15_000 });
     await expect(register).toHaveAttribute("aria-checked", "false");
     await register.click();
     await expect(owner.getByRole("status")).toContainText("run the register on", { timeout: 15_000 });

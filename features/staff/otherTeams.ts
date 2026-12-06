@@ -47,12 +47,6 @@ export interface OtherTeamsData {
   money: Record<string, { owedToYou: number; refundsComing: number }>;
 }
 
-/** how many things are in the column — the pill's count */
-export const otherTeamsCount = (d: OtherTeamsData) =>
-  d.studioInvites.length + d.artistInvites.length + d.crewAsks.length + d.studioTeams.length + d.artistTeams.length + d.crews.length;
-/** how many wait on an answer — the pill's attention dot, and which column opens */
-export const otherTeamsWaiting = (d: OtherTeamsData) => d.studioInvites.length + d.artistInvites.length + d.crewAsks.length;
-
 /* ⚠ TWO COLUMNS, STUDIOS AND CREWS (4 Dec 2026, the user: "other team split for
    studios and crews as two colums with the My team") — each pill counts its own */
 export type OtherTeamsPart = "studios" | "crews";

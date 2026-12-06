@@ -70,30 +70,6 @@ export function Legend({ slices }: { slices: Array<{ key: string; value: number;
   );
 }
 
-/** two lines over the window — what came in and what went out */
-export function Trend({ points, selectedIndex, label }: { points: Array<{ revenue: number; expenses: number }>; selectedIndex: number; label: string }) {
-  const W = 300;
-  const H = 70;
-  const top = Math.max(1, ...points.map((p) => Math.max(p.revenue, p.expenses)));
-  const x = (i: number) => (points.length <= 1 ? W / 2 : (i / (points.length - 1)) * (W - 8) + 4);
-  const y = (n: number) => H - 6 - (n / top) * (H - 14);
-  const line = (k: "revenue" | "expenses") => points.map((p, i) => `${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(" ");
-  const sel = points[selectedIndex];
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" role="img" aria-label={label} data-testid="earn-trend">
-      <line x1="0" x2={W} y1={H - 6} y2={H - 6} stroke="var(--el)" strokeWidth="1" />
-      <polyline points={line("expenses")} fill="none" stroke={RED} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      <polyline points={line("revenue")} fill="none" stroke={GREEN} strokeWidth="2.4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      {sel ? (
-        <>
-          <line x1={x(selectedIndex)} x2={x(selectedIndex)} y1="4" y2={H - 6} stroke="var(--muted)" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-          <circle cx={x(selectedIndex)} cy={y(sel.revenue)} r="3" fill={GREEN} />
-        </>
-      ) : null}
-    </svg>
-  );
-}
-
 /** one bar per bucket for a single series — the deep dive's own chart */
 export function MiniBars({ values, selectedIndex, label }: { values: number[]; selectedIndex: number; label: string }) {
   const top = Math.max(1, ...values.map((v) => Math.abs(v)));

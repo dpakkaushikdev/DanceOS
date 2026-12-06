@@ -116,7 +116,8 @@ export function PaymentsScreen({
 
   return (
     <BizPage
-      title="Payments"
+      /* "Methods" since the money re-cut part 8 — the Money page's tab name */
+      title="Methods"
       sub="Cards · UPI · cash"
       grad="linear-gradient(135deg,#22C55E,#3B82F6)"
     >

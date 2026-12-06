@@ -1,7 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { CARD, DOS_DISPLAY, DOS_UI, GOLD, GREEN, INK, LINE, MUTED, RED, SUB } from "@/lib/design/tokens";
-import { DOS_TOOLS, dosToolPaint } from "@/features/businesses/components/biz-kit";
-import { BTN_RESET_BLOCK } from "@/components/ui/buttonReset";
+import { CARD, DOS_UI, GOLD, GREEN, INK, LINE, MUTED, RED, SUB } from "@/lib/design/tokens";
 
 /** The earnings screen's atoms, lifted from the prototype's S_earn
  *  (DanceOSApp.jsx:17877-18205): the green hero, the money card with its stacked
@@ -11,11 +9,6 @@ import { BTN_RESET_BLOCK } from "@/components/ui/buttonReset";
  *  parts here. */
 
 export const DOS_MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
-
-/** the one tool paint, and the Earnings tool's own colour (2 Oct 2026) — the
- *  hero wore the generic GREEN token, which only matched the tile by luck */
-const toolPaint = dosToolPaint;
-const EARN_C = DOS_TOOLS.earn.c;
 
 export const money = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -32,54 +25,6 @@ export const bizCard: CSSProperties = {
 export const toneColour = (tone: "done" | "transit" | "held") =>
   tone === "done" ? GREEN : tone === "transit" ? GOLD : RED;
 
-/** Deterministic per-row colour for the stacked bar. Module-level and pure —
- *  this repo's lint forbids doing drawing maths on a mutated closure during
- *  render (react-hooks/immutability, Step 10's lesson). */
-const BAR_COLOURS = ["#3B82F6", "#0D9488", "#F59E0B", "#8E44AD", "#0EA5E9", "#DC2626"];
-export const barColour = (index: number) => BAR_COLOURS[index % BAR_COLOURS.length];
-
-export function EarnHero({ title, sub }: { title: string; sub?: string }) {
-  return (
-    <div
-      style={{
-        margin: "0 0 12px",
-        borderRadius: 22,
-        padding: "15px 17px 14px",
-        background: toolPaint(EARN_C),
-        color: "#fff",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          right: -28,
-          top: -32,
-          width: 130,
-          height: 130,
-          borderRadius: 65,
-          background: "rgba(255,255,255,.13)",
-        }}
-      />
-      <div
-        style={{
-          fontSize: 21,
-          fontWeight: 800,
-          letterSpacing: -0.5,
-          position: "relative",
-          fontFamily: DOS_DISPLAY,
-          lineHeight: 1.18,
-        }}
-      >
-        {title}
-      </div>
-      {sub ? (
-        <div style={{ fontSize: 10.5, marginTop: 3, position: "relative", opacity: 0.92 }}>{sub}</div>
-      ) : null}
-    </div>
-  );
-}
 
 export function SectionLabel({ children }: { children: ReactNode }) {
   return (
@@ -226,117 +171,6 @@ export interface LedgerRow {
   amount: number;
   colour: string;
   people: LedgerPerson[];
-}
-
-/** The ledger: one bar per row against the biggest row, and the row you opened
- *  spells out WHO (prototype 18143-18170). */
-export function LedgerBlock({
-  rows,
-  openKey,
-  onToggle,
-  whoLabel,
-}: {
-  rows: LedgerRow[];
-  openKey: string | null;
-  onToggle: (key: string) => void;
-  whoLabel: string;
-}) {
-  const max = Math.max(1, ...rows.map((r) => r.amount));
-  const total = Math.max(1, rows.reduce((a, r) => a + r.amount, 0));
-  return (
-    <div
-      style={{
-        background: CARD,
-        border: `1.5px solid ${LINE}`,
-        borderRadius: 16,
-        padding: "12px 14px",
-        marginBottom: 10,
-      }}
-    >
-      {rows.map((row, i) => {
-        const open = openKey === row.key;
-        return (
-          <div key={row.key} style={{ marginBottom: i === rows.length - 1 && !open ? 0 : 11 }}>
-            <button type="button"
-              onClick={() => onToggle(row.key)}
-              style={{ ...BTN_RESET_BLOCK, ...({ cursor: "pointer" }) }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  fontSize: 12,
-                  fontWeight: 800,
-                  marginBottom: 4,
-                }}
-              >
-                <span>{row.label}</span>
-                <span style={{ color: SUB, fontFamily: DOS_MONO, fontSize: 11 }}>
-                  {money(row.amount)} · {Math.round((100 * row.amount) / total)}%
-                </span>
-              </div>
-              <div style={{ height: 6, borderRadius: 3, background: LINE }}>
-                <div
-                  style={{
-                    height: 6,
-                    borderRadius: 3,
-                    width: `${Math.round((100 * row.amount) / max)}%`,
-                    background: `linear-gradient(90deg,${row.colour},${row.colour}88)`,
-                  }}
-                />
-              </div>
-            </button>
-            {open ? (
-              <div style={{ marginTop: 11, paddingTop: 10, borderTop: `1.5px solid ${LINE}` }}>
-                <div
-                  style={{
-                    fontSize: 9,
-                    fontWeight: 900,
-                    letterSpacing: 0.8,
-                    color: MUTED,
-                    marginBottom: 6,
-                  }}
-                >
-                  {whoLabel} — {row.label.toUpperCase()}
-                </div>
-                {row.people.length === 0 ? (
-                  <div style={{ fontSize: 11.5, color: SUB, padding: "4px 0" }}>Nothing yet.</div>
-                ) : (
-                  row.people.map((p) => (
-                    <div
-                      key={p.key}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        gap: 8,
-                        fontSize: 11.5,
-                        padding: "4px 0",
-                        borderBottom: `1.5px solid ${LINE}`,
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontWeight: 800,
-                          minWidth: 0,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {p.label}
-                      </span>
-                      <span style={{ color: SUB, flexShrink: 0 }}>{p.meta}</span>
-                      <b style={{ color: p.statusColour ?? GREEN, flexShrink: 0 }}>{p.status}</b>
-                    </div>
-                  ))
-                )}
-              </div>
-            ) : null}
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 /** A settlement row, painted down its left edge by state (prototype 18196). */

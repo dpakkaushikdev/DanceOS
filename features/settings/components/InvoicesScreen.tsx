@@ -79,7 +79,8 @@ export function InvoicesScreen({ rows, side }: { rows: LedgerEntry[]; side: "min
   const chipHit = { minHeight: 44 } as const;
   return (
     <BizPage
-      title="Invoices"
+      /* "Activity" since the money re-cut part 8 — the Money page's tab name */
+      title="Activity"
       sub={`${rows.length} invoice${rows.length === 1 ? "" : "s"}`}
       grad="linear-gradient(135deg,#7C3AED,#0EA5E9)"
       top={

@@ -215,20 +215,3 @@ export function RentToPay({
     </section>
   );
 }
-
-/** The venue's side: the rent artists have paid this studio. Read only. */
-export function RentReceived({ payments }: { payments: RentPayment[] }) {
-  if (payments.length === 0) return null;
-  const total = payments.reduce((n, p) => n + (p.status === "done" ? p.amountInr : 0), 0);
-  return (
-    <section data-testid="rent-received" style={{ ...bizCard, marginBottom: 16 }}>
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ ...head, flex: 1, margin: 0 }}>Rent received · {payments.length}</div>
-        <b style={{ fontSize: 14, color: INK }}>{rupees(total)}</b>
-      </div>
-      {payments.map((p) => (
-        <PaymentRow key={p.id} p={p} other={p.payerName} />
-      ))}
-    </section>
-  );
-}

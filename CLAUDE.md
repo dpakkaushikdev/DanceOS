@@ -19,7 +19,7 @@ Keys for all of these are in `.env.local` (gitignored). Any older record below t
 
 **Where things stand**
 * Live: https://danceos-sigma.vercel.app, `main` on `origin` (`dpakkaushikdev/DanceOS`). Nothing is pending in the database.
-* **The money re-cut is the current work.** Its whole plan and status is **`docs/MONEY-RECUT.md`** — parts 1–8 are live (4b with 6). **Next: part 9 (clean-up, e2e re-cut, the whole suite, go-live).**
+* **The money re-cut is the current work.** Its whole plan and status is **`docs/MONEY-RECUT.md`** — **all nine parts are live — the re-cut is complete** (6 Dec 2026). Every money screen reads the one list; "You & {name}" (`/with/…`) is the page per counterparty; Settings has one Money tile (`/money`, `/business/{id}/money`). Next work: whatever the user asks; the e2e suite is green except the phone-number webhook spec below.
 
 **How to work (so chats do not break)**
 * **One part per chat.** Read only `docs/MONEY-RECUT.md` and the files that part names. Edit → `npm run typecheck` → `npm run lint` → `npm run build` (stop the :3100 server first) → commit → push → tick the part in `docs/MONEY-RECUT.md` in the same push.
@@ -29,6 +29,7 @@ Keys for all of these are in `.env.local` (gitignored). Any older record below t
 
 **Waiting on the user (ops only they can do)**
 * Re-register the Cashfree webhook on `https://danceos-sigma.vercel.app/api/webhooks/cashfree`.
+* **Supabase test phone numbers** (6 Dec 2026: `e2e/paid-webhook.spec.ts` and the phone-number proofs fail at `/auth/v1/verify` with 403 — almost certainly lost in the 17 Oct project move): dashboard → Authentication → Sign In / Providers → Phone: on, test numbers `919999999999=123456`, `918888888888=123456`. `SUPABASE_ACCESS_TOKEN` in `.env.local` is EMPTY, so this cannot be read or set from here.
 * `node scripts/cleanup-proof-leftovers.js --apply`, then `node scripts/ensure-test-phone-profiles.js`.
 * Install the 1.3.5 APK on a phone.
 * Cashfree KYC + Easy Split, a billed Maps key, a verified Resend domain, the Supabase email templates (`token_hash`), counsel on `/legal/*`.

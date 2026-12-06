@@ -1,16 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { bizCard } from "@/features/crews/components/crew-kit";
 import { money as rupees } from "@/features/payouts/components/earnings-kit";
 import { PaidCovers, coveredWords } from "@/features/payouts/components/PaidCovers";
-import { PaySheet } from "@/features/money/components/PaySheet";
-import { voidRentPaymentAction } from "@/features/payouts/server-actions/payouts";
 import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
-import { ToolChip, ToolFacts, toolBtn } from "@/components/ui/ToolCard";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { toast } from "@/components/ui/Toast";
+import { ToolChip, ToolFacts } from "@/components/ui/ToolCard";
 import { INK, SUB } from "@/lib/design/tokens";
 import { sessionDayLabel } from "@/lib/format/session";
 import { PAYOUT_METHOD_LABEL, type RentPayment, type RentVenue } from "@/types/payout";
@@ -63,40 +57,11 @@ function PaymentRow({ p, other, onVoid, dispute }: { p: RentPayment; other: stri
 }
 
 /** The payer's side: one card per studio — what it adds up to, the classes not
- *  paid for yet, Pay rent, and every payment with the classes it covered.
- *  Pay rent opens the one `PaySheet` (money re-cut part 5): per class, or a lump
- *  sum again since the user's 4 Dec 2026 decision. */
-export function RentToPay({
-  payerBusinessId,
-  venues,
-  disputes,
-  openOnLoad = false,
-}: {
-  payerBusinessId: string;
-  venues: RentVenue[];
-  disputes?: Record<string, PaymentDispute>;
-  /** the Other Teams card's "Pay rent" lands here with `pay=1` (28 Oct 2026, the
-   *  team card's Pay → Member Detail precedent, C178): the sheet opens over the
-   *  studio's own Detail page on the first venue with something to pay */
-  openOnLoad?: boolean;
-}) {
-  const router = useRouter();
-  const [open, setOpen] = useState<RentVenue | null>(() => (openOnLoad ? (venues.find((v) => v.unpaid.length > 0) ?? null) : null));
-  /* take `pay=1` back off the address once the sheet closes, so a reload does not
-     re-open it — a plain replaceState, never a router hop */
-  const dropPayParam = () => {
-    const u = new URL(window.location.href);
-    if (!u.searchParams.has("pay")) return;
-    u.searchParams.delete("pay");
-    window.history.replaceState(window.history.state, "", `${u.pathname}${u.search}`);
-  };
-  const close = () => {
-    setOpen(null);
-    setTimeout(dropPayParam, 0);
-  };
-  /* ⚠ THE APP'S OWN QUESTION, not `window.confirm` (19 Oct 2026) */
-  const [asking, setAsking] = useState<{ id: string; words: string; venue: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+ *  paid for yet, and every payment with the classes it covered.
+ *  ⚠ TEAM RE-CUT T2 (6 Dec 2026): no Pay rent and no Delete here any more — the
+ *  one Pay rent and every payment's Delete are the Money column's (`MoneyPanel`);
+ *  this is the Rent column, which says WHICH classes are paid for. */
+export function RentToPay({ venues, disputes }: { venues: RentVenue[]; disputes?: Record<string, PaymentDispute> }) {
   if (venues.length === 0) return null;
   return (
     <section data-testid="rent-to-pay" style={{ marginBottom: 16 }}>
@@ -107,22 +72,8 @@ export function RentToPay({
         const nothingDue = v.unpaid.length === 0;
         return (
           <div key={v.venueBusinessId} data-testid="rent-venue" style={{ ...bizCard, marginBottom: 8 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ ...head, margin: 0 }}>Rent to</div>
-                <div style={{ fontSize: 15, fontWeight: 900, color: INK }}>{v.venueName}</div>
-              </div>
-              <button
-                type="button"
-                aria-label={`Pay rent to ${v.venueName}`}
-                disabled={nothingDue}
-                title={nothingDue ? "Every class here is paid for" : undefined}
-                onClick={() => setOpen(v)}
-                style={{ ...toolBtn("primary", TINT), flex: "0 0 auto", opacity: nothingDue ? 0.45 : 1, cursor: nothingDue ? "default" : "pointer" }}
-              >
-                Pay rent
-              </button>
-            </div>
+            <div style={{ ...head, margin: 0 }}>Rent to</div>
+            <div style={{ fontSize: 15, fontWeight: 900, color: INK }}>{v.venueName}</div>
             <ToolFacts
               tint={TINT}
               style={{ marginTop: 10 }}
@@ -175,7 +126,6 @@ export function RentToPay({
                     p={p}
                     other={v.venueName}
                     dispute={disputes ? { side: "payer", byTarget: disputes } : undefined}
-                    onVoid={() => setAsking({ id: p.id, words: rupees(p.amountInr), venue: v.venueName })}
                   />
                 ))}
               </details>
@@ -183,35 +133,6 @@ export function RentToPay({
           </div>
         );
       })}
-      {asking ? (
-        <ConfirmDialog
-          title="Delete this payment?"
-          body={`The ${asking.words} rent to ${asking.venue} is removed from the records, and its classes go back on the list.`}
-          goWord="Delete"
-          busy={busy}
-          onKeep={() => setAsking(null)}
-          onGo={async () => {
-            setBusy(true);
-            const out = await voidRentPaymentAction({ id: asking.id });
-            setBusy(false);
-            setAsking(null);
-            toast.result(out.error, "Payment deleted");
-            router.refresh();
-          }}
-        />
-      ) : null}
-      {open ? (
-        <PaySheet
-          to={{ kind: "rent", payerBusinessId, venueBusinessId: open.venueBusinessId, venueName: open.venueName, unpaid: open.unpaid }}
-          tint={TINT}
-          onClose={close}
-          onDone={(words) => {
-            toast(words);
-            close();
-            router.refresh();
-          }}
-        />
-      ) : null}
     </section>
   );
 }

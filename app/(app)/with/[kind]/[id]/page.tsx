@@ -17,15 +17,16 @@ import { findMyCrewPractices, findMyPracticeCheckIns } from "@/repositories/crew
 import { publicProfilePath } from "@/lib/routes/publicProfile";
 import { DOS_TOOLS } from "@/features/businesses/components/biz-kit";
 import { PartyPage, type PartyColumn } from "@/features/money/components/PartyPage";
-import { YouAndMoney } from "@/features/money/components/YouAndScreen";
+import { MoneyPanel } from "@/features/money/components/MoneyPanel";
 import type { PayTo } from "@/features/money/components/PaySheet";
 import { RentToPay } from "@/features/payouts/components/RentPanel";
 import { ToolChip, type ToolFact } from "@/components/ui/ToolCard";
 import { MemberManage } from "@/features/staff/components/MemberManage";
-import { PayeeRateEditor } from "@/features/staff/components/PayeeRateEditor";
 import { TeamClassesPanel } from "@/features/staff/components/TeamClassesPanel";
 import { PersonStatsPanel } from "@/features/staff/components/PersonStatsPanel";
-import { EarningsPanel, parseEarnPeriod } from "@/features/staff/components/TeamMemberPage";
+import { EarningsBreakup, parseEarnPeriod } from "@/features/staff/components/EarningsBreakup";
+import { PayHistoryExport } from "@/features/staff/components/PayHistoryExport";
+import { PaidCovers } from "@/features/payouts/components/PaidCovers";
 import { RentReceivedList, type HeldClass } from "@/features/staff/components/RentReceivedList";
 import { CrewPracticesPanel, CrewStatsPanel, OtherBusinessClassesPanel, OtherBusinessStatsPanel } from "@/features/staff/components/OtherTeamDetail";
 import { CrewI } from "@/features/crews/components/crew-kit";
@@ -163,7 +164,11 @@ export default async function PartyRoute({
   const extraPayoutIds: string[] = [];
   const extraRentIds: string[] = [];
   /* built once the dispute map is read — every column that lists payments needs it */
-  let moneyAfter: ((d: Record<string, PaymentDispute>) => ReactNode) | null = null;
+  /* what the Money column adds for a person on your team or a guest: the rate,
+     what each payout covered, the rent their artist page paid you, the CSV */
+  let moneyMore:
+    | ((d: Record<string, PaymentDispute>) => { rate: { businessId: string; userId: string; name: string; rateInr: number }; covered: Record<string, ReactNode>; after: ReactNode; foot: ReactNode })
+    | null = null;
   let more: ((d: Record<string, PaymentDispute>) => PartyColumn[]) | null = null;
   let show: string = "money";
 
@@ -231,25 +236,56 @@ export default async function PartyRoute({
         /* ⚠ MANAGE IS A PILL ON THE TOP RIGHT (4 Oct 2026) — their role, their permissions, Remove */
         card.right = <MemberManage businessId={businessId} businessType={seat.business.type} member={member} meUserId={user.id} principalOwnerId={principalOwnerId} tint={tint} />;
       }
-      /* ⚠ until T2: the rate and the old payment records under the one list */
-      moneyAfter = (disputes) => (
-        <div data-testid="member-money">
-          <PayeeRateEditor businessId={businessId} userId={id} name={member.name} rateInr={member.payPerSessionInr ?? 0} tint={tint} />
-          <EarningsPanel history={history} work={work} personName={member.name} businessName={seat.business.name} tint={tint} period={parseEarnPeriod(period)} base={base} disputes={disputes} />
-          {rent.length > 0 ? (
+      /* T2: Money is one column — the rate, every payout's lines under its row,
+         the rent their artist page paid you, and the CSV at the foot */
+      moneyMore = (disputes) => ({
+        rate: { businessId, userId: id, name: member.name, rateInr: member.payPerSessionInr ?? 0 },
+        covered: Object.fromEntries(
+          history.payouts.map((p) => [
+            `payout:${p.id}`,
+            p.sessions.length > 0 || p.enquiries.length > 0 ? (
+              <PaidCovers sessions={p.sessions} enquiries={p.enquiries} dispute={{ side: "payer", of: "payout", paymentId: p.id, amountInr: p.amountInr, byTarget: disputes }} />
+            ) : (
+              /* ⚠ NOT AN EMPTY LIST — `record_team_payment` writes a payout with no session lines ON PURPOSE (R35) */
+              <div style={{ fontSize: 10.5, color: SUB }}>Not against sessions.{p.note ? ` ${p.note}` : ""}</div>
+            ),
+          ])
+        ),
+        after:
+          rent.length > 0 ? (
             <div data-testid="member-rent">
               {rent.map((r) => (
                 <RentReceivedList key={r.payerName} payments={r.payments} payerName={r.payerName} disputes={disputes} classes={r.classes} venueBusinessId={businessId} />
               ))}
             </div>
-          ) : null}
-        </div>
-      );
+          ) : null,
+        /* one line per SESSION — the only export that knows which (29 Sep 2026) */
+        foot: <PayHistoryExport personName={member.name} businessName={seat.business.name} payouts={history.payouts} />,
+      });
+      /* the statement's breakup and its period chips are figures: Stats */
       more = () => [
         { key: "classes", label: "Classes", aria: `${member.name}'s classes here`, node: <TeamClassesPanel classes={work.classes} tint={tint} memberName={member.name} businessName={seat.business.name} isStudio={isStudio} /> },
-        { key: "stats", label: "Stats", aria: `${member.name}'s stats here`, node: <PersonStatsPanel work={work} tint={tint} /> },
+        {
+          key: "stats",
+          label: "Stats",
+          aria: `${member.name}'s stats here`,
+          node: (
+            <>
+              <EarningsBreakup history={history} work={work} period={parseEarnPeriod(period)} base={base} />
+              <PersonStatsPanel work={work} tint={tint} />
+            </>
+          ),
+        },
       ];
-      show = asked === "classes" ? "classes" : asked === "stats" || asked === "performance" ? "stats" : "money";
+      /* ⚠ Rule 14 aliases: performance → Stats; earnings, and the old money column's
+         period links (`?show=payments&period=…`), → Stats, where the breakup is now;
+         payments, settle, paid, money and anything else → Money */
+      show =
+        asked === "classes"
+          ? "classes"
+          : asked === "stats" || asked === "performance" || asked === "earnings" || (asked === "payments" && parseEarnPeriod(period) !== "all")
+            ? "stats"
+            : "money";
     }
   } else if (seat && kind === "business") {
     /* ── YOUR BUSINESS → ANOTHER: a studio's renter is Money · Classes ── */
@@ -348,7 +384,7 @@ export default async function PartyRoute({
               aria: `Rent with ${name}`,
               node: (
                 <div data-testid="other-detail-rent">
-                  <RentToPay payerBusinessId={myPage.id} venues={[venue]} disputes={disputes} />
+                  <RentToPay venues={[venue]} disputes={disputes} />
                 </div>
               ),
             },
@@ -385,15 +421,28 @@ export default async function PartyRoute({
 
   /* `pay=1` (a card's Pay, the To do list's rows) always lands on Money's one Pay */
   const openPay = pay !== null && searchPay === "1";
+  const extra = moneyMore ? moneyMore(byTarget) : null;
   const columns: PartyColumn[] = [
     {
       key: "money",
       label: "Money",
       aria: `Money between you and ${name}`,
       node: (
-        <YouAndMoney pay={pay} openPayOnLoad={openPay} disputes={disputes} entries={entries} totals={ledgerTotals(entries)} owed={owed} emptyWords={EMPTY} tint={card.tint}>
-          {moneyAfter ? moneyAfter(byTarget) : null}
-        </YouAndMoney>
+        <MoneyPanel
+          pay={pay}
+          openPayOnLoad={openPay}
+          disputes={disputes}
+          entries={entries}
+          totals={ledgerTotals(entries)}
+          owed={owed}
+          emptyWords={EMPTY}
+          tint={card.tint}
+          rate={extra?.rate ?? null}
+          covered={extra?.covered}
+          foot={extra?.foot}
+        >
+          {extra?.after}
+        </MoneyPanel>
       ),
     },
     ...(more ? more(byTarget) : []),

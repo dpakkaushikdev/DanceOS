@@ -55,8 +55,22 @@ const toPayment = (r: PayRow): RentPayment => ({
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
 });
 
+/** NO RENT IN YOUR OWN ROOMS (6 Dec 2026, the user: "fix room rent issue" →
+ *  "yes, no rent"). Of `others`, the businesses that share an owner with
+ *  `businessId` — an artist page in its owner's own studio pays no rent, so
+ *  every rent read below leaves those pairs out (`rent_payment_not_to_yourself`
+ *  refuses the payment itself). Fails soft to "none": a missing answer only
+ *  shows a rent line that the database would refuse anyway. */
+export async function findRentFreePartners(supabase: SupabaseClient, businessId: string, others: string[]): Promise<Set<string>> {
+  const ids = [...new Set(others.filter((o) => o && o !== businessId))];
+  if (ids.length === 0) return new Set();
+  const { data, error } = await supabase.rpc("rent_free_partners", { p_business_id: businessId, p_others: ids });
+  if (error) return new Set();
+  return new Set(((data ?? []) as Array<string | { rent_free_partners: string }>).map((r) => (typeof r === "string" ? r : r.rent_free_partners)));
+}
+
 /** The studios this artist's page holds classes in, what is not yet paid for
- *  there, and what has been. */
+ *  there, and what has been. ⚠ Never its owner's own studio (no rent there). */
 export async function findRentVenues(supabase: SupabaseClient, payerBusinessId: string): Promise<RentVenue[]> {
   const [classesRes, paysRes] = await Promise.all([
     supabase
@@ -78,7 +92,11 @@ export async function findRentVenues(supabase: SupabaseClient, payerBusinessId: 
   if (classesRes.error) throw new Error(`rent.venues(classes) failed: ${classesRes.error.message}`);
   if (paysRes.error) throw new Error(`rent.venues(payments) failed: ${paysRes.error.message}`);
 
-  const payments = ((paysRes.data ?? []) as unknown as PayRow[]).map(toPayment);
+  type ClassRow = { id: string; style: string; level: string; venue_rent_inr: number | null; venue_business_id: string; venue: unknown; class_sessions: Array<{ id: string; starts_at: string; ends_at: string; deleted_at: string | null }> | null };
+  const classRows = (classesRes.data ?? []) as unknown as ClassRow[];
+  const allPayments = ((paysRes.data ?? []) as unknown as PayRow[]).map(toPayment);
+  const own = await findRentFreePartners(supabase, payerBusinessId, [...classRows.map((c) => c.venue_business_id), ...allPayments.map((p) => p.venueBusinessId)]);
+  const payments = allPayments.filter((p) => !own.has(p.venueBusinessId));
   const paid = new Set(payments.flatMap((p) => p.sessions.map((s) => s.sessionId)));
 
   const byVenue = new Map<string, RentVenue>();
@@ -93,8 +111,8 @@ export async function findRentVenues(supabase: SupabaseClient, payerBusinessId: 
 
   /* the clock, read once per call (a repository, not a render) */
   const nowIso = new Date().toISOString();
-  type ClassRow = { id: string; style: string; level: string; venue_rent_inr: number | null; venue_business_id: string; venue: unknown; class_sessions: Array<{ id: string; starts_at: string; ends_at: string; deleted_at: string | null }> | null };
-  for (const c of (classesRes.data ?? []) as unknown as ClassRow[]) {
+  for (const c of classRows) {
+    if (own.has(c.venue_business_id)) continue;
     const v = venueOf(c.venue_business_id, single(c.venue as { name: string } | null)?.name);
     for (const s of c.class_sessions ?? []) {
       if (s.deleted_at !== null || paid.has(s.id)) continue;
@@ -206,8 +224,11 @@ export async function findUnpricedRentals(supabase: SupabaseClient, venueBusines
     .is("deleted_at", null)
     .limit(MAX);
   if (error) throw new Error(`rent.unpriced failed: ${error.message}`);
+  const rows = (data ?? []) as Array<{ business_id: string; owner: unknown }>;
+  /* ⚠ never the owner's own artist page — its rooms are free (6 Dec 2026) */
+  const own = await findRentFreePartners(supabase, venueBusinessId, rows.map((r) => r.business_id));
   const by = new Map<string, { payerBusinessId: string; payerName: string; classes: number }>();
-  for (const r of (data ?? []) as Array<{ business_id: string; owner: unknown }>) {
+  for (const r of rows.filter((x) => !own.has(x.business_id))) {
     const g = by.get(r.business_id) ?? { payerBusinessId: r.business_id, payerName: single(r.owner as { name: string } | null)?.name ?? "An artist", classes: 0 };
     g.classes += 1;
     by.set(r.business_id, g);
@@ -239,7 +260,10 @@ export async function findRenters(
   /* ⚠ THE PERSON BEHIND THE PAGE IS WHOEVER MADE ITS CLASSES — an artist page's
      classes are created by its owner, and a venue cannot read another business's
      seats, so `created_by` is the one fact both sides can see */
-  for (const r of (data ?? []) as Array<{ business_id: string; created_by: string | null; owner: unknown }>) {
+  const rows = (data ?? []) as Array<{ business_id: string; created_by: string | null; owner: unknown }>;
+  /* ⚠ the owner's own artist page is not a renter — its rooms are free (6 Dec 2026) */
+  const own = await findRentFreePartners(supabase, venueBusinessId, rows.map((r) => r.business_id));
+  for (const r of rows.filter((x) => !own.has(x.business_id))) {
     const g = by.get(r.business_id) ?? { payerBusinessId: r.business_id, payerName: single(r.owner as { name: string } | null)?.name ?? "An artist", classes: 0, ownerUserId: r.created_by, ownerName: null, photoPath: null };
     g.classes += 1;
     by.set(r.business_id, g);

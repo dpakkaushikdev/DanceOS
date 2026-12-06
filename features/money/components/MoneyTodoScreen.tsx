@@ -45,7 +45,7 @@ export function MoneyTodoScreen({
   const nothing = refunds.length === 0 && links.length === 0 && !disputes;
   const openInr = refunds.reduce((n, r) => n + r.amountInr, 0);
   return (
-    <BizPage title="To do" sub={sub} grad="linear-gradient(135deg,#F97316,#7C3AED)">
+    <BizPage bare title="To do" sub={sub} grad="linear-gradient(135deg,#F97316,#7C3AED)">
       {disputes}
       {refunds.length > 0 ? (
         <section data-testid="todo-refunds" style={{ marginBottom: 12 }}>

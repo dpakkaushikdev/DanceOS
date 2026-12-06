@@ -45,6 +45,7 @@ export function RefundsLedger({ rows, side, canSettle = false, focusClassId = nu
 
   return (
     <BizPage
+      bare
       title="Refunds"
       sub={focusTitle && scope === "focus" ? `Settling ${focusTitle}` : `${rupees(sum(["processed"]))} refunded · ${rupees(sum(["requested", "pending"]))} pending`}
       grad="linear-gradient(135deg,#F59E0B,#EF4444)"

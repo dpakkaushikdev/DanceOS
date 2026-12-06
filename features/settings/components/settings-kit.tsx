@@ -92,7 +92,12 @@ export function BizPage({
   top,
   middle,
   children,
+  bare = false,
 }: {
+  /** ⚠ INSIDE THE MONEY SHELL (M1, 6 Dec 2026): no page frame and no heading of its
+   *  own — the shell's "Money" heading and tabs are the top section, so the
+   *  screen's controls and figures sit in one middle band and its list below */
+  bare?: boolean;
   title: string;
   sub?: string;
   grad?: string;
@@ -104,6 +109,20 @@ export function BizPage({
   middle?: ReactNode;
   children: ReactNode;
 }) {
+  if (bare) {
+    return (
+      <>
+        {top || middle ? (
+          <DeskMiddle>
+            {top}
+            {top && middle ? <div style={{ height: 10 }} /> : null}
+            {middle}
+          </DeskMiddle>
+        ) : null}
+        <DeskBody>{children}</DeskBody>
+      </>
+    );
+  }
   return (
     <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box" }}>
       {/* ⚠ THE TOP SECTION (3 Oct 2026, C116): the heading and the controls that

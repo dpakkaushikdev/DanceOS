@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { columnTab, columnTrack } from "@/components/ui/ColumnTabs";
-import { DeskBody, DeskMiddle, DeskTop } from "@/components/ui/DeskSections";
+import { DeskBody, DeskMiddle } from "@/components/ui/DeskSections";
 import { Portal } from "@/components/ui/Portal";
-import { DOS_TOOLS, DeskHero, SHEET_ANIMATION } from "@/features/businesses/components/biz-kit";
+import { SHEET_ANIMATION } from "@/features/businesses/components/biz-kit";
 import { EarningsChart } from "@/features/payouts/components/EarningsChart";
 import { money } from "@/features/payouts/components/earnings-kit";
 import {
@@ -24,7 +24,7 @@ import {
 } from "@/features/payouts/components/earnings-charts";
 import { rangeLabel, rangeQuery, shiftRange } from "@/features/payouts/earningsRange";
 import { useCloseOnBack } from "@/lib/hooks/useCloseOnBack";
-import { DOS_UI, INK, LILAC, SUB } from "@/lib/design/tokens";
+import { DOS_UI, INK, SUB } from "@/lib/design/tokens";
 import { PERIODS, addDays, bucketLabelOf, dayKeyOf } from "@/lib/format/month";
 import { EARNING_TINT, sumLines, type EarningsReport, type MoneyItem, type MoneyLine } from "@/types/earnings";
 
@@ -93,15 +93,15 @@ function mergeLines(sets: MoneyLine[][]): MoneyLine[] {
 
 export function EarningsScreen({
   report,
-  title,
-  sub,
   basePath,
   noExpenses = false,
   lead,
   children,
 }: {
   report: EarningsReport;
-  title: string;
+  /** ⚠ not drawn since M1 (6 Dec 2026) — the Money shell's heading names the page;
+   *  kept so the callers' words still say what they are */
+  title?: string;
   sub?: string;
   /** ⚠ THIS PAGE'S OWN ADDRESS, as a STRING — a server page cannot hand a
    *  client component a function (21 Sep 2026, React #441) */
@@ -167,17 +167,13 @@ export function EarningsScreen({
   const tops = topGroups(revItems, 5);
 
   return (
-    <div style={{ background: LILAC, color: INK, maxWidth: 430, margin: "0 auto", fontFamily: DOS_UI, minHeight: "100dvh", padding: "0 var(--dos-gutter) 40px", boxSizing: "border-box" }}>
-      <DeskTop>
-        {title === DOS_TOOLS.earn.name ? (
-          <DeskHero tool="earn" as="h1" margin="0" />
-        ) : (
-          <h1 style={{ fontSize: 21, fontWeight: 900, letterSpacing: -0.4, margin: 0 }}>{title}</h1>
-        )}
-        {sub && title !== DOS_TOOLS.earn.name ? <div style={{ fontSize: 11.5, color: SUB, fontWeight: 800, marginTop: 6 }}>{sub}</div> : null}
-
+    /* ⚠ INSIDE THE MONEY SHELL (M1, 6 Dec 2026): no frame and no heading of its own
+       — the shell's "Money" heading and tabs are the top section; the period, the
+       chart and the figures are ONE middle band */
+    <>
+      <DeskMiddle>
         {/* DAY · WEEK · MONTH · YEAR · CUSTOM — every one is in the URL */}
-        <div role="group" aria-label="Period" style={{ ...columnTrack(), marginTop: 12 }}>
+        <div role="group" aria-label="Period" style={columnTrack()}>
           {PERIODS.map(([p, label]) => {
             const on = !range && report.period === p;
             return (
@@ -229,9 +225,7 @@ export function EarningsScreen({
             </button>
           )}
         </div>
-      </DeskTop>
 
-      <DeskMiddle>
         <EarningsChart
           buckets={buckets.map((b) => ({ key: b.key, revenue: b.revenueInr, expenses: b.expensesInr }))}
           period={report.period}
@@ -354,7 +348,7 @@ export function EarningsScreen({
           }}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 

@@ -2597,9 +2597,11 @@ test.describe.serial("DanceOS, end to end", () => {
     await settings.getByRole("link", { name: /^Money/ }).click();
     await expect(trainer).toHaveURL(/\/business\/[0-9a-f-]+\/money$/);
     expect(trainer.url()).not.toContain(businessId);
-    await trainer.getByTestId("money-tab-methods").click();
-    await expect(trainer).toHaveURL(/\/business\/[0-9a-f-]+\/money\?show=methods$/);
-    await expect(trainer.getByRole("heading", { name: "Methods" }).first()).toBeVisible();
+    /* ⚠ ONE MONEY PAGE (M1, 6 Dec 2026): one "Money" heading, four tabs — Methods
+       is the Settings tab now */
+    await trainer.getByTestId("money-tab-settings").click();
+    await expect(trainer).toHaveURL(/\/business\/[0-9a-f-]+\/money\?show=settings$/);
+    await expect(trainer.getByRole("heading", { name: "Money", level: 1 })).toBeVisible();
     await expect(trainer.getByRole("button", { name: "Verification", exact: true })).toHaveCount(0);
     await expect(trainer.getByText("ACCEPTED FROM STUDENTS")).toBeVisible();
     /* ⚠ AND THIS IS A DRILL PAGE, WHICH IS THE POINT (21 Sep 2026, the user:

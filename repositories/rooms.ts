@@ -12,9 +12,10 @@ interface RoomRow {
   name: string;
   capacity: number;
   amenities: string[] | null;
+  rent_inr: number | null;
 }
 
-const ROOM_COLUMNS = "id, business_id, name, capacity, amenities";
+const ROOM_COLUMNS = "id, business_id, name, capacity, amenities, rent_inr";
 
 const toRoom = (row: RoomRow): Room => ({
   id: row.id,
@@ -22,6 +23,7 @@ const toRoom = (row: RoomRow): Room => ({
   name: row.name,
   capacity: row.capacity,
   amenities: row.amenities ?? [],
+  rentInr: row.rent_inr ?? null,
 });
 
 /** A business's live rooms, oldest first (the order they were added). */
@@ -70,6 +72,15 @@ export async function countRoomsByBusinesses(
   return counts;
 }
 
+/** THE ROOM'S RENT FOR A CLASS ASKING FOR IT (rent re-cut R4, 6 Dec 2026) — what
+ *  the studio's Accept prefills. Null when the room is not priced or unreadable. */
+export async function findRoomRentForClass(supabase: SupabaseClient, classId: string): Promise<number | null> {
+  const { data, error } = await supabase.from("classes").select("room_id").eq("id", classId).maybeSingle();
+  if (error || !data?.room_id) return null;
+  const room = await findRoomById(supabase, data.room_id as string).catch(() => null);
+  return room?.rentInr ?? null;
+}
+
 /** One room by id — used to read amenities onto a public class page. */
 export async function findRoomById(
   supabase: SupabaseClient,
@@ -90,7 +101,7 @@ export async function findRoomById(
 
 export async function createRoom(
   supabase: SupabaseClient,
-  input: { businessId: string; name: string; capacity: number; amenities: string[] }
+  input: { businessId: string; name: string; capacity: number; amenities: string[]; rentInr?: number | null }
 ): Promise<Room> {
   const { data, error } = await supabase
     .from("rooms")
@@ -99,6 +110,7 @@ export async function createRoom(
       name: input.name,
       capacity: input.capacity,
       amenities: input.amenities,
+      rent_inr: input.rentInr ?? null,
     })
     .select(ROOM_COLUMNS)
     .single();
@@ -114,11 +126,12 @@ export async function createRoom(
 export async function updateRoom(
   supabase: SupabaseClient,
   roomId: string,
-  patch: { name?: string; capacity?: number; amenities?: string[] }
+  patch: { name?: string; capacity?: number; amenities?: string[]; rentInr?: number | null }
 ): Promise<Room> {
+  const { rentInr, ...rest } = patch;
   const { data, error } = await supabase
     .from("rooms")
-    .update(patch)
+    .update(rentInr === undefined ? rest : { ...rest, rent_inr: rentInr })
     .eq("id", roomId)
     .is("deleted_at", null)
     .select(ROOM_COLUMNS);

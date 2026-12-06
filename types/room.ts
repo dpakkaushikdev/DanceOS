@@ -6,4 +6,7 @@ export interface Room {
   name: string;
   capacity: number;
   amenities: string[];
+  /** rupees per session an artist page pays to hold a class here (rent re-cut,
+   *  6 Dec 2026); null = not priced */
+  rentInr: number | null;
 }

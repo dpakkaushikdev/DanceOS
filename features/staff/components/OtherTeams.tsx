@@ -71,7 +71,9 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
   const rentOnly = rentVenues.filter((v) => !seatStudios.has(v.venueBusinessId));
   const rentTint = DOS_TOOLS.rooms.c;
   /* the studios with a class in their rooms still to pay rent for */
-  const owesRent = new Set(rentVenues.filter((v) => v.unpaid.length > 0).map((v) => v.venueBusinessId));
+  /* ⚠ rent re-cut R5 (6 Dec 2026): rent is owed for classes ALREADY HELD — a class
+     still to come is not a reason to Pay */
+  const owesRent = new Set(rentVenues.filter((v) => v.unpaid.some((s) => s.ended)).map((v) => v.venueBusinessId));
   /* part 7: the classes ALREADY HELD with no rent paid — what is due, said in words */
   const rentDueOf = (id: string) => rentVenues.find((v) => v.venueBusinessId === id)?.unpaid.filter((s) => s.ended).length ?? 0;
   const money = data.money ?? {};
@@ -114,7 +116,8 @@ export function OtherTeams({ data, stayOn, rentVenues = [], part }: { data: Othe
                 tint={studioTint}
                 name={t.business.name}
                 photoPath={t.business.photoPath}
-                eyebrow="Studio · Team"
+                /* rent re-cut R5: one card says both — on the team, and renting its rooms */
+                eyebrow={rentVenues.some((v) => v.venueBusinessId === t.business.id) ? "Studio · Team · You rent here" : "Studio · Team"}
                 afterName={t.business.verifiedAt ? <VerifiedTick size={15} /> : null}
                 sub={[t.business.area, t.business.city].filter(Boolean).join(", ") || undefined}
                 right={<ToolChip word={t.seatWord} fg={t.seatColour} bg={`${t.seatColour}1f`} />}

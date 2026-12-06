@@ -69,9 +69,15 @@ export function PaySheet({ to, tint, onClose, onDone }: { to: PayTo; tint: strin
         title={`Pay rent to ${to.venueName}`}
         face={{ name: to.venueName, photoPath: null }}
         tint={tint}
-        itemsHead="CLASSES IN THEIR ROOMS"
-        emptyWords="Every class here is paid for."
-        items={to.unpaid.map((s) => ({ id: s.sessionId, kind: "session" as const, title: s.classTitle, sub: sessionDayLabel(s.startsAt), prefillInr: s.rentInr && s.rentInr > 0 ? s.rentInr : undefined }))}
+        itemsHead="CLASSES HELD IN THEIR ROOMS"
+        emptyWords="Nothing to pay yet — rent is paid for classes already held, at the price the studio agreed."
+        /* ⚠ RENT RE-CUT R5 (6 Dec 2026): rent is paid for sessions ALREADY HELD, at
+           the class's AGREED price — fixed, not typed (the database refuses any
+           other line). A class with no price agreed is not payable by line; the
+           lump sum stays for that and for old rent. */
+        items={to.unpaid
+          .filter((s) => s.ended && s.rentInr != null)
+          .map((s) => ({ id: s.sessionId, kind: "session" as const, title: s.classTitle, sub: sessionDayLabel(s.startsAt), fixedInr: s.rentInr ?? 0 }))}
         onClose={close}
         onSettle={async (lines, meta) => {
           const out = await recordRentPaymentAction({

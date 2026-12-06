@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findArtistPageOwners, findBusinessTeam, findMyMemberships, type TeamMember } from "@/repositories/businesses";
@@ -27,7 +28,7 @@ import { PersonStatsPanel } from "@/features/staff/components/PersonStatsPanel";
 import { EarningsBreakup, parseEarnPeriod } from "@/features/staff/components/EarningsBreakup";
 import { PayHistoryExport } from "@/features/staff/components/PayHistoryExport";
 import { PaidCovers } from "@/features/payouts/components/PaidCovers";
-import { RentReceivedList, type HeldClass } from "@/features/staff/components/RentReceivedList";
+import { RentReceivedList } from "@/features/staff/components/RentReceivedList";
 import { CrewPracticesPanel, CrewStatsPanel, OtherBusinessClassesPanel, OtherBusinessStatsPanel } from "@/features/staff/components/TeamWorkPanels";
 import { CrewI } from "@/features/crews/components/crew-kit";
 import { teamSeatOf } from "@/features/inbox/inviteRows";
@@ -35,7 +36,6 @@ import { SUB } from "@/lib/design/tokens";
 import { KIND_WORD, kindOf } from "@/types/profile";
 import { MEMBER_LABEL, MEMBER_ROLE_WORD } from "@/types/staff";
 import { CREW_ROLE_WORD, CREW_TINT } from "@/types/crew";
-import type { RentPayment } from "@/types/payout";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -125,8 +125,9 @@ export default async function PartyRoute({
   if (as && (!seat || seat.memberRole !== "owner")) {
     redirect(`/business/${as}/staff`);
   }
-  if ((seat && kind === "business" && id === seat.business.id) || (!seat && kind === "person" && id === user.id)) {
-    /* "you & you" is the Invoices screen */
+  if ((seat && kind === "business" && id === seat.business.id) || (kind === "person" && id === user.id)) {
+    /* "you & you" is the Invoices screen — and from your own business too (rent
+       re-cut R2, 6 Dec 2026): nobody pays themselves, so there is no page for it */
     redirect(seat ? `/business/${seat.business.id}/money?show=activity` : "/money?show=activity");
   }
   const myPage = memberships.find((m) => m.memberRole === "owner" && m.business.type === "artist_page")?.business ?? null;
@@ -208,27 +209,17 @@ export default async function PartyRoute({
     if (member) {
       /* the person page's own reads, now columns of this one page */
       const isStudio = seat.business.type === "studio";
-      const [history, work, principalOwnerId, rentIn, renting] = await Promise.all([
+      const [history, work, principalOwnerId, renting] = await Promise.all([
         findPersonPayHistory(supabase, businessId, id),
         findTeamMemberWork(supabase, businessId, id, now, { businessName: seat.business.name, memberName: member.name, memberPhoto: member.avatarPath }),
         /* the Manage pill's Remove on an owner; a null simply draws no Remove */
         seated ? findPrincipalOwner(supabase, businessId).catch(() => null) : Promise.resolve(null),
-        /* RENT RECEIVED FROM THIS PERSON (19 Oct 2026) — their artist page's, a studio's alone */
-        isStudio ? findRentReceivedByPerson(supabase, businessId).catch(() => []) : Promise.resolve([]),
+        /* ⚠ RENT RE-CUT R5 (6 Dec 2026): rent is between the studio and their artist
+           PAGE, so it lives on that page's relationship page — here is only the door */
         isStudio ? findRenters(supabase, businessId).catch(() => []) : Promise.resolve([]),
       ]);
-      const pages = new Map<string, string>();
-      for (const r of renting) if (r.ownerUserId === id) pages.set(r.payerBusinessId, r.payerName);
-      for (const p of rentIn) if (p.recordedBy === id && !pages.has(p.payerBusinessId)) pages.set(p.payerBusinessId, p.payerName);
-      const rent: Array<{ payerName: string; payments: RentPayment[]; classes: HeldClass[] }> = await Promise.all(
-        [...pages.entries()].map(async ([payerId, payerName]) => ({
-          payerName,
-          payments: rentIn.filter((p) => p.payerBusinessId === payerId),
-          classes: await findClassesHeldByRenter(supabase, businessId, payerId, now.toISOString()).catch(() => []),
-        }))
-      );
+      const rentPages = renting.filter((r) => r.ownerUserId === id);
       extraPayoutIds.push(...history.payouts.map((p) => p.id));
-      extraRentIds.push(...rent.flatMap((r) => r.payments.map((p) => p.id)));
       const tint = DOS_TOOLS.team.c;
       card.facts = [
         { label: work.classes.length === 1 ? "Class" : "Classes", value: work.classes.length, testId: "team-class-count" },
@@ -254,10 +245,21 @@ export default async function PartyRoute({
           ])
         ),
         after:
-          rent.length > 0 ? (
+          rentPages.length > 0 ? (
             <div data-testid="member-rent">
-              {rent.map((r) => (
-                <RentReceivedList key={r.payerName} payments={r.payments} payerName={r.payerName} disputes={disputes} classes={r.classes} venueBusinessId={businessId} />
+              {rentPages.map((r) => (
+                <Link
+                  key={r.payerBusinessId}
+                  href={`/with/business/${r.payerBusinessId}?as=${businessId}`}
+                  data-testid="member-rent-door"
+                  style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "10px 14px", marginBottom: 12, borderRadius: 18, background: "var(--card)", border: "1.5px solid var(--el)", color: "var(--text)", textDecoration: "none", boxSizing: "border-box" }}
+                >
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 10, fontWeight: 900, letterSpacing: 1, color: DOS_TOOLS.rooms.c }}>RENTS YOUR ROOMS</span>
+                    <span style={{ display: "block", fontSize: 13, fontWeight: 900, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Rent from {r.payerName}</span>
+                  </span>
+                  <span aria-hidden="true" style={{ fontWeight: 900, color: SUB }}>›</span>
+                </Link>
               ))}
             </div>
           ) : null,

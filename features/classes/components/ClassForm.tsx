@@ -118,7 +118,7 @@ const classPersonTint = (status: string) =>
   status === "confirmed" ? "#22C55E" : status === "rejected" ? "#F87171" : "#F59E0B";
 
 /** the rooms of a studio, as a radio list (15381-15396) */
-function RoomList({ rooms, roomId, onPick, emptyWords }: { rooms: Room[]; roomId: string | null; onPick: (id: string | null) => void; emptyWords: string }) {
+function RoomList({ rooms, roomId, onPick, emptyWords, showRent = false }: { rooms: Room[]; roomId: string | null; onPick: (id: string | null) => void; emptyWords: string; showRent?: boolean }) {
   if (rooms.length === 0) {
     return <div style={{ background: CARD, borderRadius: 14, padding: "12px 14px", fontSize: 12, color: SUB, lineHeight: 1.5 }}>{emptyWords}</div>;
   }
@@ -146,6 +146,12 @@ function RoomList({ rooms, roomId, onPick, emptyWords }: { rooms: Room[]; roomId
                   screen reader (4 Oct 2026, "revamp icon for amenities everywhere") */}
               <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: SUB, overflow: "hidden", whiteSpace: "nowrap" }}>
                 <span>Holds {r.capacity}</span>
+                {/* rent re-cut R4: another studio's room says its price before you ask */}
+                {showRent ? (
+                  <span data-testid="room-rent-ask" style={{ fontWeight: 800, color: INK }}>
+                    · {r.rentInr == null ? "rent agreed with the studio" : `₹${r.rentInr.toLocaleString("en-IN")} a session`}
+                  </span>
+                ) : null}
                 {r.amenities.length ? (
                   <span role="img" aria-label={r.amenities.map(amenityLabel).join(", ")} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                     <span aria-hidden="true">·</span>
@@ -191,8 +197,8 @@ function SwitchRow({ word, on, onFlip }: { word: string; on: boolean; onFlip: ()
 
 type Venue = { id: string; name: string; sub: string };
 /** a venue's rooms, as `venueRoomsAction` hands them back, in the form's own shape */
-const toRooms = (rs: Array<{ id: string; name: string; capacity: number; amenities: string[] }>) =>
-  rs.map((r) => ({ id: r.id, name: r.name, capacity: r.capacity, amenities: r.amenities }) as Room);
+const toRooms = (rs: Array<{ id: string; name: string; capacity: number; amenities: string[]; rentInr: number | null }>) =>
+  rs.map((r) => ({ id: r.id, name: r.name, capacity: r.capacity, amenities: r.amenities, rentInr: r.rentInr }) as Room);
 /** WHERE a class happens (11 Oct 2026): one of the studio's own rooms, a
  *  studio's room asked for (an artist's), or a map link */
 type WhereKind = "room" | "studio" | "map";
@@ -371,8 +377,13 @@ export function ClassForm({
   /* ── WHO TAKES IT (11 Oct 2026): you, or anyone on DanceOS, asked ── */
   const artistClassPerson = classPeople.find((c) => c.kind === "artist");
   const existingIsMe = Boolean(artistClassPerson && meId && artistClassPerson.userId === meId);
+  /* ⚠ RENT RE-CUT R3 (6 Dec 2026, the user: "artist while creating a class should
+     not be able to add someone else to take a class on his behalf") — an artist
+     page's class is the artist's own: "You", and no other answer is offered (the
+     database refuses one too, `artist_page_teacher_is_its_artist`) */
+  const artistOnly = isArtist && meId !== null;
   const [whoKind, setWhoKind] = useState<WhoKind>(
-    !meId ? "other" : artistClassPerson ? (existingIsMe ? "me" : "other") : isArtist ? "me" : "other"
+    artistOnly ? "me" : !meId ? "other" : artistClassPerson ? (existingIsMe ? "me" : "other") : "other"
   );
   const [other, setOther] = useState<{ id: string; name: string } | null>(
     artistClassPerson && !existingIsMe ? { id: artistClassPerson.userId, name: artistClassPerson.personName } : null
@@ -652,7 +663,7 @@ export function ClassForm({
                     {venueQ.trim().length >= 2 && venueHits.length === 0 ? <div style={{ fontSize: 11.5, color: SUB, padding: "8px 2px" }}>No studio on DanceOS by that name.</div> : null}
                   </div>
                 )}
-                {venue ? <RoomList rooms={venueRooms} roomId={roomId} onPick={setRoomId} emptyWords="This studio has not listed its rooms yet — ask them to add one, or pick another studio." /> : null}
+                {venue ? <RoomList showRent rooms={venueRooms} roomId={roomId} onPick={setRoomId} emptyWords="This studio has not listed its rooms yet — ask them to add one, or pick another studio." /> : null}
               </>
             ) : (
               <>
@@ -691,7 +702,7 @@ export function ClassForm({
                 DanceOS, asked. ⚠ The people search leaves you out on purpose, so
                 "You" is the one door to naming yourself. ── */}
             <div style={labelStyle}>5 · WHO TAKES IT</div>
-            {meId ? (
+            {meId && !artistOnly ? (
               <div role="group" aria-label="Who takes this class" style={{ ...columnTrack(), marginBottom: 10 }}>
                 <button type="button" aria-pressed={whoKind === "me"} aria-label="I take this class myself" onClick={() => setWhoKind("me")} style={columnTab(whoKind === "me")}>
                   You
@@ -705,7 +716,7 @@ export function ClassForm({
               <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 13, marginBottom: 6, background: EL, border: `1.5px solid ${INK}` }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12.5, fontWeight: 900 }}>You</div>
-                  <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 1 }}>you take this class</div>
+                  <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 1 }}>{artistOnly ? "your page's classes are yours to take" : "you take this class"}</div>
                 </div>
                 <span style={{ flexShrink: 0, fontSize: 10, fontWeight: 800, color: "#22C55E" }} data-testid="self-teacher">No confirmation needed</span>
               </div>

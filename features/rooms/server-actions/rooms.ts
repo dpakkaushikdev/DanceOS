@@ -24,12 +24,17 @@ const amenitiesSchema = z
   .max(20)
   .refine((list) => list.every(isAmenity), "That is not one of the amenities");
 
+/* RENT RE-CUT R4 (6 Dec 2026): what an artist page pays per session in this room;
+   null = not priced. The same bounds the database's check holds. */
+const rentSchema = z.number().int().min(0, "Rent can't be negative").max(100000, "Rent is at most ₹1,00,000 a session").nullable();
+
 const createSchema = z.object({
   businessId: z.string().uuid(),
   name: nameField("Give the room a name"),
   capacity: z.coerce.number().int().min(1, "A room holds at least one").max(500, "That is too many"),
   /* asked for in the add form since 4 Oct 2026 — absent means none */
   amenities: amenitiesSchema.optional(),
+  rentInr: rentSchema.optional(),
 });
 
 const updateSchema = z.object({
@@ -38,6 +43,7 @@ const updateSchema = z.object({
   name: nameField("Give the room a name"),
   capacity: z.coerce.number().int().min(1, "A room holds at least one").max(500, "That is too many"),
   amenities: amenitiesSchema,
+  rentInr: rentSchema.optional(),
 });
 
 const deleteSchema = z.object({
@@ -76,6 +82,7 @@ export async function createRoomAction(input: {
   name: string;
   capacity: number;
   amenities?: string[];
+  rentInr?: number | null;
 }): Promise<RoomActionResult> {
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) {
@@ -97,6 +104,7 @@ export async function updateRoomAction(input: {
   name: string;
   capacity: number;
   amenities: string[];
+  rentInr?: number | null;
 }): Promise<RoomActionResult> {
   const parsed = updateSchema.safeParse(input);
   if (!parsed.success) {
@@ -108,6 +116,7 @@ export async function updateRoomAction(input: {
       name: parsed.data.name,
       capacity: parsed.data.capacity,
       amenities: parsed.data.amenities,
+      rentInr: parsed.data.rentInr,
     });
     return { error: null, room };
   } catch (error: unknown) {

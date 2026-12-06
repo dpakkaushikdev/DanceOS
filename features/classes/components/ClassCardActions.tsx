@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DeleteIcon } from "@/components/ui/DeleteIconButton";
-import { checkRoomClashAction, deleteClassAction, publishClassAction, respondToVenueRequestAction, type RoomClash } from "@/features/classes/server-actions/classes";
+import { checkRoomClashAction, deleteClassAction, publishClassAction, respondToVenueRequestAction, venueRequestRentAction, type RoomClash } from "@/features/classes/server-actions/classes";
 import { respondToClassAskAction, withdrawClassAskAction } from "@/features/classPeople/server-actions/classPeople";
 import type { DraftState } from "@/features/classes/classesScreen";
 import { setInboxOffAction, setRoomRequestsAction } from "@/features/inbox/server-actions/askSettings";
@@ -52,14 +52,24 @@ export function AnswerButtons({ title, classPersonId, venueClassId }: { title: s
   /* ⚠ INSTANT (Batch 3): the answer is drawn the moment it is pressed, and the
      server's word decides — a refusal puts the buttons back with toast.error. */
   const [answered, setAnswered] = useState<null | "accepted" | "declined">(null);
+  /* ⚠ RENT RE-CUT R4 (6 Dec 2026): a room is given AT A PRICE — Accept on a room
+     request asks the rent per session, prefilled with the room's own */
+  const [pricing, setPricing] = useState<string | null>(null);
+  const openPricing = async () => {
+    setPricing("");
+    const rent = await venueRequestRentAction(venueClassId);
+    setPricing((cur) => (cur === "" && rent != null ? String(rent) : cur));
+  };
   const answer = async (accept: boolean) => {
     if (busy) return;
     setBusy(true);
     setErr(null);
     setDeclining(false);
+    const rentInr = venueClassId && accept && pricing !== null && pricing !== "" ? Number(pricing) : venueClassId && accept ? null : undefined;
+    setPricing(null);
     setAnswered(accept ? "accepted" : "declined");
     const out = venueClassId
-      ? await respondToVenueRequestAction({ classId: venueClassId, accept })
+      ? await respondToVenueRequestAction({ classId: venueClassId, accept, rentInr })
       : await respondToClassAskAction({ classPersonId: classPersonId!, accept });
     setBusy(false);
     if (out.error) {
@@ -77,10 +87,40 @@ export function AnswerButtons({ title, classPersonId, venueClassId }: { title: s
       <button type="button" disabled={busy} aria-label={`Decline ${title}`} data-testid="card-decline" onClick={() => setDeclining(true)} style={cardBtn(false)}>
         Decline
       </button>
-      <button type="button" disabled={busy} aria-label={`Accept ${title}`} data-testid="card-accept" onClick={() => void answer(true)} style={cardBtn(true)}>
+      <button type="button" disabled={busy} aria-label={`Accept ${title}`} data-testid="card-accept" onClick={() => void (venueClassId ? openPricing() : answer(true))} style={cardBtn(true)}>
         Accept
       </button>
       <ErrorLine text={declining ? null : err} />
+      {pricing !== null ? (
+        <ConfirmDialog
+          title={`Give ${title} the room`}
+          body={
+            <>
+              <span style={{ display: "block", marginBottom: 10 }}>The artist pays this for every session held in your room.</span>
+              <span style={{ display: "flex", alignItems: "center", border: "1.5px solid var(--el)", borderRadius: 12, padding: "0 10px", background: "var(--solid)" }}>
+                <span aria-hidden style={{ fontSize: 16, fontWeight: 800, color: "var(--sub)" }}>₹</span>
+                <input
+                  aria-label={`Rent per session for ${title}`}
+                  data-testid="venue-accept-rent"
+                  inputMode="numeric"
+                  value={pricing}
+                  placeholder="Rent per session"
+                  onChange={(e) => setPricing(e.target.value.replace(/[^\d]/g, "").slice(0, 6))}
+                  style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", color: "var(--text)", fontSize: 16, fontWeight: 800, padding: "11px 6px", fontFamily: "inherit" }}
+                />
+                <span style={{ fontSize: 12, color: "var(--sub)", fontWeight: 700 }}>a session</span>
+              </span>
+              {pricing === "" ? <span style={{ display: "block", fontSize: 11.5, color: "#F59E0B", fontWeight: 700, marginTop: 8 }}>Empty means no rent — the artist can&apos;t pay rent for this class until you set one.</span> : null}
+            </>
+          }
+          keepWord="Not yet"
+          goWord={pricing ? `Accept · ₹${Number(pricing).toLocaleString("en-IN")} a session` : "Accept with no rent"}
+          busy={busy}
+          err={err}
+          onKeep={() => setPricing(null)}
+          onGo={() => void answer(true)}
+        />
+      ) : null}
       {declining ? (
         <ConfirmDialog
           title={`Decline ${title}?`}

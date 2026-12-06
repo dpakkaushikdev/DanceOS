@@ -140,8 +140,10 @@ export function TeamRoster({
                    team card). Pay only when something is owed, never your own card. */
                 <TeamCard
                   key={m.userId}
-                  href={manageable ? `/with/person/${m.userId}?as=${businessId}` : undefined}
-                  hrefLabel={manageable ? `You & ${m.name}` : undefined}
+                  /* rent re-cut R2 (6 Dec 2026): nobody pays themselves — your own
+                     card opens the business's money, not a page to pay you from */
+                  href={manageable ? (mine ? `/business/${businessId}/money` : `/with/person/${m.userId}?as=${businessId}`) : undefined}
+                  hrefLabel={manageable ? (mine ? "Your money here" : `You & ${m.name}`) : undefined}
                   tint={TEAM_TINT}
                   eyebrowTint={L.colour}
                   name={m.name}

@@ -101,7 +101,7 @@ export function RoomsManager({
     setError(null);
     if (current.mode === "new") {
       const tmp = `tmp-${Date.now()}`;
-      setList((cur) => [...cur, { id: tmp, businessId, name: d.name, capacity: d.capacity, amenities: d.amenities }]);
+      setList((cur) => [...cur, { id: tmp, businessId, name: d.name, capacity: d.capacity, amenities: d.amenities, rentInr: d.rentInr }]);
       mark(tmp, true);
       const out = await createRoomAction({ businessId, ...d });
       mark(tmp, false);
@@ -224,6 +224,8 @@ export function RoomsManager({
                   items={[
                     /* ⚠ "Capacity", not "Holds" (4 Oct 2026, the user) */
                     { label: "Capacity", value: r.capacity, testId: "room-capacity" },
+                    /* rent re-cut R4: what an artist page pays per session here */
+                    { label: "Rent / session", value: r.rentInr == null ? "—" : `₹${r.rentInr.toLocaleString("en-IN")}`, testId: "room-rent" },
                     { label: amen.length === 1 ? "Amenity" : "Amenities", value: amen.length },
                   ]}
                 />

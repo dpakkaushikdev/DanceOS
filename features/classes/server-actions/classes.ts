@@ -15,9 +15,10 @@ import {
   updateClassPoster,
   findRoomClash,
   respondToVenueRequest,
+  setVenueRent,
   updateClassStatus,
 } from "@/repositories/classes";
-import { findRoomsByBusiness } from "@/repositories/rooms";
+import { findRoomRentForClass, findRoomsByBusiness } from "@/repositories/rooms";
 import { findBusinessType, findMyMemberships } from "@/repositories/businesses";
 import { searchEverything } from "@/repositories/search";
 import { reconcileClassPeople } from "@/services/classPeople";
@@ -189,6 +190,18 @@ async function requireUser() {
   return supabase;
 }
 
+/** ⚠ RENT RE-CUT R3 (6 Dec 2026): an artist page's class is taught by the artist
+ *  — said in words here; refused again by the database
+ *  (`artist_page_teacher_is_its_artist`). Null when the teacher is allowed. */
+async function artistPageTeacherError(supabase: Awaited<ReturnType<typeof requireUser>>, businessId: string, people: ReturnType<typeof readPeople>): Promise<string | null> {
+  if (!people?.artistUserId) return null;
+  if ((await findBusinessType(supabase, businessId).catch(() => null)) !== "artist_page") return null;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return people.artistUserId === user?.id ? null : "On your artist page, you take the class yourself — add others as assistants.";
+}
+
 export async function createClassAction(
   _prev: ClassActionState,
   formData: FormData
@@ -208,6 +221,10 @@ export async function createClassAction(
      its classes in its own rooms */
   if (d.mapsUrl && (await findBusinessType(supabase, d.businessId).catch(() => null)) === "studio") {
     return { error: "A studio's class is held in one of its rooms — pick a room." };
+  }
+  const teacherError = await artistPageTeacherError(supabase, d.businessId, people);
+  if (teacherError) {
+    return { error: teacherError };
   }
   try {
     const classId = await createClassWithSession(supabase, {
@@ -266,6 +283,10 @@ export async function updateClassAction(
   const people = readPeople(formData);
   const startsAt = toIst(d.date, d.startTime);
   const endsAt = toIst(d.date, d.endTime);
+  const teacherError = await artistPageTeacherError(supabase, d.businessId, people);
+  if (teacherError) {
+    return { error: teacherError };
+  }
   try {
     /* what the class WAS, so a changed one can be put back to the people who
        agreed to it (11 Oct 2026) */
@@ -465,13 +486,22 @@ const clashSchema = z
 /** THE VENUE'S ANSWER (18 Sep 2026): the studio's owner accepts or declines an
  *  artist's ask for one of its rooms — from the Inbox's Requests desk. The RPC
  *  decides who may answer. */
-const venueSchema = z.object({ classId: z.string().uuid(), accept: z.boolean() });
+/* rent re-cut R4 (6 Dec 2026): an Accept may carry the price agreed for this
+   class; without one the class takes its room's rent (the database's own trigger) */
+const venueSchema = z.object({
+  classId: z.string().uuid(),
+  accept: z.boolean(),
+  rentInr: z.number().int().min(0, "Rent can't be negative").max(100000, "Rent is at most ₹1,00,000 a session").nullable().optional(),
+});
 export async function respondToVenueRequestAction(input: unknown): Promise<ClassActionState> {
   const parsed = venueSchema.safeParse(input);
-  if (!parsed.success) return { error: "Something went wrong — please try again." };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Something went wrong — please try again." };
   const supabase = await requireUser();
   try {
     await respondToVenueRequest(supabase, parsed.data.classId, parsed.data.accept);
+    if (parsed.data.accept && parsed.data.rentInr !== undefined) {
+      await setVenueRent(supabase, parsed.data.classId, parsed.data.rentInr);
+    }
   } catch (error: unknown) {
     return { error: error instanceof Error ? error.message : "Could not answer" };
   }
@@ -479,6 +509,14 @@ export async function respondToVenueRequestAction(input: unknown): Promise<Class
   revalidatePath("/my-classes");
   revalidatePath("/");
   return { error: null };
+}
+
+/** the room's rent, to prefill the studio's Accept (rent re-cut R4) */
+export async function venueRequestRentAction(classId: unknown): Promise<number | null> {
+  const parsed = z.string().uuid().safeParse(classId);
+  if (!parsed.success) return null;
+  const supabase = await requireUser();
+  return findRoomRentForClass(supabase, parsed.data).catch(() => null);
 }
 
 /** THE VENUE PICKER'S TWO READS (18 Sep 2026): the studios an artist may ask for
@@ -496,12 +534,14 @@ export async function searchVenuesAction(term: unknown): Promise<Array<{ id: str
   }
 }
 
-export async function venueRoomsAction(businessId: unknown): Promise<Array<{ id: string; name: string; capacity: number; amenities: string[] }>> {
+export async function venueRoomsAction(businessId: unknown): Promise<Array<{ id: string; name: string; capacity: number; amenities: string[]; rentInr: number | null }>> {
   const parsed = z.string().uuid().safeParse(businessId);
   if (!parsed.success) return [];
   const supabase = await requireUser();
   try {
-    return (await findRoomsByBusiness(supabase, parsed.data)).map((r) => ({ id: r.id, name: r.name, capacity: r.capacity, amenities: r.amenities }));
+    /* rent re-cut R4: the room's rent per session travels with it, so the artist
+       sees the price before they ask */
+    return (await findRoomsByBusiness(supabase, parsed.data)).map((r) => ({ id: r.id, name: r.name, capacity: r.capacity, amenities: r.amenities, rentInr: r.rentInr }));
   } catch {
     return [];
   }

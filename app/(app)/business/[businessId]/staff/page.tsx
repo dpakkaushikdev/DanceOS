@@ -94,17 +94,17 @@ export default async function BusinessStaffPage({
      artist, an outside assistant, the enquiry team. No money on the card; the
      card opens their Person detail, which is the owner's. Fails soft. */
   const guests = myRole === "owner" ? await findBusinessGuests(supabase, businessId, team.map((m) => m.userId)).catch(() => []) : [];
-  /* ⚠ WHO RENTS OUR ROOMS, WITH NO MONEY (19 Oct 2026, the user: "rent received
-     for studio team section should be inside team detail for that specific
-     person"). A renter on the team is their own card (their Member Detail page
-     has the Rent column); anybody else is a card here opening the renter page. */
+  /* ⚠ WHO RENTS OUR ROOMS, WITH NO MONEY ON THE CARD — and since the rent re-cut
+     (R5, 6 Dec 2026) EVERY artist page that rents, team members' too. Rent is
+     between the studio and the artist PAGE, so it has one place: the page's
+     relationship page (`/with/business/{page}?as={studio}`), opened from here.
+     A team member who rents keeps "Rents rooms" on their own card as a word. */
   const onTeam = new Set(team.map((m) => m.userId));
   const renterOwners: string[] = [];
   const renters: RenterSummary[] = [];
   for (const r of renting) {
     if (r.ownerUserId && onTeam.has(r.ownerUserId)) {
       renterOwners.push(r.ownerUserId);
-      continue;
     }
     renters.push({
       payerBusinessId: r.payerBusinessId,

@@ -47,6 +47,8 @@ export interface RoomDraft {
   name: string;
   capacity: number;
   amenities: string[];
+  /** rupees per session an artist page pays to hold a class here; null = not priced */
+  rentInr: number | null;
 }
 
 export function RoomForm({
@@ -71,6 +73,8 @@ export function RoomForm({
   const [name, setName] = useState(draft?.name ?? room?.name ?? defaultName);
   const [capacity, setCapacity] = useState(String(draft?.capacity ?? room?.capacity ?? 20));
   const [amenities, setAmenities] = useState<string[]>(draft?.amenities ?? room?.amenities ?? []);
+  const startRent = draft ? draft.rentInr : (room?.rentInr ?? null);
+  const [rent, setRent] = useState(startRent == null ? "" : String(startRent));
 
   const fire = (m: string) => toast(m);
 
@@ -81,11 +85,13 @@ export function RoomForm({
   if (!name.trim()) blockers.push("Name the room first");
   if (!Number.isFinite(cap) || cap < 1) blockers.push("A room holds at least one person");
   if (cap > 500) blockers.push("That is more than a room holds");
+  const rentInr = rent === "" ? null : Number(rent);
+  if (rentInr != null && rentInr > 100000) blockers.push("Rent is at most ₹1,00,000 a session");
   const ready = blockers.length === 0;
   /* in the registry's own order, whatever order they were pressed in */
   const ordered = DOS_AMENITIES.filter((a) => amenities.includes(a));
 
-  const save = () => onSubmit({ name: name.trim(), capacity: cap, amenities: ordered });
+  const save = () => onSubmit({ name: name.trim(), capacity: cap, amenities: ordered, rentInr });
 
   const title = editing ? "Edit room" : "Add room";
   return (
@@ -100,6 +106,19 @@ export function RoomForm({
           onChange={(e) => setCapacity(e.target.value.replace(/[^\d]/g, ""))}
           placeholder="e.g. 20"
           aria-label="How many it holds"
+          inputMode="numeric"
+          style={FORM_INPUT}
+        />
+
+        {/* RENT RE-CUT R4 (6 Dec 2026): the price an artist page sees when it asks
+            for this room, and pays per session held — you can still agree another
+            price when you accept a class */}
+        <div style={FORM_LABEL}>RENT FOR AN ARTIST · PER SESSION</div>
+        <input
+          value={rent}
+          onChange={(e) => setRent(e.target.value.replace(/[^\d]/g, "").slice(0, 6))}
+          placeholder="₹ e.g. 500 — leave empty if you don't rent it out"
+          aria-label="Rent per session for an artist"
           inputMode="numeric"
           style={FORM_INPUT}
         />

@@ -45,6 +45,10 @@ export interface SettleItem {
   /** THE AGREED RATE, PREFILLED (30 Nov 2026, the user: "a rate per person") —
    *  the person's rate here, or a class's rent; still editable when paying */
   prefillInr?: number;
+  /** ⚠ RENT RE-CUT R5 (6 Dec 2026): an AGREED price that is not typed — a rent
+   *  line is the class's rent, exactly (the database refuses any other figure).
+   *  Drawn as a figure, not an input; a wrong price is a dispute, not an edit. */
+  fixedInr?: number;
 }
 
 export interface SettleMeta {
@@ -145,8 +149,12 @@ export function SettleSheet({
      the rest empty — the amount is still the payer's to change */
   const [ticked, setTicked] = useState<Set<string>>(() => new Set(items.map((i) => i.id)));
   const [amounts, setAmounts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(items.filter((i) => (i.prefillInr ?? 0) > 0).map((i) => [i.id, String(i.prefillInr)]))
+    Object.fromEntries(
+      items.flatMap((i) => (i.fixedInr != null ? [[i.id, String(i.fixedInr)]] : (i.prefillInr ?? 0) > 0 ? [[i.id, String(i.prefillInr)]] : []))
+    )
   );
+  /* the lines whose price is agreed, not typed (rent re-cut R5) */
+  const fixedIds = new Set(items.filter((i) => i.fixedInr != null).map((i) => i.id));
   const [bulk, setBulk] = useState("");
   const [lump, setLump] = useState("");
   const [method, setMethod] = useState<PayoutMethod>("upi");
@@ -304,7 +312,8 @@ export function SettleSheet({
               <div style={{ fontSize: 12, color: MUTED, padding: "10px 0" }}>{emptyWords}</div>
             ) : (
               <>
-                <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 8 }}>
+                {/* no "same ₹ for each" when every price is agreed (rent re-cut R5) */}
+                <div style={{ display: fixedIds.size === items.length ? "none" : "flex", gap: 6, alignItems: "center", marginBottom: 8 }}>
                   <input
                     value={bulk}
                     onChange={(e) => setBulk(digits(e.target.value))}
@@ -318,7 +327,7 @@ export function SettleSheet({
                     disabled={!bulk}
                     onClick={() => {
                       const next = { ...amounts };
-                      for (const i of chosen) next[i.id] = bulk;
+                      for (const i of chosen) if (!fixedIds.has(i.id)) next[i.id] = bulk;
                       setAmounts(next);
                     }}
                     style={{ ...chip(Boolean(bulk)), padding: "9px 14px", opacity: bulk ? 1 : 0.5 }}
@@ -367,6 +376,11 @@ export function SettleSheet({
                         </span>
                         <span style={{ display: "flex", alignItems: "center", gap: 3 }}>
                           <span style={{ fontSize: 12, color: SUB, fontWeight: 800 }}>₹</span>
+                          {it.fixedInr != null ? (
+                            <b data-testid="settle-fixed" aria-label={`Agreed: ₹${it.fixedInr} for ${it.title} · ${it.sub}`} style={{ fontSize: 13, fontWeight: 900, color: INK, minWidth: 60, textAlign: "right", fontVariantNumeric: "tabular-nums", opacity: on ? 1 : 0.45 }}>
+                              {it.fixedInr.toLocaleString("en-IN")}
+                            </b>
+                          ) : (
                           <input
                             value={amounts[it.id] ?? ""}
                             disabled={!on}
@@ -376,6 +390,7 @@ export function SettleSheet({
                             aria-label={`Amount for ${it.title} · ${it.sub}`}
                             style={{ ...input, width: 78, padding: "7px 8px", textAlign: "right", opacity: on ? 1 : 0.45 }}
                           />
+                          )}
                         </span>
                       </div>
                     );

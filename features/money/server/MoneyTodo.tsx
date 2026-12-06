@@ -54,14 +54,17 @@ export async function PersonMoneyTodo({ supabase, userId, myPage }: { supabase: 
 /** a BUSINESS's To do: refunds to decide or send, and — for the owner, whose the
  *  money is (R79) — people to pay, rent an artist page owes, and open disputes */
 export async function BusinessMoneyTodo({ supabase, business, isOwner, base }: { supabase: SupabaseClient; business: MyMembership["business"]; isOwner: boolean; base: string }) {
-  const [ledger, pay, rent, disputes] = await Promise.all([
+  const [me, ledger, pay, rent, disputes] = await Promise.all([
+    supabase.auth.getUser().then((r) => r.data.user?.id ?? null),
     findBusinessMoneyLedger(supabase, business.id).catch(() => [] as LedgerEntry[]),
     isOwner ? findBusinessPayLedger(supabase, business.id, new Date().toISOString()).catch(() => null) : Promise.resolve(null),
     isOwner && business.type === "artist_page" ? rentLinks(supabase, business.id) : Promise.resolve([] as TodoLink[]),
     isOwner ? findOpenDisputesForBusiness(supabase, business.id).catch(() => []) : Promise.resolve([]),
   ]);
   const people: TodoLink[] = (pay?.people ?? [])
-    .filter((p) => p.unsettledCount > 0)
+    /* rent re-cut R2 (6 Dec 2026): nobody pays themselves — an artist teaching
+       their own page's class is not somebody the page owes */
+    .filter((p) => p.unsettledCount > 0 && p.userId !== me)
     .map((p) => ({
       href: `/with/person/${p.userId}?as=${business.id}`,
       words: `Pay ${p.personName}`,

@@ -22,4 +22,4 @@ Asked 6 Dec 2026: "routines for crews and visible on their profiles. can we make
 - [ ] **R3 — the profiles**: crew profile Routines section; person profile shows live routines; the routine page opens for anybody who may read it.
 
 ## Everything else
-- [ ] **P — less text, better layouts on the main pages**: a pass over Home, Classes, Team, profiles and Settings once M and R land — what to cut is listed here before it is cut.
+- ~~**P — less text, better layouts on the main pages**~~ — **DROPPED by the user (6 Dec 2026)** after seeing the list of 20 cuts (class-card labels, Discover tagline, membership sub-words, Team count tiles, role kind words, own-page Enquiry, routine-tile badges…). Nothing was cut. Do not restart it unless asked.

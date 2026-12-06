@@ -9,7 +9,7 @@ import { PROOF_BUCKET } from "@/lib/media/proof";
 import { browserSupabase } from "@/lib/supabase/lazyClient";
 import { DOS_UI, INK, LINE, SUB } from "@/lib/design/tokens";
 import { PhotoCropper, frameForOwnerKind } from "./PhotoCropper";
-import { DeleteIconButton } from "@/components/ui/DeleteIconButton";
+import { DELETE_IN_ROW, DeleteIconButton } from "@/components/ui/DeleteIconButton";
 import { toast } from "@/components/ui/Toast";
 import { UPLOAD_ERROR, plainError } from "@/lib/errors";
 
@@ -307,7 +307,7 @@ export function PhotoPicker({
         {hasPhoto ? (
           <DeleteIconButton
             label="Remove the photo"
-            style={{ flex: "0 0 auto", minHeight: 36 }}
+            style={DELETE_IN_ROW}
             title="Remove this photo?"
             goWord="Delete"
             disabled={busy}

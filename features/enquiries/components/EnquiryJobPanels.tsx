@@ -13,7 +13,7 @@ import {
   saveEnquiryPracticeAction,
   type JobActionResult,
 } from "@/features/enquiries/server-actions/enquiryTeam";
-import { DeleteIconButton } from "@/components/ui/DeleteIconButton";
+import { DELETE_IN_ROW, DeleteIconButton } from "@/components/ui/DeleteIconButton";
 import { ToolChip, toolBtn } from "@/components/ui/ToolCard";
 import { EnquiryPracticeCard } from "./EnquiryPracticeCard";
 import {
@@ -192,9 +192,17 @@ export function EnquiryTeamPanel({
                   />
                 </span>
                 {mayRemove(p) ? (
-                  <button type="button" disabled={busy} aria-label={`Remove ${p.name}`} onClick={() => void run(() => removeEnquiryPersonAction({ enquiryId, personId: p.id }))} style={{ ...ghost, padding: "6px 10px", fontSize: 11 }}>
-                    Remove
-                  </button>
+                  /* ⚠ THE APP'S ONE DELETE, ASKING FIRST (6 Dec 2026) */
+                  <DeleteIconButton
+                    label={`Remove ${p.name}`}
+                    word="Remove"
+                    disabled={busy}
+                    style={DELETE_IN_ROW}
+                    title={`Remove ${p.name} from this job?`}
+                    body="They come off the job and stop hearing about its practices."
+                    goWord="Remove"
+                    onConfirm={() => void run(() => removeEnquiryPersonAction({ enquiryId, personId: p.id }))}
+                  />
                 ) : null}
               </div>
             ))}
@@ -553,7 +561,7 @@ export function EnquiryFilesPanel({
                   body={`${f.label} — the other end will no longer see it.`}
                   goWord="Remove"
                   word="Remove"
-                  style={{ flex: "0 0 auto", minHeight: 36 }}
+                  style={DELETE_IN_ROW}
                   onConfirm={async () => {
                     const r = await removeEnquiryFileAction({ enquiryId, fileId: f.id });
                     if (r.error) return r.error;

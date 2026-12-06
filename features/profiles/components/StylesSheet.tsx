@@ -2,6 +2,7 @@
 
 import { Sheet, fieldLabel, sheetBtn } from "./profile-kit";
 import { DragList } from "@/components/ui/DragList";
+import { DELETE_IN_ROW, DeleteIconButton } from "@/components/ui/DeleteIconButton";
 import { DOS_STYLE_NAMES, dosStyleColor } from "@/lib/constants/styles";
 import { CARD, INK, LINE } from "@/lib/design/tokens";
 import { FORM_TITLE } from "@/components/ui/formTitle";
@@ -72,19 +73,22 @@ export function StylesSheet({
             {grip}
             <span aria-hidden="true" style={{ width: 30, height: 30, borderRadius: 9, background: dosStyleColor(s), flexShrink: 0 }} />
             <b style={{ flex: 1, fontSize: 15.5, color: INK }}>{s}</b>
-            <button
-              type="button"
-              aria-label={locked(styles) ? `${s} is the last style — add another first` : `Remove ${s}`}
+            {/* ⚠ THE APP'S ONE DELETE, ASKING FIRST (6 Dec 2026) */}
+            <DeleteIconButton
+              label={locked(styles) ? `${s} is the last style — add another first` : `Remove ${s}`}
+              word="Remove"
               disabled={locked(styles)}
-              title={locked(styles) ? lastWords : undefined}
-              onClick={() => onSave(styles.filter((x) => x !== s), `${s} removed`)}
-              style={{ opacity: locked(styles) ? 0.35 : 1, fontSize: 12, fontWeight: 800, color: "#EF4444", cursor: locked(styles) ? "default" : "pointer", flexShrink: 0, background: "none", border: "none", fontFamily: "inherit" }}
-            >
-              Remove
-            </button>
+              style={DELETE_IN_ROW}
+              title={`Remove ${s}?`}
+              body="It comes off your page. You can add it back any time."
+              goWord="Remove"
+              onConfirm={() => onSave(styles.filter((x) => x !== s), `${s} removed`)}
+            />
           </div>
         )}
       />
+      {/* why the last one's Remove is off — said on the screen (it was a tooltip) */}
+      {locked(styles) ? <div style={{ fontSize: 11.5, color: "var(--sub)", marginTop: 8 }}>{lastWords}</div> : null}
       {DOS_STYLE_NAMES.some((s) => !styles.includes(s)) ? (
         <>
           <div style={fieldLabel}>Add more styles</div>

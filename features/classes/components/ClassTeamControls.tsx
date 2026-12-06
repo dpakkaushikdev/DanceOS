@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { DELETE_IN_ROW, DeleteIconButton } from "@/components/ui/DeleteIconButton";
 import { toast } from "@/components/ui/Toast";
 import {
   askClassPersonAction,
@@ -277,9 +278,18 @@ export function AssistantControls({
           })
         : null}
       {remove ? (
-        <button type="button" disabled={pending} aria-label={`Remove ${classPerson.personName} from this class`} onClick={() => run(() => withdrawClassAskAction({ classPersonId: classPerson.id }))} style={{ ...pill(false, col), color: "#F87171", ...(bar ? { marginLeft: "auto" } : null) }}>
-          Remove
-        </button>
+        /* ⚠ THE APP'S ONE DELETE, ASKING FIRST (6 Dec 2026) — it took somebody off
+           the class on one press */
+        <DeleteIconButton
+          label={`Remove ${classPerson.personName} from this class`}
+          word="Remove"
+          disabled={pending}
+          style={{ ...DELETE_IN_ROW, ...(bar ? { marginLeft: "auto" } : null) }}
+          title={`Remove ${classPerson.personName} from this class?`}
+          body="They are told, and lose what they held on it."
+          goWord="Remove"
+          onConfirm={() => run(() => withdrawClassAskAction({ classPersonId: classPerson.id }))}
+        />
       ) : null}
       {err ? <span role="alert" style={{ fontSize: 10.5, color: "#F87171", flexBasis: "100%", textAlign: "right" }}>{err}</span> : null}
     </div>

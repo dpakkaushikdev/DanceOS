@@ -45,6 +45,7 @@ import type { RefundLedgerRow } from "@/repositories/refunds";
 import { AddAssistant, AskNewTeacher, AssistantControls, StepDownButton } from "./ClassTeamControls";
 import { ClosedDraftButtons, DraftButtons } from "./ClassCardActions";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { DeleteIconButton } from "@/components/ui/DeleteIconButton";
 import { toast } from "@/components/ui/Toast";
 import { priceWord } from "@/lib/format/money";
 import { ProfileShare } from "@/features/profiles/components/ProfileShare";
@@ -2335,9 +2336,17 @@ export function ClassDetail({
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               {c.poster && c.poster !== "none" ? (
-                <button type="button" disabled={posterBusy} onClick={() => void setPoster("none", "Poster removed")} style={{ flex: 1, textAlign: "center", padding: 12, borderRadius: 999, background: "var(--card)", border: "1.5px solid var(--el)", fontWeight: 800, fontSize: 12.5, cursor: "pointer", fontFamily: "inherit", color: "var(--text)" }}>
-                  Remove
-                </button>
+                /* ⚠ THE APP'S ONE DELETE, ASKING FIRST (6 Dec 2026) */
+                <DeleteIconButton
+                  label="Remove the poster"
+                  word="Remove"
+                  disabled={posterBusy}
+                  style={{ minHeight: 44 }}
+                  title="Remove the poster?"
+                  body="The class shows its plain card instead. You can pick one again any time."
+                  goWord="Remove"
+                  onConfirm={() => void setPoster("none", "Poster removed")}
+                />
               ) : null}
               <button type="button" onClick={() => setPosterOpen(false)} style={{ flex: 1.4, textAlign: "center", padding: 12, borderRadius: 999, background: "var(--text)", color: "var(--solid)", fontWeight: 900, fontSize: 12.5, cursor: "pointer", border: "none", fontFamily: "inherit" }}>
                 Done

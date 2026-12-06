@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "@/components/ui/Toast";
 import { DragList } from "@/components/ui/DragList";
+import { DELETE_IN_ROW, DeleteIconButton } from "@/components/ui/DeleteIconButton";
 import { adoptInstagramPhotoAction, disconnectInstagramAction, dismissInstagramPhotoAction } from "@/features/profiles/server-actions/instagram";
 import { PLATFORMS, PLATFORM_TINT, handleOf, isPlatform, safeHref, verifiedInstagram } from "@/lib/constants/socials";
 import { CARD, INK, LINE, SUB } from "@/lib/design/tokens";
@@ -301,14 +302,16 @@ export function LinksRowEditor({
                             {isPlatform(l.platform) ? handleOf(l.url) : l.url}
                           </span>
                         </button>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${l.platform}`}
-                          onClick={() => commit(socials.filter((x) => x.platform !== l.platform), `${l.platform} removed`, () => setDraft(null))}
-                          style={{ fontSize: 12, fontWeight: 800, color: "#EF4444", cursor: "pointer", flexShrink: 0, background: "none", border: "none", fontFamily: "inherit" }}
-                        >
-                          Remove
-                        </button>
+                        {/* ⚠ THE APP'S ONE DELETE, ASKING FIRST (6 Dec 2026) */}
+                        <DeleteIconButton
+                          label={`Remove ${l.platform}`}
+                          word="Remove"
+                          style={DELETE_IN_ROW}
+                          title={`Remove ${l.platform}?`}
+                          body="The link comes off your page."
+                          goWord="Remove"
+                          onConfirm={() => commit(socials.filter((x) => x.platform !== l.platform), `${l.platform} removed`, () => setDraft(null))}
+                        />
                       </div>
                       {mine ? <div style={{ padding: "0 0 6px 8px" }}>{draftPanel(mine)}</div> : null}
                     </div>

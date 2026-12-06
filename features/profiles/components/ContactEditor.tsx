@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { Portal } from "@/components/ui/Portal";
+import { DELETE_IN_ROW, DeleteIconButton } from "@/components/ui/DeleteIconButton";
 import { toast } from "@/components/ui/Toast";
 import { setCrewSocialsAction, updateCrewAction } from "@/features/crews/server-actions/crews";
 import { updateBusinessProfileAction } from "@/features/settings/server-actions/plans";
@@ -137,14 +138,16 @@ function ButtonCard({
           </div>
         </div>
         {onRemove ? (
-          <button
-            type="button"
-            aria-label={`Remove ${name}`}
-            onClick={onRemove}
-            style={{ flexShrink: 0, height: 30, padding: "0 11px", borderRadius: 999, border: "1.5px solid var(--el)", background: "transparent", color: SUB, fontSize: 11, fontWeight: 900, cursor: "pointer", fontFamily: "inherit" }}
-          >
-            Remove
-          </button>
+          /* ⚠ THE APP'S ONE DELETE, ASKING FIRST (6 Dec 2026) */
+          <DeleteIconButton
+            label={`Remove ${name}`}
+            word="Remove"
+            style={DELETE_IN_ROW}
+            title={`Remove ${name}?`}
+            body="It comes off your page."
+            goWord="Remove"
+            onConfirm={() => onRemove()}
+          />
         ) : null}
       </div>
       {children}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { DragList } from "@/components/ui/DragList";
+import { DELETE_IN_ROW, DeleteIcon } from "@/components/ui/DeleteIconButton";
 import { toast } from "@/components/ui/Toast";
 import { ToolGlyph } from "@/features/home/components/tool-grid";
 import { setToolOrderAction } from "@/features/home/server-actions/toolOrder";
@@ -80,14 +81,9 @@ export function PulseShortcuts({ kind, stored, pageId = null }: { kind: PulseKin
                 >
                   <ToolGlyph k={s.glyph} c={s.c} size={32} />
                   <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 900 }}>Add {s.name}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remove the ${s.name} shortcut`}
-                    onClick={() => store(keys.filter((k) => k !== s.k))}
-                    style={{ ...pill(false), padding: "4px 10px" }}
-                  >
-                    Remove
-                  </button>
+                  {/* ⚠ THE APP'S ONE DELETE LOOK (6 Dec 2026) — without a question:
+                      a shortcut taken off waits just below to be put back */}
+                  <DeleteIcon label={`Remove the ${s.name} shortcut`} word="Remove" style={DELETE_IN_ROW} onClick={() => store(keys.filter((k) => k !== s.k))} />
                   {grip}
                 </div>
               )}

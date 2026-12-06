@@ -26,6 +26,11 @@ export { DELETE_RED };
  *  action bar, top right in a detail page's head. Callers no longer pass a size. */
 export const DELETE_SIZE = 36;
 
+/** THE SAME DELETE, AT THE END OF A ROW (6 Dec 2026, the user's "yes" to the row
+ *  removes in editors) — a style, a link, a contact, a person on a class: one
+ *  thing in a list, so it keeps its own width instead of growing */
+export const DELETE_IN_ROW: CSSProperties = { flex: "0 0 auto", minHeight: 32, padding: "6px 12px" };
+
 /** ⚠⚠ A WORD, NOT A TRASH CAN (18 Oct 2026, the user: "delete and remove should
  *  just be delete button to not be trash can … it looks completly off right
  *  now"). A 36px-tall pill reading **Delete** in the danger red on a soft red
